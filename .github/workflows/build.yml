@@ -1,0 +1,102 @@
+# Baut bei jedem Push automatisch auf Windows-Servern von GitHub:
+#  - MFG-Unlock-Manager.exe (C#, build.bat)
+#  - mfg-probe.addon64 / mfg-probe.addon32 (C++ ReShade-Add-on, Ordner probe\)
+# Ein Tag wie "v3.26" erstellt zusätzlich ein Release mit allen Dateien – daraus holt sich das Tool seine Updates.
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # ReShade-Version, deren SDK-Header (und Dear-ImGui-Version) das Probe-Add-on nutzt.
+  # Muss zur installierten ReShade-Hauptversion passen (6.x).
+  RESHADE_REF: v6.8.0
+
+jobs:
+  tool:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version prüfen (Tag = Program.AppVersion)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $m = Select-String -Path src\MFGUnlockManager.cs -Pattern 'AppVersion = "([^"]+)"'
+          $ver = $m.Matches[0].Groups[1].Value
+          if ($ver -ne $tag) { Write-Error "Tag $tag passt nicht zu AppVersion $ver in src\MFGUnlockManager.cs"; exit 1 }
+
+      - name: Kompilieren
+        shell: cmd
+        run: call build.bat
+
+      - name: EXE vorhanden?
+        shell: pwsh
+        run: if (!(Test-Path MFG-Unlock-Manager.exe)) { Write-Error "MFG-Unlock-Manager.exe wurde nicht erzeugt"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MFG-Unlock-Manager
+          path: |
+            MFG-Unlock-Manager.exe
+            LIESMICH.md
+
+  probe:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            ext: addon64
+          - arch: x86
+            ext: addon32
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ReShade-SDK holen (${{ env.RESHADE_REF }})
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch $env:RESHADE_REF https://github.com/crosire/reshade.git reshade-sdk
+          if ($LASTEXITCODE -ne 0) { git clone --depth 1 https://github.com/crosire/reshade.git reshade-sdk }
+          git -C reshade-sdk submodule update --init --depth 1 deps/imgui
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Add-on kompilieren (${{ matrix.arch }})
+        shell: cmd
+        run: |
+          cl /nologo /utf-8 /O2 /MT /EHsc /std:c++17 /LD /W3 /I reshade-sdk\include /I reshade-sdk\deps\imgui probe\src\probe.cpp /Fe:mfg-probe.dll /link user32.lib
+          if errorlevel 1 exit /b 1
+          copy /y mfg-probe.dll mfg-probe.${{ matrix.ext }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mfg-probe-${{ matrix.arch }}
+          path: mfg-probe.${{ matrix.ext }}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ tool, probe ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/MFG-Unlock-Manager.exe
+            out/mfg-probe.addon64
+            out/mfg-probe.addon32
+          generate_release_notes: true
