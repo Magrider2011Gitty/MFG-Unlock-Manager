@@ -199,6 +199,27 @@ namespace MFGUnlockManager
             Components.Place(Path.Combine(Components.Dir, "probe", name), dest, "probe", man, say, dry, "MFG Probe (Live-Status, Einblendung auch im Vollbild)");
         }
 
+        // Liegt im Tool eine andere (neuere) Probe als im Spiel?
+        public static bool Outdated(GameEntry g, Settings st)
+        {
+            if (g.ExeDir == null || !Available(st, g.Is32)) return false;
+            string name = g.Is32 ? Addon32 : Addon64;
+            string inGame = Path.Combine(g.AddonDir ?? g.ExeDir, name);
+            if (!System.IO.File.Exists(inGame)) inGame = Path.Combine(g.ExeDir, name);
+            if (!System.IO.File.Exists(inGame)) return false;
+            try { return !System.IO.File.ReadAllBytes(inGame).SequenceEqual(System.IO.File.ReadAllBytes(Path.Combine(Components.Dir, "probe", name))); }
+            catch { return false; }
+        }
+
+        public static void Refresh(GameEntry g, Settings st, Action<string> log)
+        {
+            string name = g.Is32 ? Addon32 : Addon64;
+            string inGame = Path.Combine(g.AddonDir ?? g.ExeDir, name);
+            if (!System.IO.File.Exists(inGame)) inGame = Path.Combine(g.ExeDir, name);
+            System.IO.File.Copy(Path.Combine(Components.Dir, "probe", name), inGame, true);
+            log("MFG Probe in " + g.Name + " aktualisiert (" + st.Get("probe.tag") + "). Spiel neu starten.");
+        }
+
         public static int Remove(GameEntry g, Action<string> log)
         {
             if (g.ExeDir == null) return 0;

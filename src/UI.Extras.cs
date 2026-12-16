@@ -294,6 +294,8 @@ namespace MFGUnlockManager
             m.Items.Add("Spielprofil importieren …").Click += delegate { Guard(delegate { ImportProfile(g); }); };
             m.Items.Add(new ToolStripSeparator());
             bool probeIn = Probe.Installed(g);
+            if (probeIn && Probe.Outdated(g, settings))
+                m.Items.Add("MFG Probe hier aktualisieren").Click += delegate { Guard(delegate { Probe.Refresh(g, settings, Log); }); };
             if (probeIn)
                 m.Items.Add("MFG Probe aus diesem Spiel entfernen").Click += delegate { Guard(delegate { Log("MFG Probe entfernt (" + Probe.Remove(g, Log) + " Datei)."); RefreshGameState(g); UpdateDetail(); }); };
             else if (g.HasReShade && Probe.Available(settings, g.Is32))

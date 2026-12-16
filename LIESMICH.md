@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.29
+- MFG Probe 0.1.1: Beim Beenden des Spiels bleibt der letzte vollständige Stand (Auflösung, Effektliste) erhalten statt „0×0 / keine Effekte“.
+- Rechtsklick auf „Diagnose“ › „MFG Probe hier aktualisieren“, wenn im Tool eine neuere Probe liegt.
+
 ## Änderungen in 3.28
 - Diagnose erkennt „out of memory during compilation“ (32-Bit-Spiele wie CoD4 mit großem DLSS5_Feed.fx) und nennt Ursache und Abhilfe.
 

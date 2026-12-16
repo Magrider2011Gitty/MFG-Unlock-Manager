@@ -30,7 +30,7 @@ using namespace reshade::api;
 extern "C" __declspec(dllexport) const char *NAME = "MFG Probe";
 extern "C" __declspec(dllexport) const char *DESCRIPTION = "Status, Live-Einblendungen und Umschalttaste für den MFG Unlock Manager.";
 
-static const char *PROBE_VERSION = "0.1.0";
+static const char *PROBE_VERSION = "0.1.1";
 
 // ------------------------------------------------------------------ Zustand
 namespace
@@ -64,6 +64,9 @@ namespace
     bool g_toggle_ctrl = false, g_toggle_shift = false, g_toggle_alt = false;
     std::string g_toggle_tech;    // Teil des Technik-Namens, z. B. „DLSS5_Feed“
     bool g_show_fps = false;
+
+    // Letzter vollständiger Stand: beim Beenden sind Auflösung und Effektliste schon abgebaut
+    std::string g_last_json;
 }
 
 static std::wstring widen(const std::string &s)
@@ -274,8 +277,28 @@ static void process_commands(effect_runtime *runtime)
 }
 
 // ------------------------------------------------------------------ Status-Datei
+static void write_file(const std::string &j)
+{
+    CreateDirectoryW(g_dir.c_str(), nullptr);
+    const std::wstring file = g_dir + L"\\" + std::to_wstring(g_pid) + L".json";
+    const std::wstring tmp = file + L".tmp";
+    FILE *f = _wfopen(tmp.c_str(), L"wb");
+    if (f == nullptr) return;
+    std::fwrite(j.data(), 1, j.size(), f);
+    std::fclose(f);
+    MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING);
+}
+
 static void write_status(effect_runtime *runtime, bool final_write)
 {
+    if (final_write && !g_last_json.empty())
+    {
+        std::string j = g_last_json;
+        const size_t p = j.find("\"final\":false");
+        if (p != std::string::npos) j.replace(p, 13, "\"final\":true");
+        write_file(j);
+        return;
+    }
     uint32_t w = 0, h = 0;
     runtime->get_screenshot_width_and_height(&w, &h);
     const device_api api = runtime->get_device()->get_api();
@@ -307,15 +330,8 @@ static void write_status(effect_runtime *runtime, bool final_write)
         j += "{\"name\":\"" + json_escape(techs[i].name) + "\",\"effect\":\"" + json_escape(techs[i].effect) + "\",\"enabled\":" + (techs[i].enabled ? "true" : "false") + "}";
     }
     j += "]}";
-
-    CreateDirectoryW(g_dir.c_str(), nullptr);
-    const std::wstring file = g_dir + L"\\" + std::to_wstring(g_pid) + L".json";
-    const std::wstring tmp = file + L".tmp";
-    FILE *f = _wfopen(tmp.c_str(), L"wb");
-    if (f == nullptr) return;
-    std::fwrite(j.data(), 1, j.size(), f);
-    std::fclose(f);
-    MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING);
+    if (w != 0 && h != 0) g_last_json = j;
+    write_file(j);
 }
 
 // ------------------------------------------------------------------ Ereignisse

@@ -1163,6 +1163,9 @@ namespace MFGUnlockManager
             "Speicher voll beim Kompilieren (out of memory)", "Out of memory while compiling",
             "    → Das 32-Bit-Spiel hat beim Übersetzen des großen Effekts keinen Adressraum mehr (max. 2–4 GB, das Spiel belegt selbst schon viel). Abhilfe: andere ReShade-Effekte abschalten, die Einzelspieler-EXE statt Mehrspieler nutzen oder das Spiel neu starten (ReShade speichert den fertig übersetzten Effekt dann im Cache). Die EXE nicht „4GB-patchen“, wenn das Spiel online gespielt wird.", "    → The 32-bit game ran out of address space while compiling the large effect (2–4 GB max, the game already uses a lot). Fix: turn off other ReShade effects, use the single-player EXE instead of multiplayer, or restart the game (ReShade then caches the compiled effect). Don't \"4GB-patch\" the EXE if the game is played online.",
             "    → Speicher voll beim Übersetzen des Effekts – andere Programme schließen und das Spiel neu starten.", "    → Out of memory while compiling the effect – close other programs and restart the game.",
+            "MFG Probe hier aktualisieren", "Update MFG Probe here",
+            " aktualisiert (", " updated (",
+            "). Spiel neu starten.", "). Restart the game.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",
