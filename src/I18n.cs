@@ -1178,6 +1178,12 @@ namespace MFGUnlockManager
             " (eingestellt ist ", " (configured: ",
             " – im Startmenü-Rechtsklick unter „Spiel-EXE“ umstellbar).", " – change it via right-click on Start › \"Game EXE\").",
             "Spiel-EXE", "Game EXE",
+            "4-GB-Modus ausschalten (Original-EXE zurück)", "Turn off 4 GB mode (restore original EXE)",
+            "4-GB-Modus: EXE nutzt bereits 4 GB", "4 GB mode: EXE already uses 4 GB",
+            "    → Das 32-Bit-Spiel hat nur 2 GB Adressraum, das reicht nicht zum Übersetzen des großen Effekts. Abhilfe für Einzelspieler-EXEs: Rechtsklick auf „Diagnose“ › „4-GB-Modus … einschalten“ (Original wird gesichert, jederzeit umkehrbar).", "    → The 32-bit game only has 2 GB of address space – not enough to compile the large effect. Fix for single-player EXEs: right-click \"Diagnose\" › \"Turn on 4 GB mode …\" (original is backed up, reversible any time).",
+            "4-GB-Modus für ", "4 GB mode for ",
+            " einschalten …", " – turn on …",
+            "4-GB-Modus", "4 GB mode",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

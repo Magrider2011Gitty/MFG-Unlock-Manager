@@ -51,7 +51,9 @@ namespace MFGUnlockManager
                 r.Add("  ✗ Effekt nicht kompiliert: " + kv.Key);
                 foreach (string x in kv.Value) r.Add("      " + x);
                 string all = string.Join(" ", kv.Value.ToArray());
-                if (all.Contains("out of memory"))
+                if (all.Contains("out of memory") && g.Is32 && g.Exe != null && Laa.Applicable(g.Exe) && !Laa.IsOn(g.Exe))
+                    r.Add("    → Das 32-Bit-Spiel hat nur 2 GB Adressraum, das reicht nicht zum Übersetzen des großen Effekts. Abhilfe für Einzelspieler-EXEs: Rechtsklick auf „Diagnose“ › „4-GB-Modus … einschalten“ (Original wird gesichert, jederzeit umkehrbar).");
+                else if (all.Contains("out of memory"))
                     r.Add(g.Is32 ? "    → Das 32-Bit-Spiel hat beim Übersetzen des großen Effekts keinen Adressraum mehr (max. 2–4 GB, das Spiel belegt selbst schon viel). Abhilfe: andere ReShade-Effekte abschalten, die Einzelspieler-EXE statt Mehrspieler nutzen oder das Spiel neu starten (ReShade speichert den fertig übersetzten Effekt dann im Cache). Die EXE nicht „4GB-patchen“, wenn das Spiel online gespielt wird."
                         : "    → Speicher voll beim Übersetzen des Effekts – andere Programme schließen und das Spiel neu starten.");
                 else if (Regex.IsMatch(all, @"ReShade(UI)?\.fxh|include file|X1507|cannot open", RegexOptions.IgnoreCase))

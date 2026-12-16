@@ -316,6 +316,31 @@ namespace MFGUnlockManager
                 pi.Click += delegate { Guard(delegate { if (!Probe.Update(settings, Log)) Log("MFG Probe: im Release von " + settings.Get("upd.repo") + " nicht gefunden."); }); };
                 m.Items.Add(pi);
             }
+            if (g.Is32 && Laa.Applicable(g.Exe))
+            {
+                bool laaOn = Laa.IsOn(g.Exe);
+                ToolStripMenuItem laa = new ToolStripMenuItem(laaOn ? (Laa.ByTool(g.Exe) ? "4-GB-Modus ausschalten (Original-EXE zurück)" : "4-GB-Modus: EXE nutzt bereits 4 GB") : "4-GB-Modus für " + Path.GetFileName(g.Exe) + " einschalten …");
+                laa.Enabled = !laaOn || Laa.ByTool(g.Exe);
+                laa.Click += delegate
+                {
+                    Guard(delegate
+                    {
+                        if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
+                        if (laaOn) { Laa.Disable(g.Exe, Log); return; }
+                        if (g.AntiCheat != null || ExeHint(g.Exe).Contains("Mehrspieler"))
+                            throw new Exception("Nicht für Mehrspieler-/Anti-Cheat-EXEs: eine veränderte EXE kann online zu einer Sperre führen. Erst über „▶ Starten“ › „Spiel-EXE“ die Einzelspieler-EXE wählen.");
+                        if (Msg(this, "4-GB-Modus für " + Path.GetFileName(g.Exe) + " einschalten?\n\n"
+                            + "Das setzt ein einzelnes Bit in der EXE („Large Address Aware“). Das 32-Bit-Spiel kann dann 4 statt 2 GB nutzen – genug, damit ReShade große Effekte wie DLSS5_Feed.fx übersetzen kann.\n\n"
+                            + "• Die Original-EXE wird gesichert (.mfgbak) und lässt sich hier jederzeit zurückholen.\n"
+                            + "• Nur für Einzelspieler verwenden – nie für Online-Spiele mit Anti-Cheat.\n"
+                            + "• Manche Steam-EXEs mit Kopierschutz starten danach nicht mehr – dann hier wieder ausschalten.\n"
+                            + "• „Dateien überprüfen“ in Steam oder ein Spiel-Update macht die Änderung rückgängig.",
+                            "4-GB-Modus", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                        Laa.Enable(g.Exe, Log);
+                    });
+                };
+                m.Items.Add(laa);
+            }
             ToolStripMenuItem fpsItem = new ToolStripMenuItem("FPS-Anzeige im Spiel (über MFG Probe)");
             ProbeInfo live = null;
             try { live = Probe.ForGame(g); } catch { }

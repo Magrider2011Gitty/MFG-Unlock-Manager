@@ -130,6 +130,11 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.31 – 4-GB-Modus für 32-Bit-Spiele
+- Rechtsklick auf „Diagnose“ › „4-GB-Modus … einschalten“: setzt das „Large Address Aware“-Bit der 32-Bit-EXE (4 statt 2 GB Adressraum), damit ReShade große Effekte wie DLSS5_Feed.fx übersetzen kann (CoD4: „out of memory during compilation“).
+- Original-EXE wird als .mfgbak gesichert, Ausschalten stellt sie wieder her. Gesperrt für Mehrspieler-/Anti-Cheat-EXEs.
+- Die Diagnose schlägt den Modus vor, wenn der Speicherfehler auftritt und die EXE nur 2 GB nutzt.
+
 ## Änderungen in 3.30 – Spiel-EXE wählen
 - Rechtsklick auf „▶ Starten“: Untermenü „Spiel-EXE“ mit allen Spiel-EXEs im Ordner (z. B. iw3sp.exe = Einzelspieler, iw3mp.exe = Mehrspieler), dazu je ein Eintrag „… starten“ zum direkten Starten einer anderen EXE.
 - Ist eine EXE fest gewählt und liegen mehrere im Ordner, startet „▶ Starten“ diese EXE direkt statt über Steam & Co. (der Launcher würde sonst ggf. die andere öffnen).
