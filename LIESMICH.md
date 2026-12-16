@@ -130,6 +130,9 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.28
+- Diagnose erkennt „out of memory during compilation“ (32-Bit-Spiele wie CoD4 mit großem DLSS5_Feed.fx) und nennt Ursache und Abhilfe.
+
 ## Änderungen in 3.27
 - Update-Quelle ist jetzt fest voreingestellt (Magrider2011Gitty/MFG-Unlock-Manager) – Tool-Updates und MFG Probe kommen ohne Eintragen.
 - Ändern/abschalten: Rechtsklick auf „⟳ Nach Updates suchen“ › „Quelle für Tool-Updates festlegen …“ (Tooltip am Knopf weist darauf hin).

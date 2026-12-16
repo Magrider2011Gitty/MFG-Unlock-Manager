@@ -33,6 +33,12 @@ namespace MFGUnlockManager
                 Match m = Regex.Match(l, @"Failed to compile\s+'?""?([^'""]+?\.fx)", RegexOptions.IgnoreCase);
                 if (m.Success) { current = Path.GetFileName(m.Groups[1].Value); if (!errs.ContainsKey(current)) errs[current] = new List<string>(); continue; }
                 Match e = Regex.Match(l, @"([\w\-]+\.fx[h]?)\((\d+)[^)]*\)\s*:\s*(error|warning)\s+(\w+)\s*:\s*(.*)$", RegexOptions.IgnoreCase);
+                if (current != null && Regex.IsMatch(l, @"out of memory|E_OUTOFMEMORY|0x8007000E", RegexOptions.IgnoreCase))
+                {
+                    if (!errs[current].Contains("Speicher voll beim Kompilieren (out of memory)")) errs[current].Add("Speicher voll beim Kompilieren (out of memory)");
+                    continue;
+                }
+                if (l.Length > 0 && char.IsDigit(l[0]) && l.Contains("| ")) current = null;   // nächste normale Logzeile beendet den Fehlerblock
                 if (e.Success && e.Groups[3].Value.Equals("error", StringComparison.OrdinalIgnoreCase))
                 {
                     string fx = current ?? e.Groups[1].Value;
@@ -45,7 +51,10 @@ namespace MFGUnlockManager
                 r.Add("  ✗ Effekt nicht kompiliert: " + kv.Key);
                 foreach (string x in kv.Value) r.Add("      " + x);
                 string all = string.Join(" ", kv.Value.ToArray());
-                if (Regex.IsMatch(all, @"ReShade(UI)?\.fxh|include file|X1507|cannot open", RegexOptions.IgnoreCase))
+                if (all.Contains("out of memory"))
+                    r.Add(g.Is32 ? "    → Das 32-Bit-Spiel hat beim Übersetzen des großen Effekts keinen Adressraum mehr (max. 2–4 GB, das Spiel belegt selbst schon viel). Abhilfe: andere ReShade-Effekte abschalten, die Einzelspieler-EXE statt Mehrspieler nutzen oder das Spiel neu starten (ReShade speichert den fertig übersetzten Effekt dann im Cache). Die EXE nicht „4GB-patchen“, wenn das Spiel online gespielt wird."
+                        : "    → Speicher voll beim Übersetzen des Effekts – andere Programme schließen und das Spiel neu starten.");
+                else if (Regex.IsMatch(all, @"ReShade(UI)?\.fxh|include file|X1507|cannot open", RegexOptions.IgnoreCase))
                     r.Add("    → Shader-Header fehlen (ReShade.fxh / ReShadeUI.fxh). „DLSS 5 einrichten“ erneut ausführen – das Tool legt sie jetzt an.");
                 else if (Regex.IsMatch(all, @"compute|storage|X3663|X3507|shader model|not supported", RegexOptions.IgnoreCase) || rsText.IndexOf("IDirect3DDevice9", StringComparison.OrdinalIgnoreCase) >= 0)
                     r.Add("    → ReShade läuft auf Direct3D 9 – der Feeder braucht Direct3D 11. dgVoodoo2 greift nicht: unter „dgVoodoo ▾“ das Wasserzeichen einschalten und prüfen, ob es im Spiel erscheint.");
