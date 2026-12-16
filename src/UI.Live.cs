@@ -33,6 +33,16 @@ namespace MFGUnlockManager
                     {
                         DateTime start = DateTime.MinValue;
                         bool run = g.Exe != null && procs.TryGetValue(g.Exe.ToLowerInvariant(), out start);
+                        string runExe = run ? g.Exe : null;
+                        if (!run && g.Exe != null)
+                        {
+                            if (g.SiblingExes == null) g.SiblingExes = GameExes(g);
+                            foreach (string alt in g.SiblingExes)
+                                if (!alt.Equals(g.Exe, StringComparison.OrdinalIgnoreCase) && procs.TryGetValue(alt.ToLowerInvariant(), out start)) { run = true; runExe = alt; break; }
+                        }
+                        if (run && runExe != g.RunExe && runExe != null && !runExe.Equals(g.Exe, StringComparison.OrdinalIgnoreCase))
+                            Log("ℹ " + g.Name + " läuft als " + Path.GetFileName(runExe) + " (eingestellt ist " + Path.GetFileName(g.Exe) + " – im Startmenü-Rechtsklick unter „Spiel-EXE“ umstellbar).");
+                        g.RunExe = run ? runExe : null;
                         int load = run && g.AddonInstalled ? AddonLoadState(g.ExeDir, start) : 0;
                         if (run != g.Running || load != g.LoadState)
                         {

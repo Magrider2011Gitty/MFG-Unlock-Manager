@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.29";
+        public const string AppVersion = "3.30";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -102,6 +102,8 @@ namespace MFGUnlockManager
         public string RdxTag = "";     // von uns installiertes RenoDX DLSS5 (Release-Tag)
         public List<string> SlFiles = new List<string>();
         public HotKey FeedToggle;
+        public List<string> SiblingExes;   // weitere Spiel-EXEs im selben Ordner (z. B. Einzel-/Mehrspieler)
+        public volatile string RunExe;     // EXE, die gerade tatsächlich läuft
         public volatile string FpsCsv;  // laufende PresentMon-Messung      // Feeder (host64): Effekt-Taste, die „DLSS 5 Feed“ in ReShade an/aus schaltet
         // OptiScaler / Updates / Anti-Cheat
         public bool OptiInstalled;

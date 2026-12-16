@@ -58,7 +58,8 @@ namespace MFGUnlockManager
             ContextMenuStrip m = new ContextMenuStrip();
             string via = LaunchMethod(g);
             if (via != null) m.Items.Add("Über " + via + " starten").Click += delegate { Guard(delegate { Launch(g, false, false); }); };
-            m.Items.Add("EXE direkt starten").Click += delegate { Guard(delegate { Launch(g, true, false); }); };
+            m.Items.Add("EXE direkt starten" + (g.Exe != null ? " (" + Path.GetFileName(g.Exe) + ")" : "")).Click += delegate { Guard(delegate { Launch(g, true, false); }); };
+            ExeMenu(m, g);
             m.Items.Add("EXE direkt starten – ausführliches Logging (NGX)").Click += delegate { Guard(delegate { Launch(g, true, true); }); };
             m.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem pf = new ToolStripMenuItem("Vor dem Start prüfen");
@@ -94,6 +95,11 @@ namespace MFGUnlockManager
             if (g.AntiCheat != null && (g.AddonInstalled || g.OptiInstalled || g.FeedPresent || g.BridgePresent) && !ConfirmAntiCheat(g)) return;
             if (!RunPreflight(g)) return;
             string via = direct ? null : LaunchMethod(g);
+            if (via != null && settings.Get("exe:" + g.Root).Length > 0 && GameExes(g).Count > 1)
+            {
+                Log("Eigene Spiel-EXE gewählt (" + Path.GetFileName(g.Exe) + ") – starte sie direkt, damit " + via + " nicht eine andere EXE öffnet.");
+                via = null;
+            }
             g.SessionArmed = DateTime.Now;
             g.SessionLogStart = txtLog.TextLength;
             try

@@ -130,6 +130,12 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.30 – Spiel-EXE wählen
+- Rechtsklick auf „▶ Starten“: Untermenü „Spiel-EXE“ mit allen Spiel-EXEs im Ordner (z. B. iw3sp.exe = Einzelspieler, iw3mp.exe = Mehrspieler), dazu je ein Eintrag „… starten“ zum direkten Starten einer anderen EXE.
+- Ist eine EXE fest gewählt und liegen mehrere im Ordner, startet „▶ Starten“ diese EXE direkt statt über Steam & Co. (der Launcher würde sonst ggf. die andere öffnen).
+- Läuft das Spiel unter einer anderen EXE als eingestellt, erkennt das Tool es trotzdem als „läuft“ und meldet das im Protokoll.
+- „Automatisch wählen (Standard)“ hebt die feste Wahl wieder auf.
+
 ## Änderungen in 3.29
 - MFG Probe 0.1.1: Beim Beenden des Spiels bleibt der letzte vollständige Stand (Auflösung, Effektliste) erhalten statt „0×0 / keine Effekte“.
 - Rechtsklick auf „Diagnose“ › „MFG Probe hier aktualisieren“, wenn im Tool eine neuere Probe liegt.
