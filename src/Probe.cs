@@ -173,11 +173,13 @@ namespace MFGUnlockManager
                 try { a = Components.LatestAsset(repo, 0, n => n.Equals(name, StringComparison.OrdinalIgnoreCase) ? 3 : 0); }
                 catch { continue; }
                 string dest = Path.Combine(folder, name);
-                if (st.Get("probe.tag") == a.Tag && System.IO.File.Exists(dest)) continue;
+                string tagKey = "probe.tag." + (name == Addon32 ? "32" : "64");   // je Datei – sonst wurde die 32-Bit-Datei nach der 64-Bit-Datei übersprungen
+                if (st.Get(tagKey) == a.Tag && System.IO.File.Exists(dest)) continue;
                 Directory.CreateDirectory(folder);
                 Components.Download(a, dest + ".download", log);
                 if (System.IO.File.Exists(dest)) System.IO.File.Delete(dest);
                 System.IO.File.Move(dest + ".download", dest);
+                st.Set(tagKey, a.Tag);
                 st.Set("probe.tag", a.Tag);
                 any = true;
             }

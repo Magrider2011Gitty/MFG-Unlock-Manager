@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.34
+- MFG Probe: Die 32-Bit-Datei wurde beim Aktualisieren übersprungen (gemeinsame Versionsmarke mit der 64-Bit-Datei). Jetzt je Datei.
+- „MFG Probe hier aktualisieren“ steht immer im Rechtsklick-Menü von „Diagnose“, sobald die Probe im Spiel liegt, und lädt vorher selbst die neueste Version.
+
 ## Änderungen in 3.33
 - Feeder-Modus wird geprüft: steht dlss5-feed.cfg auf „Inert“ (mode=0), tut der Feeder nichts und startet den DLSS-5-Helfer nie („host not running“). Diagnose und Startprüfung melden das; Rechtsklick auf „Diagnose“ › „Feeder auf vollen DLSS-Pfad stellen“ behebt es.
 - Helfer-Status: Ein Helfer-Log, das älter als der letzte Spielstart ist, gilt jetzt als ALT – das alte „ENGAGED“ wird dann nicht mehr angezeigt.

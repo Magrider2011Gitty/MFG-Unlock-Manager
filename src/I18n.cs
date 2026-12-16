@@ -1194,6 +1194,7 @@ namespace MFGUnlockManager
             "Feeder steht auf „Transport test“ – nur ein Test ohne DLSS (linke Bildhälfte).", "Feeder is set to \"Transport test\" – a test without DLSS (left half only).",
             "  ✗ Feeder-Modus „Inert“ (dlss5-feed.cfg: mode=0) – der Feeder tut nichts und startet den Helfer nie, auch nicht über den Knopf im Overlay. Abhilfe: Rechtsklick auf „Diagnose“ › „Feeder auf vollen DLSS-Pfad stellen“ (oder im Overlay bei „Mode“ „Full DLSS path“ wählen).", "  ✗ Feeder mode \"Inert\" (dlss5-feed.cfg: mode=0) – the Feeder does nothing and never starts the helper, not even via the overlay button. Fix: right-click \"Diagnose\" › \"Set Feeder to full DLSS path\" (or pick \"Full DLSS path\" under \"Mode\" in the overlay).",
             "  ⚠ Feeder-Modus „Transport test“ (mode=1) – nur ein Test ohne DLSS. Für DLSS 5: Rechtsklick auf „Diagnose“ › „Feeder auf vollen DLSS-Pfad stellen“.", "  ⚠ Feeder mode \"Transport test\" (mode=1) – a test without DLSS. For DLSS 5: right-click \"Diagnose\" › \"Set Feeder to full DLSS path\".",
+            " ist aktuell (", " is up to date (",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

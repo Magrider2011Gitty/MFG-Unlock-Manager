@@ -300,8 +300,17 @@ namespace MFGUnlockManager
             m.Items.Add("Spielprofil importieren …").Click += delegate { Guard(delegate { ImportProfile(g); }); };
             m.Items.Add(new ToolStripSeparator());
             bool probeIn = Probe.Installed(g);
-            if (probeIn && Probe.Outdated(g, settings))
-                m.Items.Add("MFG Probe hier aktualisieren").Click += delegate { Guard(delegate { Probe.Refresh(g, settings, Log); }); };
+            if (probeIn)
+                m.Items.Add("MFG Probe hier aktualisieren").Click += delegate
+                {
+                    Guard(delegate
+                    {
+                        if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
+                        if (settings.Get("upd.repo").Length > 0) Probe.Update(settings, Log);
+                        if (Probe.Outdated(g, settings)) Probe.Refresh(g, settings, Log);
+                        else Log("MFG Probe in " + g.Name + " ist aktuell (" + settings.Get("probe.tag") + ").");
+                    });
+                };
             if (probeIn)
                 m.Items.Add("MFG Probe aus diesem Spiel entfernen").Click += delegate { Guard(delegate { Log("MFG Probe entfernt (" + Probe.Remove(g, Log) + " Datei)."); RefreshGameState(g); UpdateDetail(); }); };
             else if (g.HasReShade && Probe.Available(settings, g.Is32))
