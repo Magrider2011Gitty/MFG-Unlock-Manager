@@ -1159,6 +1159,7 @@ namespace MFGUnlockManager
             "(über dgVoodoo – so gewollt).", "(via dgVoodoo – intended).",
             "im Release von", "in the release of",
             "nicht gefunden.", "not found.",
+            "Sucht nach neuen Versionen der Komponenten.\nRechtsklick: Tool selbst aktualisieren · Quelle für Tool-Updates festlegen.", "Checks components for new versions.\nRight-click: update the tool itself · set the source for tool updates.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

@@ -672,6 +672,7 @@ namespace MFGUnlockManager
                 if (v == null) return;
                 v = Regex.Replace(v.Trim(), @"^https?://github\.com/", "").Trim('/');
                 settings.Set("upd.repo", v);
+                settings.Set("upd.off", v.Length == 0 ? "1" : "0");
                 settings.Save();
                 Log(v.Length > 0 ? "Tool-Updates kommen jetzt aus " + v + " (Version " + Program.AppVersion + " installiert)." : "Tool-Updates ausgeschaltet.");
             };

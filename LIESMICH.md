@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.27
+- Update-Quelle ist jetzt fest voreingestellt (Magrider2011Gitty/MFG-Unlock-Manager) – Tool-Updates und MFG Probe kommen ohne Eintragen.
+- Ändern/abschalten: Rechtsklick auf „⟳ Nach Updates suchen“ › „Quelle für Tool-Updates festlegen …“ (Tooltip am Knopf weist darauf hin).
+
 ## Änderungen in 3.26 – eigenes ReShade-Add-on „MFG Probe“ (Stufe 1)
 - Neuer Quellcode-Ordner `probe\` (C++, MIT): ein kleines eigenes ReShade-Add-on, das im Spiel mitläuft. Es greift nicht in DLSS/NGX ein, es misst und zeigt nur an.
 - Es meldet jede Sekunde den **echten** Zustand an das Tool: Grafik-API, Auflösung, FPS, Tiefenpuffer/MSAA und alle geladenen Effekte mit an/aus. Die Diagnose zeigt das als Abschnitt „Live-Messfühler“ – damit muss nicht mehr aus Logdateien geraten werden.

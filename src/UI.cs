@@ -579,6 +579,7 @@ namespace MFGUnlockManager
         {
             base.OnHandleCreated(e);
             CleanupOldExe();
+            if (settings.Get("upd.repo").Length == 0 && settings.Get("upd.off") != "1") { settings.Set("upd.repo", Program.DefaultRepo); settings.Save(); }
             // Status-Hotkey (Standard Strg+Umschalt+F6) blendet den aktuellen Status im Spiel ein
             RegisterStatusKey();
             Native.DarkTitle(Handle);
@@ -693,6 +694,7 @@ namespace MFGUnlockManager
             chkRsGames.CheckedChanged += delegate { settings.Set("rsGames", chkRsGames.Checked ? "1" : "0"); settings.Save(); RecheckAllGames(); };
             btnCheck = Sec(files, "⟳ Nach Updates suchen", 515, 4, 135, 24, delegate { CheckUpdates(); });
             btnCheck.MouseUp += OnCheckMenu;
+            SetTip(btnCheck, "Sucht nach neuen Versionen der Komponenten.\nRechtsklick: Tool selbst aktualisieren · Quelle für Tool-Updates festlegen.");
             btnCheck.Font = Theme.Small;
 
             fAddonIcon = Lbl(files, "", 14, 34, 22, 26, Theme.Symbol, Theme.Gray);
