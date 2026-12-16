@@ -1184,6 +1184,11 @@ namespace MFGUnlockManager
             "4-GB-Modus für ", "4 GB mode for ",
             " einschalten …", " – turn on …",
             "4-GB-Modus", "4 GB mode",
+            " – DLSS 5 Neural Rendering lief (", " – DLSS 5 neural rendering ran (",
+            " Berechnungen).", " evaluations).",
+            "    Kosten: ca. ", "    Cost: about ",
+            " FPS mit DLSS 5, ", " FPS with DLSS 5, ",
+            " FPS ohne (Schätzung von RenoDX).", " FPS without (RenoDX estimate).",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

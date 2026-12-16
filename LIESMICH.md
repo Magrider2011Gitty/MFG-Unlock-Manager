@@ -130,6 +130,9 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.32
+- Diagnose: RenoDX-Status im Feeder-Helfer wurde falsch als „NOT_ENGAGED“ angezeigt, obwohl DLSS 5 lief (Zeilen mit „stage=-“ wurden übersehen). Jetzt zählt der letzte Stand; dazu die FPS-Schätzung mit/ohne DLSS 5.
+
 ## Änderungen in 3.31 – 4-GB-Modus für 32-Bit-Spiele
 - Rechtsklick auf „Diagnose“ › „4-GB-Modus … einschalten“: setzt das „Large Address Aware“-Bit der 32-Bit-EXE (4 statt 2 GB Adressraum), damit ReShade große Effekte wie DLSS5_Feed.fx übersetzen kann (CoD4: „out of memory during compilation“).
 - Original-EXE wird als .mfgbak gesichert, Ausschalten stellt sie wieder her. Gesperrt für Mehrspieler-/Anti-Cheat-EXEs.

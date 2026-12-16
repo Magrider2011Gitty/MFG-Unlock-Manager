@@ -358,10 +358,16 @@ namespace MFGUnlockManager
                         sb.AppendLine("    → Der 64-Bit-Helfer lief beim letzten Spielstart NICHT – ohne ihn kein DLSS 5. Im Spiel: Pos1 › Add-ons › „DLSS 5 Feed“ – dort den Helfer starten und prüfen, dass die Technik „DLSS 5 Feed“ aktiv ist; dann in einer Spielszene (nicht im Menü) 1–2 Minuten spielen.");
                     if (Regex.IsMatch(htext, @"nvLoadSignedLibraryW\(\) failed[^\r\n]*dlssnr", RegexOptions.IgnoreCase))
                         sb.AppendLine("    ℹ NGX meldet „Signatur nicht bestätigt“ für die angepasste nvngx_dlssnr.dll – harmlos, wenn RenoDX sie selbst lädt (host64\\ReShade.log: „custom runtime accepted“).");
-                    Match verdict = !File.Exists(Path.Combine(h64, "ReShade.log")) ? null : Regex.Matches(ReadShared(Path.Combine(h64, "ReShade.log")), @"NR-VERDICT v\d+ state=(\w+) stage=(\w+)[^\r\n]*?evals=(\d+)").Cast<Match>().LastOrDefault();
+                    Match verdict = !File.Exists(Path.Combine(h64, "ReShade.log")) ? null : Regex.Matches(ReadShared(Path.Combine(h64, "ReShade.log")), @"NR-VERDICT v\d+ state=(\w+) stage=(\S+)[^\r\n]*?evals=(\d+)").Cast<Match>().LastOrDefault();
                     if (verdict != null)
-                        sb.AppendLine("    RenoDX im Helfer: " + verdict.Groups[1].Value + " (Stufe " + verdict.Groups[2].Value + ", " + verdict.Groups[3].Value + " Berechnungen)"
-                            + (verdict.Groups[1].Value == "NOT_ENGAGED" ? " – hat noch keine Bilder vom Spiel bekommen." : ""));
+                    {
+                        bool engaged = verdict.Groups[1].Value == "ENGAGED";
+                        sb.AppendLine("    " + (engaged ? "✓ " : "") + "RenoDX im Helfer: " + verdict.Groups[1].Value
+                            + (engaged ? " – DLSS 5 Neural Rendering lief (" + verdict.Groups[3].Value + " Berechnungen)." : " (Stufe " + verdict.Groups[2].Value + ", " + verdict.Groups[3].Value + " Berechnungen) – hat noch keine Bilder vom Spiel bekommen."));
+                        Match cost = Regex.Matches(ReadShared(Path.Combine(h64, "ReShade.log")), @"estimate: (\d+) fps without NR, (\d+) fps with it").Cast<Match>().LastOrDefault();
+                        if (engaged && cost != null)
+                            sb.AppendLine("    Kosten: ca. " + cost.Groups[2].Value + " FPS mit DLSS 5, " + cost.Groups[1].Value + " FPS ohne (Schätzung von RenoDX).");
+                    }
                     foreach (string x in hErr.Skip(Math.Max(0, hErr.Count - 6))) sb.AppendLine("    " + x.Trim());
                 }
                 if (SignatureRejected(g))
