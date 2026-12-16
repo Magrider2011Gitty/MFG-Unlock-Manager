@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.33
+- Feeder-Modus wird geprüft: steht dlss5-feed.cfg auf „Inert“ (mode=0), tut der Feeder nichts und startet den DLSS-5-Helfer nie („host not running“). Diagnose und Startprüfung melden das; Rechtsklick auf „Diagnose“ › „Feeder auf vollen DLSS-Pfad stellen“ behebt es.
+- Helfer-Status: Ein Helfer-Log, das älter als der letzte Spielstart ist, gilt jetzt als ALT – das alte „ENGAGED“ wird dann nicht mehr angezeigt.
+
 ## Änderungen in 3.32
 - Diagnose: RenoDX-Status im Feeder-Helfer wurde falsch als „NOT_ENGAGED“ angezeigt, obwohl DLSS 5 lief (Zeilen mit „stage=-“ wurden übersehen). Jetzt zählt der letzte Stand; dazu die FPS-Schätzung mit/ohne DLSS 5.
 

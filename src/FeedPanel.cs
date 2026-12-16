@@ -62,6 +62,31 @@ namespace MFGUnlockManager
             return r;
         }
 
+        // Feeder-„Mode“ (dlss5-feed.cfg): 0 = Inert (macht nichts, startet keinen Helfer), 1 = Transporttest, 2 = voller DLSS-Pfad
+        public static int Mode(GameEntry g)
+        {
+            try
+            {
+                string cfg = CfgPath(g);
+                if (cfg == null || !File.Exists(cfg)) return -1;
+                Dictionary<string, string> d = Read(cfg);
+                string v;
+                int m;
+                return d.TryGetValue("mode", out v) && int.TryParse(v.Trim(), out m) ? m : -1;
+            }
+            catch { return -1; }
+        }
+
+        public static void SetFullMode(GameEntry g, Action<string> log)
+        {
+            string cfg = CfgPath(g);
+            if (cfg == null) throw new Exception("dlss5-feed.cfg nicht gefunden.");
+            Dictionary<string, string> v = new Dictionary<string, string>();
+            v["mode"] = "2";
+            Write(cfg, v);
+            log("Feeder-Modus auf „Full DLSS path“ gestellt (dlss5-feed.cfg: mode=2). Wirkt sofort bzw. beim nächsten Spielstart.");
+        }
+
         public static void Write(string cfg, Dictionary<string, string> values)
         {
             List<string> lines = File.Exists(cfg) ? File.ReadAllLines(cfg).ToList() : new List<string>();

@@ -90,6 +90,24 @@ namespace MFGUnlockManager
         }
 
         // Log älter als der letzte Spielstart (ReShade.log)? → stammt von einem früheren Versuch
+        // Start des letzten Spiellaufs laut dlss5-feed.log (erste Zeile „HH:mm:ss.fff …“, Datum aus der Dateizeit)
+        static DateTime FeedSessionStart(GameEntry g)
+        {
+            try
+            {
+                string fl = Path.Combine(g.AddonDir ?? g.ExeDir, "dlss5-feed.log");
+                if (!File.Exists(fl)) return DateTime.MinValue;
+                string first = ReadShared(fl).Split('\n').FirstOrDefault() ?? "";
+                Match m = Regex.Match(first, @"^(\d{2}):(\d{2}):(\d{2})");
+                if (!m.Success) return DateTime.MinValue;
+                DateTime end = File.GetLastWriteTime(fl);
+                DateTime start = end.Date.AddHours(int.Parse(m.Groups[1].Value)).AddMinutes(int.Parse(m.Groups[2].Value)).AddSeconds(int.Parse(m.Groups[3].Value));
+                if (start > end.AddMinutes(1)) start = start.AddDays(-1);
+                return start;
+            }
+            catch { return DateTime.MinValue; }
+        }
+
         static string StaleNote(string log, DateTime session)
         {
             if (session == DateTime.MinValue) return "";
@@ -353,12 +371,14 @@ namespace MFGUnlockManager
                         .Where(x => Regex.IsMatch(x, @"\b(error|failed|fault|raised)\b", RegexOptions.IgnoreCase)
                             && !Regex.IsMatch(x, @"nvLoadSignedLibraryW|swscanf_s\(\) failed on snippet|NGXLoadFromPath failed|feature 18 .* query itself failed", RegexOptions.IgnoreCase)).ToList();
                     string hStale = StaleNote(hl, session);
+                    DateTime fstart = FeedSessionStart(g);
+                    if (hStale.Length == 0 && fstart != DateTime.MinValue && File.GetLastWriteTime(hl) < fstart) hStale = " (ALT – nicht vom letzten Spielstart)";
                     sb.AppendLine("  host64\\dlss5-feed-host.log vom " + File.GetLastWriteTime(hl).ToString("dd.MM.yyyy HH:mm:ss") + hStale + ": " + (hErr.Count == 0 ? "✓ keine Fehler" : hErr.Count + " Fehlerzeile(n)"));
                     if (hStale.Length > 0)
                         sb.AppendLine("    → Der 64-Bit-Helfer lief beim letzten Spielstart NICHT – ohne ihn kein DLSS 5. Im Spiel: Pos1 › Add-ons › „DLSS 5 Feed“ – dort den Helfer starten und prüfen, dass die Technik „DLSS 5 Feed“ aktiv ist; dann in einer Spielszene (nicht im Menü) 1–2 Minuten spielen.");
                     if (Regex.IsMatch(htext, @"nvLoadSignedLibraryW\(\) failed[^\r\n]*dlssnr", RegexOptions.IgnoreCase))
                         sb.AppendLine("    ℹ NGX meldet „Signatur nicht bestätigt“ für die angepasste nvngx_dlssnr.dll – harmlos, wenn RenoDX sie selbst lädt (host64\\ReShade.log: „custom runtime accepted“).");
-                    Match verdict = !File.Exists(Path.Combine(h64, "ReShade.log")) ? null : Regex.Matches(ReadShared(Path.Combine(h64, "ReShade.log")), @"NR-VERDICT v\d+ state=(\w+) stage=(\S+)[^\r\n]*?evals=(\d+)").Cast<Match>().LastOrDefault();
+                    Match verdict = hStale.Length > 0 || !File.Exists(Path.Combine(h64, "ReShade.log")) ? null : Regex.Matches(ReadShared(Path.Combine(h64, "ReShade.log")), @"NR-VERDICT v\d+ state=(\w+) stage=(\S+)[^\r\n]*?evals=(\d+)").Cast<Match>().LastOrDefault();
                     if (verdict != null)
                     {
                         bool engaged = verdict.Groups[1].Value == "ENGAGED";
@@ -374,6 +394,12 @@ namespace MFGUnlockManager
                     sb.AppendLine(SigOverrideOn()
                         ? "  ⚠ Ältere Log-Zeilen zeigen eine abgelehnte Signatur – der Schalter EnableSignatureOverride ist inzwischen gesetzt; Spiel erneut starten."
                         : "  ✗ Der NVIDIA-Treiber lehnt die angepasste nvngx_dlssnr.dll ab („digitale Signatur … nicht bestätigt“). Abhilfe: Rechtsklick auf „Diagnose“ › „NVIDIA-Signaturprüfung für DLSS-DLLs lockern“ (EnableSignatureOverride, wie bei DLSSTweaks) – oder beim nächsten Start über die Prüfung.");
+                if (g.FeedPresent)
+                {
+                    int fm = FeedPanel.Mode(g);
+                    if (fm == 0) sb.AppendLine("  ✗ Feeder-Modus „Inert“ (dlss5-feed.cfg: mode=0) – der Feeder tut nichts und startet den Helfer nie, auch nicht über den Knopf im Overlay. Abhilfe: Rechtsklick auf „Diagnose“ › „Feeder auf vollen DLSS-Pfad stellen“ (oder im Overlay bei „Mode“ „Full DLSS path“ wählen).");
+                    else if (fm == 1) sb.AppendLine("  ⚠ Feeder-Modus „Transport test“ (mode=1) – nur ein Test ohne DLSS. Für DLSS 5: Rechtsklick auf „Diagnose“ › „Feeder auf vollen DLSS-Pfad stellen“.");
+                }
                 string fl = Path.Combine(g.AddonDir ?? dir, "dlss5-feed.log");
                 if (File.Exists(fl) && Regex.IsMatch(ReadShared(fl), @"host ngx 0x00000001", RegexOptions.IgnoreCase))
                     sb.AppendLine("  ✓ Der Helfer hat NGX erfolgreich gestartet (host ngx 0x00000001 = Erfolg).");

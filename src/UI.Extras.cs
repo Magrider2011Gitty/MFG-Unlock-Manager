@@ -184,6 +184,12 @@ namespace MFGUnlockManager
                         if (!File.Exists(dest)) { File.Move(f, dest); Log("→ In AddonPath verschoben: " + Path.GetFileName(f)); }
                     }
                 }));
+            if (g.FeedPresent)
+            {
+                int fm = FeedPanel.Mode(g);
+                if (fm == 0) r.Add(new PreCheck("Feeder steht auf Modus „Inert“ – er macht nichts und startet den DLSS-5-Helfer nie.", true, delegate { FeedPanel.SetFullMode(g, Log); }));
+                else if (fm == 1) r.Add(new PreCheck("Feeder steht auf „Transport test“ – nur ein Test ohne DLSS (linke Bildhälfte).", true, delegate { FeedPanel.SetFullMode(g, Log); }));
+            }
             if (RenoDX.Present(g) && RenoDX.OptiNrEnabled(g.ExeDir))
                 r.Add(new PreCheck("RenoDX DLSS5 und OptiScaler-DLSS-NR sind beide aktiv.", true, delegate { RenoDX.DisableOptiNr(g, Log); }));
             if (g.OptiInstalled && Components.OptiOrderProblem(g.ExeDir))
@@ -316,6 +322,8 @@ namespace MFGUnlockManager
                 pi.Click += delegate { Guard(delegate { if (!Probe.Update(settings, Log)) Log("MFG Probe: im Release von " + settings.Get("upd.repo") + " nicht gefunden."); }); };
                 m.Items.Add(pi);
             }
+            if (g.FeedPresent && FeedPanel.Mode(g) >= 0 && FeedPanel.Mode(g) != 2)
+                m.Items.Add("Feeder auf vollen DLSS-Pfad stellen (Mode = Full DLSS path)").Click += delegate { Guard(delegate { FeedPanel.SetFullMode(g, Log); }); };
             if (g.Is32 && Laa.Applicable(g.Exe))
             {
                 bool laaOn = Laa.IsOn(g.Exe);
