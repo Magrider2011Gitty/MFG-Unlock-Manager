@@ -44,7 +44,7 @@ jobs:
       - name: Tests der Log-Auswertung (echte Logs aus tests\fixtures)
         shell: cmd
         run: |
-          "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /out:tests.exe tests\Tests.cs src\LogParse.cs
+          "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /out:tests.exe tests\Tests.cs src\LogParse.cs src\PresetEdit.cs
           if errorlevel 1 exit /b 1
           tests.exe tests\fixtures
 

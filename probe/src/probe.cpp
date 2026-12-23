@@ -30,7 +30,7 @@ using namespace reshade::api;
 extern "C" __declspec(dllexport) const char *NAME = "MFG Probe";
 extern "C" __declspec(dllexport) const char *DESCRIPTION = "Status, Live-Einblendungen und Umschalttaste für den MFG Unlock Manager.";
 
-static const char *PROBE_VERSION = "0.2.0";
+static const char *PROBE_VERSION = "0.2.1";
 
 // ------------------------------------------------------------------ Zustand
 namespace
@@ -275,7 +275,7 @@ static int toggle_technique(effect_runtime *runtime, const std::string &pattern,
     for (const tech_info &t : techs)
     {
         const std::string full = t.name + "@" + t.effect;
-        if (!contains_nocase(full, pattern) || contains_nocase(t.name, "Restore")) continue;
+        if (!contains_nocase(full, pattern) || contains_nocase(t.name, "Restore") || contains_nocase(t.name, "_Debug")) continue;
         const bool on = force < 0 ? !t.enabled : force == 1;
         runtime->set_technique_state(t.handle, on);
         state = on ? 1 : 0;

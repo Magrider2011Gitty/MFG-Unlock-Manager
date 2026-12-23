@@ -200,7 +200,7 @@ namespace MFGUnlockManager
             s.Short = g.MvProvider != null ? "Feeder eingerichtet" : "Feeder · Bewegungsvektoren fehlen";
             s.Title = "FEEDER EINGERICHTET";
             s.Detail = g.MvProvider != null
-                ? "Spiel starten, im ReShade-Menü (Pos1) „" + g.MvProvider + "“ und direkt darunter „DLSS 5 Feed“ aktivieren."
+                ? (g.FeedToggle != null ? "Spiel starten – " + g.FeedToggle + " schaltet DLSS 5 an/aus." : "Rechtsklick auf „Diagnose“ › „DLSS 5: Bildqualität und Tasten“ › „Empfohlen einstellen“.")
                 : "Noch ein Bewegungsvektor-Effekt nötig (empfohlen LumeniteFX). Danach im ReShade-Menü darunter „DLSS 5 Feed“ aktivieren.";
             s.Color = g.MvProvider != null ? Theme.Teal : Theme.Amber;
             bool inGame;

@@ -1,0 +1,139 @@
+﻿// MFG Unlock Manager – ReShade-Preset für den DLSS5-Feeder einstellen (reine Textbearbeitung, ohne Dateizugriff)
+// Wird von tests\Tests.cs mit einem echten CoD4-Preset geprüft.
+// Reihenfolge, die der Feeder braucht: andere Effekte → Bewegungsvektor-Effekt → DLSS5_Feed → DLSS5_Feed_Restore → Debug.
+// Steht „Restore“ vor „DLSS5_Feed“, mischt es Details eines früheren Bildes in das aktuelle.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace MFGUnlockManager
+{
+    static class PresetEdit
+    {
+        public const string DefaultFeed = "DLSS5_Feed@DLSS5_Feed.fx";
+        public const int BuiltIn = 5;    // DLSS5_MV_PROVIDER=5: Schätzer in DLSS5_Feed.fx selbst
+        public const int Lumenite = 3;
+
+        static bool Has(string s, string part) { return s.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0; }
+        static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+
+        // Die eigentliche Feeder-Technik – nicht „…_Restore“ oder „…_Debug“
+        public static bool IsFeed(string tech)
+        {
+            string n = tech.Split('@')[0];
+            return tech.Contains("@") && Has(n, "DLSS5") && Has(n, "Feed") && !Has(n, "Restore") && !Has(n, "Debug");
+        }
+
+        static int TopEnd(List<string> lines)
+        {
+            int i = lines.FindIndex(l => l.TrimStart().StartsWith("["));
+            return i < 0 ? lines.Count : i;
+        }
+
+        static int Find(List<string> lines, string key)
+        {
+            int end = TopEnd(lines);
+            for (int i = 0; i < end; i++)
+            {
+                int k = lines[i].IndexOf('=');
+                if (k > 0 && Same(lines[i].Substring(0, k).Trim(), key)) return i;
+            }
+            return -1;
+        }
+
+        public static string Get(List<string> lines, string key)
+        {
+            int i = Find(lines, key);
+            return i < 0 ? null : lines[i].Substring(lines[i].IndexOf('=') + 1).Trim();
+        }
+
+        public static void Set(List<string> lines, string key, string value)
+        {
+            int i = Find(lines, key);
+            if (value == null) { if (i >= 0) lines.RemoveAt(i); return; }
+            if (i >= 0) { lines[i] = key + "=" + value; return; }
+            int at = TopEnd(lines);
+            while (at > 0 && lines[at - 1].Trim().Length == 0) at--;
+            lines.Insert(at, key + "=" + value);
+        }
+
+        public static List<string> Items(List<string> lines, string key)
+        {
+            return (Get(lines, key) ?? "").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+        }
+
+        public static string FeedTechnique(List<string> lines)
+        {
+            return Items(lines, "Techniques").Concat(Items(lines, "TechniqueSorting")).FirstOrDefault(IsFeed);
+        }
+
+        public static string Definition(List<string> lines, string name)
+        {
+            string d = Items(lines, "PreprocessorDefinitions").FirstOrDefault(x => Same(x.Split('=')[0].Trim(), name));
+            return d == null || !d.Contains("=") ? null : d.Substring(d.IndexOf('=') + 1).Trim();
+        }
+
+        public static void Define(List<string> lines, string name, string value)
+        {
+            List<string> d = Items(lines, "PreprocessorDefinitions").Where(x => !Same(x.Split('=')[0].Trim(), name)).ToList();
+            if (value != null) d.Add(name + "=" + value);
+            Set(lines, "PreprocessorDefinitions", string.Join(",", d.ToArray()));
+        }
+
+        public static int Provider(List<string> lines)
+        {
+            int p;
+            return int.TryParse(Definition(lines, "DLSS5_MV_PROVIDER"), out p) ? p : -1;
+        }
+
+        static bool RestoreActive(List<string> lines, string feed)
+        {
+            return Items(lines, "Techniques").Any(x => Same(x, RestoreOf(feed)));
+        }
+
+        static string RestoreOf(string feed) { return "DLSS5_Feed_Restore@" + feed.Split('@').Last(); }
+
+        // Läuft „Restore“ fälschlich vor der Feeder-Technik?
+        public static bool RestoreBeforeFeed(List<string> lines)
+        {
+            List<string> t = Items(lines, "Techniques");
+            int f = t.FindIndex(IsFeed), r = t.FindIndex(x => Has(x, "DLSS5_Feed_Restore"));
+            return f >= 0 && r >= 0 && r < f;
+        }
+
+        // Vektor-Anbieter wählen, Feeder aktivieren und alles in die richtige Reihenfolge bringen.
+        // provider 5: LumeniteFX wird abgewählt (kostet sonst nur Leistung). Andere Effekte bleiben, wie sie sind.
+        public static void Configure(List<string> lines, int provider, string lumTech)
+        {
+            string feed = FeedTechnique(lines) ?? DefaultFeed;
+            string fx = feed.Split('@').Last();
+            string restore = RestoreOf(feed), debug = "DLSS5_Feed_Debug@" + fx;
+            Define(lines, "DLSS5_MV_PROVIDER", provider.ToString());
+            foreach (string key in new[] { "Techniques", "TechniqueSorting" })
+            {
+                bool sorting = key == "TechniqueSorting";
+                List<string> old = Items(lines, key);
+                List<string> n = old.Where(x => !Same(x, feed) && !Same(x, restore) && !Same(x, debug) && !Has(x, "lumenite_Kernel")).ToList();
+                if (provider == Lumenite) n.Add(lumTech);
+                else if (sorting) n.AddRange(old.Where(x => Has(x, "lumenite_Kernel")));
+                n.Add(feed);
+                if (sorting || old.Any(x => Same(x, restore))) n.Add(restore);
+                if (sorting || old.Any(x => Same(x, debug))) n.Add(debug);
+                Set(lines, key, string.Join(",", n.ToArray()));
+            }
+            // Vorhandene Umschalttaste auf beide Techniken übertragen
+            string k = Get(lines, "Key" + feed);
+            if (k != null) SetToggle(lines, k);
+        }
+
+        // Taste für DLSS 5 an/aus. Ist „Restore“ aktiv, muss es mitschalten: allein würde es veraltete Bilddetails einblenden.
+        public static bool SetToggle(List<string> lines, string reshadeKey)
+        {
+            string feed = FeedTechnique(lines);
+            if (feed == null) return false;
+            Set(lines, "Key" + feed, reshadeKey);
+            Set(lines, "Key" + RestoreOf(feed), RestoreActive(lines, feed) ? reshadeKey : null);
+            return true;
+        }
+    }
+}

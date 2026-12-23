@@ -207,6 +207,23 @@ namespace MFGUnlockManager
             catch { }
         }
 
+        // Einstellungen (Effekte, Feeder-Modus) hat das Tool selbst geändert → als neuen Sollstand übernehmen
+        public static void AcceptSettings(GameEntry g)
+        {
+            try
+            {
+                lock (gate)
+                {
+                    GoodState s = Load(g);
+                    if (s == null) return;
+                    s.Techniques = PresetTechniques(g);
+                    if (g.FeedPresent) s.FeedMode = FeedPanel.Mode(g);
+                    File.WriteAllText(Path.Combine(FolderFor(g.Root), "state.json"), new JavaScriptSerializer().Serialize(s), Encoding.UTF8);
+                }
+            }
+            catch { }
+        }
+
         static bool ByTool(GoodFile f)
         {
             if (f.ToolSize == 0) return false;

@@ -90,6 +90,26 @@ static class Tests
         Check("Echtes MFG-Addon erkannt", LogParse.IsMfgLine(@"12:00:00:000 [ 1] | INFO  | Loading add-on from 'D:\Spiel\renodx-mfgunlock.addon64' ..."));
         Check("Feeder geladen", LogParse.AddonLoaded(F("cod4_reshade_cached.log"), "DLSS 5 Feed"));
 
+        Console.WriteLine("ReShade-Preset (echtes CoD4-Preset, Restore stand vor Feed):");
+        List<string> p = F("cod4_preset_restore_first.ini").Replace("\r", "").Split('\n').ToList();
+        int before = p.Count(x => x.Contains("RESTORE_") || x.Contains("VALIDATE_"));
+        Check("Falsche Reihenfolge erkannt", PresetEdit.RestoreBeforeFeed(p));
+        Eq("Feeder-Technik ist nicht Restore", "DLSS5_Feed@DLSS5_Feed.fx", PresetEdit.FeedTechnique(p));
+        PresetEdit.Configure(p, PresetEdit.BuiltIn, "Lumenite_Kernel@lumenite_Kernel.fx");
+        Check("SetToggle findet die Technik", PresetEdit.SetToggle(p, "118,0,0,0"));
+        Eq("Reihenfolge Feed, Restore; Lumenite aus", "DLSS5_Feed@DLSS5_Feed.fx,DLSS5_Feed_Restore@DLSS5_Feed.fx", PresetEdit.Get(p, "Techniques"));
+        Eq("Provider 5", 5, PresetEdit.Provider(p));
+        Eq("F7 schaltet Feed", "118,0,0,0", PresetEdit.Get(p, "KeyDLSS5_Feed@DLSS5_Feed.fx"));
+        Eq("F7 schaltet Restore mit", "118,0,0,0", PresetEdit.Get(p, "KeyDLSS5_Feed_Restore@DLSS5_Feed.fx"));
+        Eq("Effekt-Einstellungen unverändert", before, p.Count(x => x.Contains("RESTORE_") || x.Contains("VALIDATE_")));
+        PresetEdit.Configure(p, PresetEdit.Lumenite, "Lumenite_Kernel@lumenite_Kernel.fx");
+        Eq("Zurück auf Lumenite", "Lumenite_Kernel@lumenite_Kernel.fx,DLSS5_Feed@DLSS5_Feed.fx,DLSS5_Feed_Restore@DLSS5_Feed.fx", PresetEdit.Get(p, "Techniques"));
+        List<string> empty = new List<string>();
+        PresetEdit.Configure(empty, PresetEdit.BuiltIn, "x@x.fx");
+        Eq("Leeres Preset: Feed aktiv", "DLSS5_Feed@DLSS5_Feed.fx", PresetEdit.Get(empty, "Techniques"));
+        PresetEdit.Define(empty, "RESHADE_DEPTH_INPUT_IS_REVERSED", "0");
+        Eq("Tiefenrichtung neben Provider", 5, PresetEdit.Provider(empty));
+
         Console.WriteLine();
         Console.WriteLine(passed + " bestanden, " + failed + " fehlgeschlagen.");
         return failed == 0 ? 0 : 1;

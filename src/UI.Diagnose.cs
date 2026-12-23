@@ -158,6 +158,7 @@ namespace MFGUnlockManager
             sb.AppendLine();
             AppendProbe(sb, g);
             AppendGood(sb, g);
+            AppendQuality(sb, g);
 
             DateTime session = DateTime.MinValue;
             string rl = Path.Combine(dir, "ReShade.log"), rl64 = Path.Combine(dir, "ReShade64.log");

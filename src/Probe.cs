@@ -49,7 +49,7 @@ namespace MFGUnlockManager
         public ProbeTech Find(string part)
         {
             return Techniques.FirstOrDefault(t => (t.Name + "@" + t.Effect).IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0
-                && t.Name.IndexOf("Restore", StringComparison.OrdinalIgnoreCase) < 0);
+                && t.Name.IndexOf("Restore", StringComparison.OrdinalIgnoreCase) < 0 && t.Name.IndexOf("_Debug", StringComparison.OrdinalIgnoreCase) < 0);
         }
     }
 

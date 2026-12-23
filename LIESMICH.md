@@ -130,6 +130,12 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.42 – Nachziehen und Umschalttaste (Feeder)
+- Rechtsklick auf „Diagnose“ › „DLSS 5: Bildqualität und Tasten“ › „Empfohlen einstellen“: eingebauter Bewegungsschätzer des Feeders statt LumeniteFX, richtige Effekt-Reihenfolge, F7 = DLSS 5 an/aus, F8 = Panel. Einzeln umstellbar, dazu Tiefenrichtung und DLSS-Modell.
+- Behoben: „DLSS 5 Feed – Restore“ konnte vor „DLSS 5 Feed“ landen und mischte dann Details früherer Bilder ein.
+- Behoben: Die Umschalttaste konnte an „Restore“ statt an „DLSS 5 Feed“ gebunden werden – sichtbar passierte dann nichts.
+- Die Diagnose nennt Reihenfolge, Vektor-Quelle und Tasten; Neueinrichtungen nutzen den eingebauten Schätzer.
+
 ## Änderungen in 3.41
 - „Das MFG-Addon wurde geladen“ wurde fälschlich gemeldet, sobald die MFG Probe lief (ihr Statuspfad enthält „MFGUnlockManager“). Betraf Diagnose, Live-Status und „Lief schon mal“. Behoben und als Test hinterlegt.
 - „Lief schon mal“: Updates und Einrichtungen durch das Tool selbst gelten nicht mehr als Abweichung. Die alte Fassung bleibt gesichert, bis das Spiel mit der neuen lief; Rechtsklick auf „Diagnose“ › „Funktionierender Stand“ › „Letztes Komponenten-Update zurücknehmen“.

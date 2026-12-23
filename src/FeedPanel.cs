@@ -125,14 +125,16 @@ namespace MFGUnlockManager
         // Der Feeder entbindet im Helfer die RenoDX-Hotkeys (F6), damit ein Tastendruck im Spiel nicht unbemerkt
         // im Hintergrund umschaltet. Ein Umschalter im Spiel ist daher die ReShade-Effekttaste der Feeder-Technik:
         // Technik aus → keine Bilder an den Helfer → normales Bild; an → DLSS 5.
-        public static string PresetPath(GameEntry g)
+        public static string PresetPath(GameEntry g) { return PresetPathIn(g.ExeDir); }
+
+        public static string PresetPathIn(string exeDir)
         {
-            string ini = Path.Combine(g.ExeDir, "ReShade.ini");
+            string ini = Path.Combine(exeDir, "ReShade.ini");
             string p = Ini.Read(ini, "GENERAL", "PresetPath");
             if (string.IsNullOrEmpty(p)) p = "ReShadePreset.ini";
             p = p.Trim().Trim('"');
             if (p.StartsWith(".\\") || p.StartsWith("./")) p = p.Substring(2);
-            return Path.IsPathRooted(p) ? p : Path.Combine(g.ExeDir, p);
+            return Path.IsPathRooted(p) ? p : Path.Combine(exeDir, p);
         }
 
         static List<string> TopLevel(string preset, out int firstSection)
@@ -147,17 +149,10 @@ namespace MFGUnlockManager
         public static string FeedTechnique(GameEntry g)
         {
             string preset = PresetPath(g);
-            int fs;
-            List<string> lines = TopLevel(preset, out fs);
-            for (int i = 0; i < fs; i++)
+            if (File.Exists(preset))
             {
-                Match m = Regex.Match(lines[i], @"^\s*(Techniques|TechniqueSorting)\s*=\s*(.*)$", RegexOptions.IgnoreCase);
-                if (!m.Success) continue;
-                foreach (string t in m.Groups[2].Value.Split(','))
-                {
-                    string tt = t.Trim();
-                    if (tt.IndexOf("DLSS5", StringComparison.OrdinalIgnoreCase) >= 0 && tt.IndexOf("Feed", StringComparison.OrdinalIgnoreCase) >= 0 && tt.Contains("@")) return tt;
-                }
+                string t = PresetEdit.FeedTechnique(File.ReadAllLines(preset).ToList());   // nicht „…_Restore“/„…_Debug“
+                if (t != null) return t;
             }
             foreach (string d in new[] { Path.Combine(g.ExeDir, "reshade-shaders", "Shaders"), g.ExeDir })
             {
@@ -169,6 +164,17 @@ namespace MFGUnlockManager
                 }
             }
             return null;
+        }
+
+        // Hat die installierte DLSS5_Feed.fx den eingebauten Bewegungsschätzer (DLSS5_MV_PROVIDER=5)?
+        public static bool HasBuiltInMotion(GameEntry g)
+        {
+            try
+            {
+                string fx = Path.Combine(g.ExeDir, "reshade-shaders", "Shaders", "DLSS5_Feed.fx");
+                return File.Exists(fx) && Regex.IsMatch(File.ReadAllText(fx), @"DLSS5_MV_PROVIDER\s*==\s*5");
+            }
+            catch { return false; }
         }
 
         public static HotKey ReadToggle(GameEntry g)
@@ -204,19 +210,9 @@ namespace MFGUnlockManager
             string preset = PresetPath(g);
             if (tech == null || !File.Exists(preset))
                 throw new Exception("Die Feeder-Technik wurde im ReShade-Preset noch nicht gefunden. Das Spiel einmal starten, im ReShade-Menü (Pos1) „DLSS 5 Feed“ aktivieren und das Spiel beenden – dann erneut einstellen.");
-            int fs;
-            List<string> lines = TopLevel(preset, out fs);
-            string prefix = "Key" + tech + "=";
+            List<string> lines = File.ReadAllLines(preset).ToList();
             string val = key != null && key.Vk > 0 ? key.ToReShade() : "0,0,0,0";
-            int at = -1;
-            for (int i = 0; i < fs; i++) if (lines[i].Trim().StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { at = i; break; }
-            if (at >= 0) lines[at] = prefix + val;
-            else
-            {
-                int ins = fs;
-                while (ins > 0 && lines[ins - 1].Trim().Length == 0) ins--;
-                lines.Insert(ins, prefix + val);
-            }
+            if (!PresetEdit.SetToggle(lines, val)) PresetEdit.Set(lines, "Key" + tech, val);
             if (!File.Exists(preset + Util.BackupExt)) File.Copy(preset, preset + Util.BackupExt);
             File.WriteAllLines(preset, lines.ToArray(), new UTF8Encoding(false));
             g.FeedToggle = key != null && key.Vk > 0 ? key : null;

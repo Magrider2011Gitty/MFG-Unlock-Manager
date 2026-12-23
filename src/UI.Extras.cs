@@ -344,6 +344,7 @@ namespace MFGUnlockManager
             m.Items.Add("Live-Ansicht öffnen (aktualisiert sich jede Sekunde)").Click += delegate { Guard(delegate { OpenLiveView(g); }); };
             GoodMenu(m, g);
             StatusMenu(m, g);
+            QualityMenu(m, g);
             if (g.FeedPresent && FeedPanel.Mode(g) >= 0 && FeedPanel.Mode(g) != 2)
                 m.Items.Add("Feeder auf vollen DLSS-Pfad stellen (Mode = Full DLSS path)").Click += delegate { Guard(delegate { FeedPanel.SetFullMode(g, Log); }); };
             if (g.Is32 && Laa.Applicable(g.Exe))

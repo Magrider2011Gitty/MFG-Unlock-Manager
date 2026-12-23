@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace MFGUnlockManager
@@ -288,6 +289,14 @@ namespace MFGUnlockManager
                 Util.WriteManifest(exeDir, man);
             }
             if (g.MvProvider != null) say("Bewegungsvektoren: " + g.MvProvider + " gefunden.");
+            else if (!dry && FeedPanel.HasBuiltInMotion(g))
+            {
+                string pp = FeedPanel.PresetPath(g);
+                List<string> pl = File.Exists(pp) ? File.ReadAllLines(pp).ToList() : new List<string>();
+                PresetEdit.Configure(pl, PresetEdit.BuiltIn, Lumenite.Technique() + "@" + Lumenite.Fx);
+                File.WriteAllLines(pp, pl.ToArray(), new UTF8Encoding(false));
+                say("Bewegungsvektoren: eingebauter Schätzer des Feeders (DLSS5_MV_PROVIDER=5), „DLSS 5 Feed“ aktiviert.");
+            }
             else
             {
                 try { Lumenite.Install(g, st, man, say, log, dry); if (!dry) Util.WriteManifest(exeDir, man); }

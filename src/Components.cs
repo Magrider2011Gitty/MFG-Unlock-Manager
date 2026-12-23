@@ -1033,6 +1033,12 @@ namespace MFGUnlockManager
         // Bewegungsvektor-Effekt für den Feeder vorhanden? (LumeniteFX empfohlen)
         public static string MvProvider(string exeDir)
         {
+            try
+            {
+                string preset = FeedPanel.PresetPathIn(exeDir);
+                if (File.Exists(preset) && PresetEdit.Provider(File.ReadAllLines(preset).ToList()) == PresetEdit.BuiltIn) return "eingebauter Schätzer";
+            }
+            catch { }
             if (exeDir == null) return null;
             string sh = Path.Combine(exeDir, @"reshade-shaders\Shaders");
             if (!Directory.Exists(sh)) return null;
@@ -1359,6 +1365,14 @@ namespace MFGUnlockManager
 
             if (g.Api.Contains("Vulkan")) say("Vulkan: unter [ADDON] AddonPath=.\\ in der ReShade.ini setzen und NVIDIA Smooth Motion ausschalten.");
             if (g.MvProvider != null) say("Bewegungsvektoren: " + g.MvProvider + " gefunden.");
+            else if (!dry && FeedPanel.HasBuiltInMotion(g))
+            {
+                string pp = FeedPanel.PresetPath(g);
+                List<string> pl = File.Exists(pp) ? File.ReadAllLines(pp).ToList() : new List<string>();
+                PresetEdit.Configure(pl, PresetEdit.BuiltIn, Lumenite.Technique() + "@" + Lumenite.Fx);
+                File.WriteAllLines(pp, pl.ToArray(), new UTF8Encoding(false));
+                say("Bewegungsvektoren: eingebauter Schätzer des Feeders (DLSS5_MV_PROVIDER=5), „DLSS 5 Feed“ aktiviert.");
+            }
             else
             {
                 Dictionary<string, string> m2 = Util.ReadManifest(exeDir);

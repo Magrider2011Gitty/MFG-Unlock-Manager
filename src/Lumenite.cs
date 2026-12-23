@@ -135,43 +135,12 @@ namespace MFGUnlockManager
         public static void ConfigurePreset(GameEntry g, string lumTech, Action<string> log)
         {
             string preset = FeedPanel.PresetPath(g);
-            string feedTech = FeedPanel.FeedTechnique(g) ?? "DLSS5_Feed@DLSS5_Feed.fx";
             List<string> lines = File.Exists(preset) ? File.ReadAllLines(preset).ToList() : new List<string>();
-            int fs = lines.FindIndex(l => l.TrimStart().StartsWith("["));
-            if (fs < 0) fs = lines.Count;
-            Func<string, int> find = key =>
-            {
-                for (int i = 0; i < fs; i++) if (Regex.IsMatch(lines[i], "^\\s*" + key + "\\s*=", RegexOptions.IgnoreCase)) return i;
-                return -1;
-            };
-            Action<string, string> set = (key, val) =>
-            {
-                int i = find(key);
-                if (i >= 0) lines[i] = key + "=" + val;
-                else { lines.Insert(0, key + "=" + val); fs++; }
-            };
-            Func<string, List<string>> list = key =>
-            {
-                int i = find(key);
-                if (i < 0) return new List<string>();
-                string v = lines[i].Substring(lines[i].IndexOf('=') + 1);
-                return v.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
-            };
-
-            List<string> defs = list("PreprocessorDefinitions").Where(x => !x.StartsWith("DLSS5_MV_PROVIDER", StringComparison.OrdinalIgnoreCase)).ToList();
-            defs.Add("DLSS5_MV_PROVIDER=" + Provider);
-            set("PreprocessorDefinitions", string.Join(",", defs.ToArray()));
-
-            foreach (string key in new[] { "Techniques", "TechniqueSorting" })
-            {
-                List<string> t = list(key).Where(x => !x.Equals(lumTech, StringComparison.OrdinalIgnoreCase) && !x.Equals(feedTech, StringComparison.OrdinalIgnoreCase)).ToList();
-                t.Add(lumTech);
-                t.Add(feedTech);
-                set(key, string.Join(",", t.ToArray()));
-            }
+            PresetEdit.Configure(lines, Provider, lumTech);
             if (File.Exists(preset) && !File.Exists(preset + Util.BackupExt)) File.Copy(preset, preset + Util.BackupExt);
             File.WriteAllLines(preset, lines.ToArray(), new UTF8Encoding(false));
-            log("ReShade-Preset: DLSS5_MV_PROVIDER=" + Provider + ", „" + lumTech.Split('@')[0] + "“ und „" + feedTech.Split('@')[0] + "“ aktiviert (Kernel zuerst).");
+            Profiles.AcceptSettings(g);
+            log("ReShade-Preset: DLSS5_MV_PROVIDER=" + Provider + ", „" + lumTech.Split('@')[0] + "“ und „DLSS 5 Feed“ aktiviert (Kernel zuerst).");
         }
     }
 }
