@@ -93,6 +93,7 @@ namespace MFGUnlockManager
             {
                 string dest = Path.Combine(g.AddonDir ?? dir, Util.AddonName);
                 File.Copy(addonPath, dest, true);
+                Profiles.Accept(dest);
                 man[dest] = "addon|" + Util.Fingerprint(dest);
                 Log("  MFG-Addon → " + settings.Get("addon.tag"));
                 n++;
@@ -109,6 +110,7 @@ namespace MFGUnlockManager
                         if (dv == null || dv.Major >= 310) continue;
                         if (!File.Exists(d + Util.BackupExt)) File.Copy(d, d + Util.BackupExt);
                         File.Copy(dllPath, d, true);
+                        Profiles.Accept(d);
                         man[d] = "replaced|" + Util.Fingerprint(d);
                         Log("  nvngx_dlssg.dll " + Util.VerText(dv) + " → " + Util.VerText(Util.GetVersion(d)) + " (Original gesichert)");
                         n++;
@@ -122,6 +124,7 @@ namespace MFGUnlockManager
                         Log("  " + Util.VerText(ov) + " wurde zurückgetauscht (Spiel-Update oder anderes Tool) – wird erneut ersetzt.");
                     }
                     File.Copy(dllPath, d, true);
+                    Profiles.Accept(d);
                     man[d] = "replaced|" + Util.Fingerprint(d);
                     Log("  nvngx_dlssg.dll → " + Util.VerText(Util.GetVersion(d)));
                     n++;

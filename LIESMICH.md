@@ -130,6 +130,12 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.41
+- „Das MFG-Addon wurde geladen“ wurde fälschlich gemeldet, sobald die MFG Probe lief (ihr Statuspfad enthält „MFGUnlockManager“). Betraf Diagnose, Live-Status und „Lief schon mal“. Behoben und als Test hinterlegt.
+- „Lief schon mal“: Updates und Einrichtungen durch das Tool selbst gelten nicht mehr als Abweichung. Die alte Fassung bleibt gesichert, bis das Spiel mit der neuen lief; Rechtsklick auf „Diagnose“ › „Funktionierender Stand“ › „Letztes Komponenten-Update zurücknehmen“.
+- „Lief schon mal“ merkt sich jetzt auch 64-Bit-Spiele, in denen nur DLSS 5 lief.
+- ReShade-Update: Eine vom Tool installierte ReShade-DLL wird nicht mehr als „Original“ gesichert (kam sonst beim Entfernen zurück).
+
 ## Änderungen in 3.40 – großes Verbesserungspaket
 - **„Lief schon mal“:** Lief MFG oder DLSS 5 in einem Spiel nachweislich, merkt sich das Tool beim Beenden den Stand (Spiel-EXE, 4-GB-Modus, alle eingerichteten Dateien mit Prüfsumme – kleine werden gesichert –, aktive Effekte, Feeder-Modus, ReShade-Pfade). Weicht er später ab (Steam-Update, „Dateien überprüfen“, versehentlich umgestellt), meldet das Tool es beim Spielstart und in der Prüfung vor dem Start; Rechtsklick auf „Diagnose“ › „Funktionierender Stand“ › „Wiederherstellen“ stellt nur das Abweichende zurück.
 - **Status-Tafel im Spiel (MFG Probe 0.2.0):** kleine Tafel in einer Bildecke mit MFG-Stufe, DLSS-5-Zustand (inkl. Feeder-Helfer), FPS und roten Hinweisen (Feeder „Inert“, Helfer läuft nicht, Effekt nicht übersetzt, MSAA, Stand weicht ab). Rechtsklick auf „Diagnose“ › „Status-Einblendung im Spiel“: an/aus, Ecke.

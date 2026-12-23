@@ -85,6 +85,9 @@ static class Tests
 
         Console.WriteLine("Add-ons:");
         Check("MFG Probe geladen", LogParse.AddonLoaded(F("cod4_reshade_cached.log"), "MFG Probe"));
+        foreach (string f in new[] { "cod4_reshade_cached.log", "cod4_reshade_oom.log" })
+            Check("Statuspfad der Probe gilt nicht als MFG-Addon (" + f + ")", !F(f).Split('\n').Any(LogParse.IsMfgLine));
+        Check("Echtes MFG-Addon erkannt", LogParse.IsMfgLine(@"12:00:00:000 [ 1] | INFO  | Loading add-on from 'D:\Spiel\renodx-mfgunlock.addon64' ..."));
         Check("Feeder geladen", LogParse.AddonLoaded(F("cod4_reshade_cached.log"), "DLSS 5 Feed"));
 
         Console.WriteLine();

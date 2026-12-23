@@ -273,6 +273,7 @@ namespace MFGUnlockManager
                 bool ours = man.TryGetValue(dest, out rec) && rec.StartsWith(Prefix + "|");
                 if (File.Exists(dest) && !ours && !File.Exists(dest + Util.BackupExt)) File.Copy(dest, dest + Util.BackupExt);
                 File.Copy(src, dest, true);
+                Profiles.Accept(dest);
                 man[dest] = Prefix + "|" + Util.Fingerprint(dest);
             }
 

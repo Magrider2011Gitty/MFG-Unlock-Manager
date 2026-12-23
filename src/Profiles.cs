@@ -21,6 +21,9 @@ namespace MFGUnlockManager
         public long Size { get; set; }
         public string Sha1 { get; set; }     // leer = zu groß für Prüfsumme/Sicherung
         public bool Saved { get; set; }      // Kopie im Profilordner
+        // Vom Tool selbst danach geändert (Update/Einrichtung): 0 = nein, -1 = entfernt, sonst neue Größe
+        public long ToolSize { get; set; }
+        public string ToolSha1 { get; set; }
     }
 
     class GoodState
@@ -174,6 +177,64 @@ namespace MFGUnlockManager
             return s;
         }
 
+        static readonly object gate = new object();
+
+        // Das Tool hat diese Datei gerade selbst geschrieben oder entfernt → kein Alarm deswegen.
+        // Die gesicherte alte Fassung bleibt liegen, bis das Spiel mit der neuen einmal lief (dann neuer Stand).
+        public static void Accept(string file)
+        {
+            try
+            {
+                if (!Directory.Exists(Dir)) return;
+                lock (gate)
+                    foreach (string folder in Directory.GetDirectories(Dir))
+                    {
+                        string sf = Path.Combine(folder, "state.json");
+                        if (!File.Exists(sf)) continue;
+                        GoodState s = new JavaScriptSerializer().Deserialize<GoodState>(File.ReadAllText(sf, Encoding.UTF8));
+                        GoodFile gf = s == null || s.Files == null ? null : s.Files.FirstOrDefault(x => x.Path.Equals(file, StringComparison.OrdinalIgnoreCase));
+                        if (gf == null) continue;
+                        if (!File.Exists(file)) { gf.ToolSize = -1; gf.ToolSha1 = ""; }
+                        else
+                        {
+                            gf.ToolSize = new FileInfo(file).Length;
+                            gf.ToolSha1 = gf.ToolSize <= MaxSaved ? Hash(file) : "";
+                        }
+                        // JavaScriptSerializer liest Zeiten als UTC und schreibt sie wieder als UTC – Zeitpunkt bleibt gleich
+                        File.WriteAllText(sf, new JavaScriptSerializer().Serialize(s), Encoding.UTF8);
+                    }
+            }
+            catch { }
+        }
+
+        static bool ByTool(GoodFile f)
+        {
+            if (f.ToolSize == 0) return false;
+            if (f.ToolSize < 0) return !File.Exists(f.Path);
+            return File.Exists(f.Path) && new FileInfo(f.Path).Length == f.ToolSize && (string.IsNullOrEmpty(f.ToolSha1) || Hash(f.Path) == f.ToolSha1);
+        }
+
+        // Dateien, die das Tool seit dem gemerkten Stand aktualisiert hat und die sich zurückdrehen lassen
+        public static List<GoodFile> Undoable(GameEntry g, GoodState s)
+        {
+            if (s == null) return new List<GoodFile>();
+            string files = Path.Combine(FolderFor(g.Root), "files");
+            return s.Files.Where(f => f.Saved && f.ToolSize > 0 && f.ToolSha1 != f.Sha1 && File.Exists(Path.Combine(files, f.Sha1 + ".bin")) && ByTool(f)).ToList();
+        }
+
+        public static int Undo(GameEntry g, GoodState s, Action<string> log)
+        {
+            int n = 0;
+            foreach (GoodFile f in Undoable(g, s))
+            {
+                File.Copy(Path.Combine(FolderFor(g.Root), "files", f.Sha1 + ".bin"), f.Path, true);
+                Accept(f.Path);
+                log("→ " + Path.GetFileName(f.Path) + " auf die Fassung vor dem Update zurückgestellt.");
+                n++;
+            }
+            return n;
+        }
+
         // Was weicht vom gemerkten Stand ab?
         public static List<Deviation> Compare(GameEntry g, GoodState s)
         {
@@ -192,7 +253,7 @@ namespace MFGUnlockManager
             {
                 bool exists = File.Exists(f.Path);
                 bool changed = exists && (new FileInfo(f.Path).Length != f.Size || (f.Sha1.Length > 0 && Hash(f.Path) != f.Sha1));
-                if (exists && !changed) continue;
+                if ((exists && !changed) || ByTool(f)) continue;
                 string backup = f.Saved ? Path.Combine(folder, "files", f.Sha1 + ".bin") : null;
                 GoodFile ff = f;
                 string text = Path.GetFileName(f.Path) + (exists ? " wurde ersetzt" : " fehlt");

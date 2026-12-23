@@ -1,4 +1,4 @@
-// MFG Unlock Manager – reine Log-/Datei-Auswertung ohne Oberfläche und ohne Dateizugriff.
+﻿// MFG Unlock Manager – reine Log-/Datei-Auswertung ohne Oberfläche und ohne Dateizugriff.
 // Wird von der Diagnose, der Live-Ansicht und der Spiel-Einblendung benutzt – und von den
 // automatischen Tests (tests\Tests.cs), die bei jedem Build mit echten Logs prüfen, dass hier
 // das Richtige herauskommt.
@@ -129,6 +129,12 @@ namespace MFGUnlockManager
             int v;
             string s = CfgValue(cfgText, "mode");
             return s != null && int.TryParse(s, out v) ? v : -1;
+        }
+
+        // Zeile über das MFG-Addon (renodx-mfgunlock)? Der Ordnername „MFGUnlockManager“ (Statuspfad der MFG Probe) zählt nicht.
+        public static bool IsMfgLine(string line)
+        {
+            return Regex.IsMatch(line ?? "", @"mfgunlock(?!manager)", RegexOptions.IgnoreCase);
         }
 
         // Hat ReShade in diesem Log das Add-on mit diesem Namen registriert?

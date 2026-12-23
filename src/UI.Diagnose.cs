@@ -180,7 +180,7 @@ namespace MFGUnlockManager
                 foreach (string raw in rsText.Split('\n'))
                 {
                     string l = raw.TrimEnd('\r');
-                    if (l.IndexOf("mfgunlock", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (LogParse.IsMfgLine(l))
                     {
                         if (Regex.IsMatch(l, "fail|error|unable", RegexOptions.IgnoreCase)) mfgErr = true; else mfg = true;
                         hits.Add(l);
@@ -191,6 +191,7 @@ namespace MFGUnlockManager
                 foreach (string line in CompileFindings(g, rsText)) sb.AppendLine(line);
                 if (mfgErr) sb.AppendLine("  ✗ Das MFG-Addon konnte nicht geladen werden (Zeilen unten).");
                 else if (mfg) sb.AppendLine("  ✓ Das MFG-Addon wurde von ReShade geladen.");
+                else if (!g.AddonInstalled) sb.AppendLine("  – MFG-Addon ist in diesem Spiel nicht eingerichtet (für DLSS 5 nicht nötig).");
                 else sb.AppendLine("  ✗ Keine Spur vom MFG-Addon. Liegt es im Addon-Ordner? Ist ReShade die Version „with full add-on support“?");
                 if (hits.Count > 0)
                 {

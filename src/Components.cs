@@ -511,6 +511,7 @@ namespace MFGUnlockManager
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));
                     File.Copy(src, dest, true);
+                    Profiles.Accept(dest);
                     man[dest] = ours ? rec : (existed ? "opti|replaced" : "opti|new");
                 }
                 copied++;
@@ -676,12 +677,17 @@ namespace MFGUnlockManager
             if (dll.Length == 0 || !File.Exists(dll)) return 0;
             Version nv = ParseVersion(st.Get("rs.ver"));
             int n = 0;
+            Dictionary<string, string> rman = Util.ReadManifest(g.ExeDir);
             foreach (string f in ReShadeFiles(g.ExeDir))
             {
                 Version cur = Util.GetVersion(f);
                 if (nv != null && new Version(cur.Major, cur.Minor, cur.Build < 0 ? 0 : cur.Build) >= nv) continue;
-                if (!File.Exists(f + Util.BackupExt)) File.Copy(f, f + Util.BackupExt);
+                // Nur fremde Dateien sichern: eine von uns gelegte käme beim Entfernen sonst als „Original“ zurück
+                string rrec;
+                bool oursRs = rman.TryGetValue(f, out rrec) && rrec.StartsWith("rsinst|");
+                if (!oursRs && !File.Exists(f + Util.BackupExt)) File.Copy(f, f + Util.BackupExt);
                 File.Copy(dll, f, true);
+                Profiles.Accept(f);
                 log("ReShade aktualisiert: " + Path.GetFileName(f) + " " + Util.VerText(cur) + " → " + st.Get("rs.ver"));
                 n++;
             }
@@ -797,6 +803,7 @@ namespace MFGUnlockManager
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
             File.Copy(src, dest, true);
             man[dest] = ours ? rec : prefix + (existed ? "|replaced" : "|new");
+            Profiles.Accept(dest);
         }
 
         internal static int RemoveByPrefix(string exeDir, Dictionary<string, string> man, string prefix, Action<string> log)
@@ -809,6 +816,7 @@ namespace MFGUnlockManager
                 if (File.Exists(f)) { File.Delete(f); removed++; }
                 if (File.Exists(f + Util.BackupExt)) { File.Move(f + Util.BackupExt, f); log("Wiederhergestellt: " + Path.GetFileName(f)); }
                 man.Remove(f);
+                Profiles.Accept(f);
             }
             return removed;
         }

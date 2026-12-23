@@ -226,6 +226,7 @@ namespace MFGUnlockManager
             string inGame = Path.Combine(g.AddonDir ?? g.ExeDir, name);
             if (!System.IO.File.Exists(inGame)) inGame = Path.Combine(g.ExeDir, name);
             System.IO.File.Copy(Path.Combine(Components.Dir, "probe", name), inGame, true);
+            Profiles.Accept(inGame);
             log("MFG Probe in " + g.Name + " aktualisiert (" + st.Get("probe.tag") + "). Spiel neu starten.");
         }
 

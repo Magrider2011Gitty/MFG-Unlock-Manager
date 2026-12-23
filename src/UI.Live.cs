@@ -44,6 +44,7 @@ namespace MFGUnlockManager
                             Log("ℹ " + g.Name + " läuft als " + Path.GetFileName(runExe) + " (eingestellt ist " + Path.GetFileName(g.Exe) + " – im Startmenü-Rechtsklick unter „Spiel-EXE“ umstellbar).");
                         g.RunExe = run ? runExe : null;
                         int load = run && g.AddonInstalled ? AddonLoadState(g.ExeDir, start) : 0;
+                        if (run && g.Running && g.NrState == 1) g.SawNr = true;   // bei jedem Durchlauf, nicht nur bei Zustandswechseln
                         if (run != g.Running || load != g.LoadState)
                         {
                             changed = true;
@@ -83,7 +84,6 @@ namespace MFGUnlockManager
                                 Ui(delegate { FinishSession(gs, st0); });
                             }
                             if (run && load == 1) g.SawMfg = true;
-                            if (run && g.NrState == 1) g.SawNr = true;
                             if (!run && g.Running)
                             {
                                 GameEntry ge = g;
@@ -121,7 +121,7 @@ namespace MFGUnlockManager
                 int state = 0;
                 foreach (string line in text.Split('\n'))
                 {
-                    if (line.IndexOf("mfgunlock", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (!LogParse.IsMfgLine(line)) continue;
                     if (Regex.IsMatch(line, "fail|error|unable", RegexOptions.IgnoreCase)) return -1;
                     state = 1;
                 }

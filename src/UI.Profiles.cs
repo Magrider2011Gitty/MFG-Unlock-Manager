@@ -56,7 +56,7 @@ namespace MFGUnlockManager
                 List<Deviation> d = Profiles.Compare(g, s);
                 g.GoodDev = d.Count;
                 if (d.Count == 0) return;
-                Log("⚠ " + g.Name + ": Stand weicht vom funktionierenden (" + s.Time.ToLocalTime().ToString("dd.MM. HH:mm") + ") ab – " + string.Join("; ", d.Select(x => x.Text).ToArray()) + ". Spiel beenden und Rechtsklick auf „Diagnose“ › „Funktionierenden Stand wiederherstellen“.");
+                Log("⚠ " + g.Name + ": Stand weicht vom funktionierenden (" + s.Time.ToLocalTime().ToString("dd.MM. HH:mm") + ") ab – " + string.Join("; ", d.Select(x => x.Text).ToArray()) + ". Spiel beenden und Rechtsklick auf „Diagnose“ › „Funktionierender Stand“ › „Wiederherstellen“.");
                 Ui(delegate { Pop("Stand weicht ab", d.Count + " Abweichung(en) vom funktionierenden Stand – Tool öffnen", Color.FromArgb(230, 160, 40)); });
             }
             catch { }
@@ -68,11 +68,13 @@ namespace MFGUnlockManager
             if (s == null) return;
             List<Deviation> d = Profiles.Compare(g, s);
             sb.AppendLine("Funktionierender Stand (" + s.Reason + ", " + s.Time.ToLocalTime().ToString("dd.MM.yyyy HH:mm") + "):");
-            if (d.Count == 0) sb.AppendLine("  ✓ Alles wie damals.");
+            int upd = Profiles.Undoable(g, s).Count;
+            if (upd > 0) sb.AppendLine("  ℹ " + upd + " Datei(en) seitdem vom Tool aktualisiert – noch nicht im Spiel bestätigt (rücknehmbar über „Funktionierender Stand“).");
+            if (d.Count == 0) sb.AppendLine(upd > 0 ? "  ✓ Sonst alles wie damals." : "  ✓ Alles wie damals.");
             else
             {
                 foreach (Deviation x in d) sb.AppendLine("  ✗ " + x.Text + (x.Fix != null ? "  [wiederherstellbar]" : ""));
-                sb.AppendLine("  → Rechtsklick auf „Diagnose“ › „Funktionierenden Stand wiederherstellen“.");
+                sb.AppendLine("  → Rechtsklick auf „Diagnose“ › „Funktionierender Stand“ › „Wiederherstellen“.");
             }
             sb.AppendLine();
         }
@@ -101,6 +103,18 @@ namespace MFGUnlockManager
             ToolStripMenuItem sub = new ToolStripMenuItem("Funktionierender Stand" + (s != null ? " (" + s.Time.ToLocalTime().ToString("dd.MM.") + ")" : ""));
             if (s != null)
                 sub.DropDownItems.Add("Wiederherstellen").Click += delegate { Guard(delegate { RestoreGood(g); }); };
+            int undo = Profiles.Undoable(g, s).Count;
+            if (undo > 0)
+                sub.DropDownItems.Add("Letztes Komponenten-Update zurücknehmen (" + undo + ")").Click += delegate
+                {
+                    Guard(delegate
+                    {
+                        if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
+                        Profiles.Undo(g, Profiles.Load(g), Log);
+                        ScanGame(g, false);
+                        RefreshList(g.Root);
+                    });
+                };
             sub.DropDownItems.Add("Aktuellen Stand als funktionierend merken").Click += delegate { Guard(delegate { Profiles.Capture(g, "von Hand gemerkt", Log); }); };
             if (s != null)
                 sub.DropDownItems.Add("Gemerkten Stand vergessen").Click += delegate { Guard(delegate { Profiles.Forget(g); Log(g.Name + ": gemerkter Stand gelöscht."); }); };
