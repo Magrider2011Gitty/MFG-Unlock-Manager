@@ -99,7 +99,7 @@ namespace MFGUnlockManager
             // die NGX-Zeilen „nvLoadSignedLibraryW() failed“ sind dann nur Rauschen vom NGX-Snippet-Scan.
             foreach (string f in new[] { Path.Combine(g.ExeDir, "host64", "ReShade.log"), Path.Combine(g.ExeDir, "ReShade.log") })
             {
-                try { if (File.Exists(f) && Regex.IsMatch(ReadShared(f), @"custom runtime accepted|signed NR runtime \(nvngx_dlssnr\.dll\) pre-loaded", RegexOptions.IgnoreCase)) return false; }
+                try { if (File.Exists(f) && LogParse.CustomRuntimeAccepted(ReadShared(f))) return false; }
                 catch { }
             }
             foreach (string f in new[] { Path.Combine(g.ExeDir, "host64", "dlss5-feed-host.log"), Path.Combine(g.ExeDir, "host64", "ReShade.log"),
@@ -184,6 +184,16 @@ namespace MFGUnlockManager
                         if (!File.Exists(dest)) { File.Move(f, dest); Log("→ In AddonPath verschoben: " + Path.GetFileName(f)); }
                     }
                 }));
+            try
+            {
+                GoodState good = Profiles.Load(g);
+                foreach (Deviation d in Profiles.Compare(g, good))
+                {
+                    Deviation dd = d;
+                    r.Add(new PreCheck("Anders als im funktionierenden Stand: " + d.Text, true, dd.Fix == null ? null : (Action)delegate { dd.Fix(Log); }));
+                }
+            }
+            catch { }
             if (g.FeedPresent)
             {
                 int fm = FeedPanel.Mode(g);
@@ -331,6 +341,9 @@ namespace MFGUnlockManager
                 pi.Click += delegate { Guard(delegate { if (!Probe.Update(settings, Log)) Log("MFG Probe: im Release von " + settings.Get("upd.repo") + " nicht gefunden."); }); };
                 m.Items.Add(pi);
             }
+            m.Items.Add("Live-Ansicht öffnen (aktualisiert sich jede Sekunde)").Click += delegate { Guard(delegate { OpenLiveView(g); }); };
+            GoodMenu(m, g);
+            StatusMenu(m, g);
             if (g.FeedPresent && FeedPanel.Mode(g) >= 0 && FeedPanel.Mode(g) != 2)
                 m.Items.Add("Feeder auf vollen DLSS-Pfad stellen (Mode = Full DLSS path)").Click += delegate { Guard(delegate { FeedPanel.SetFullMode(g, Log); }); };
             if (g.Is32 && Laa.Applicable(g.Exe))
@@ -720,6 +733,23 @@ namespace MFGUnlockManager
                 settings.Save();
                 Log(v.Length > 0 ? "Tool-Updates kommen jetzt aus " + v + " (Version " + Program.AppVersion + " installiert)." : "Tool-Updates ausgeschaltet.");
             };
+            if (toolUpdate != null) m.Items.Add("Komponenten nach Updates durchsuchen").Click += delegate { CheckUpdates(); };
+            ToolStripMenuItem fsrc = new ToolStripMenuItem("DLSS5-Feeder-Quelle");
+            bool ownFeed = settings.Get("feed.source") == "own";
+            ToolStripMenuItem fo = new ToolStripMenuItem("Offizielles Release (jlrouzies-fr)");
+            fo.Checked = !ownFeed;
+            fo.Click += delegate { settings.Set("feed.source", "official"); settings.Set("feed.tag", ""); settings.Save(); Log("Feeder kommt wieder aus dem offiziellen Release – „Nach Updates suchen“ lädt ihn."); };
+            ToolStripMenuItem fb = new ToolStripMenuItem("Eigener Build (aus " + (repo.Length > 0 ? repo : "dem Tool-Repo") + ", mit eigenen Anpassungen)");
+            fb.Checked = ownFeed;
+            fb.Enabled = repo.Length > 0;
+            fb.Click += delegate { settings.Set("feed.source", "own"); settings.Set("feed.tag", ""); settings.Save(); Log("Feeder kommt jetzt aus dem eigenen Build – „Nach Updates suchen“ lädt ihn, danach im Spiel „DLSS 5 einrichten“ erneut ausführen."); };
+            fsrc.DropDownItems.Add(fo);
+            fsrc.DropDownItems.Add(fb);
+            m.Items.Add(fsrc);
+            ToolStripMenuItem st = new ToolStripMenuItem("Beim Start nach Tool-Updates suchen");
+            st.Checked = settings.Get("upd.startup") != "0";
+            st.Click += delegate { settings.Set("upd.startup", st.Checked ? "0" : "1"); settings.Save(); };
+            m.Items.Add(st);
             ShowMenu(m, btnCheck);
         }
 

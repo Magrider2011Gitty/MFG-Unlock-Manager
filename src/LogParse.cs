@@ -1,0 +1,140 @@
+// MFG Unlock Manager – reine Log-/Datei-Auswertung ohne Oberfläche und ohne Dateizugriff.
+// Wird von der Diagnose, der Live-Ansicht und der Spiel-Einblendung benutzt – und von den
+// automatischen Tests (tests\Tests.cs), die bei jedem Build mit echten Logs prüfen, dass hier
+// das Richtige herauskommt.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace MFGUnlockManager
+{
+    // Letzter Stand von RenoDX DLSS 5 im Feeder-Helfer (host64\ReShade.log)
+    class NrVerdict
+    {
+        public string State = "", Stage = "";
+        public int Evals;
+        public int FpsWith, FpsWithout;   // 0 = unbekannt
+        public bool Engaged { get { return State == "ENGAGED"; } }
+    }
+
+    static class LogParse
+    {
+        public const string OutOfMemory = "Speicher voll beim Kompilieren (out of memory)";
+
+        // Effekte, die ReShade nicht übersetzen konnte, mit bis zu 4 Fehlerzeilen je Effekt.
+        // Ein Effekt, der später im selben Log erfolgreich übersetzt wurde, zählt nicht mehr.
+        public static Dictionary<string, List<string>> CompileErrors(string rsText)
+        {
+            Dictionary<string, List<string>> errs = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            string current = null;
+            foreach (string raw in (rsText ?? "").Split('\n'))
+            {
+                string l = raw.TrimEnd('\r');
+                Match ok = Regex.Match(l, @"Successfully compiled\s+'?""?([^'""]+?\.fx)", RegexOptions.IgnoreCase);
+                if (ok.Success) { errs.Remove(Path.GetFileName(ok.Groups[1].Value)); current = null; continue; }
+                Match m = Regex.Match(l, @"Failed to compile\s+'?""?([^'""]+?\.fx)", RegexOptions.IgnoreCase);
+                if (m.Success) { current = Path.GetFileName(m.Groups[1].Value); errs[current] = new List<string>(); continue; }
+                if (current != null && Regex.IsMatch(l, @"out of memory|E_OUTOFMEMORY|0x8007000E", RegexOptions.IgnoreCase))
+                {
+                    if (!errs[current].Contains(OutOfMemory)) errs[current].Add(OutOfMemory);
+                    continue;
+                }
+                if (l.Length > 0 && char.IsDigit(l[0]) && l.Contains("| ")) current = null;   // nächste normale Logzeile beendet den Fehlerblock
+                Match e = Regex.Match(l, @"([\w\-]+\.fx[h]?)\((\d+)[^)]*\)\s*:\s*(error|warning)\s+(\w+)\s*:\s*(.*)$", RegexOptions.IgnoreCase);
+                if (e.Success && e.Groups[3].Value.Equals("error", StringComparison.OrdinalIgnoreCase))
+                {
+                    string fx = current ?? e.Groups[1].Value;
+                    if (!errs.ContainsKey(fx)) errs[fx] = new List<string>();
+                    if (errs[fx].Count < 4) errs[fx].Add(e.Groups[1].Value + "(" + e.Groups[2].Value + "): " + e.Groups[4].Value + " " + e.Groups[5].Value.Trim());
+                }
+            }
+            return errs;
+        }
+
+        // Zuletzt gemeldete Übersetzungszeit eines Effekts in Sekunden (-1 = nicht gefunden)
+        public static double CompileSeconds(string rsText, string fx)
+        {
+            Match last = Regex.Matches(rsText ?? "", @"Successfully compiled\s+'?[^']*?" + Regex.Escape(fx) + @"'?\s+in\s+([\d.]+)\s*s", RegexOptions.IgnoreCase).Cast<Match>().LastOrDefault();
+            double s;
+            return last != null && double.TryParse(last.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out s) ? s : -1;
+        }
+
+        public static NrVerdict Verdict(string hostRsText)
+        {
+            Match v = Regex.Matches(hostRsText ?? "", @"NR-VERDICT v\d+ state=(\w+) stage=(\S+)[^\r\n]*?evals=(\d+)").Cast<Match>().LastOrDefault();
+            if (v == null) return null;
+            NrVerdict r = new NrVerdict();
+            r.State = v.Groups[1].Value;
+            r.Stage = v.Groups[2].Value;
+            r.Evals = int.Parse(v.Groups[3].Value);
+            Match cost = Regex.Matches(hostRsText, @"estimate: (\d+) fps without NR, (\d+) fps with it").Cast<Match>().LastOrDefault();
+            if (cost != null) { r.FpsWithout = int.Parse(cost.Groups[1].Value); r.FpsWith = int.Parse(cost.Groups[2].Value); }
+            return r;
+        }
+
+        // Fehlerzeilen im Helfer-Log, ohne bekannte harmlose Meldungen
+        public static List<string> HostErrors(string hostLog)
+        {
+            return (hostLog ?? "").Split('\n').Select(x => x.TrimEnd('\r'))
+                .Where(x => Regex.IsMatch(x, @"\b(error|failed|fault|raised)\b", RegexOptions.IgnoreCase)
+                    && !Regex.IsMatch(x, @"nvLoadSignedLibraryW|swscanf_s\(\) failed on snippet|NGXLoadFromPath failed|feature 18 .* query itself failed", RegexOptions.IgnoreCase)).ToList();
+        }
+
+        public static bool NeuralActive(string hostLog)
+        {
+            return Regex.IsMatch(hostLog ?? "", @"neural feature active", RegexOptions.IgnoreCase);
+        }
+
+        public static bool SignatureNoise(string hostLog)
+        {
+            return Regex.IsMatch(hostLog ?? "", @"nvLoadSignedLibraryW\(\) failed[^\r\n]*dlssnr", RegexOptions.IgnoreCase);
+        }
+
+        public static bool CustomRuntimeAccepted(string text)
+        {
+            return Regex.IsMatch(text ?? "", @"custom runtime accepted|signed NR runtime \(nvngx_dlssnr\.dll\) pre-loaded", RegexOptions.IgnoreCase);
+        }
+
+        // Start des Spiellaufs laut dlss5-feed.log: erste Zeile „HH:mm:ss.fff …“, Datum aus der Dateizeit (Ende des Laufs)
+        public static DateTime FeedStart(string feedLog, DateTime fileEnd)
+        {
+            string first = (feedLog ?? "").Split('\n').FirstOrDefault() ?? "";
+            Match m = Regex.Match(first, @"^(\d{2}):(\d{2}):(\d{2})");
+            if (!m.Success) return DateTime.MinValue;
+            DateTime start = fileEnd.Date.AddHours(int.Parse(m.Groups[1].Value)).AddMinutes(int.Parse(m.Groups[2].Value)).AddSeconds(int.Parse(m.Groups[3].Value));
+            if (start > fileEnd.AddMinutes(1)) start = start.AddDays(-1);
+            return start;
+        }
+
+        // Gilt ein Helfer-Log als alt (nicht vom letzten Spiellauf)?
+        public static bool HostStale(DateTime hostLogTime, DateTime feedStart, DateTime rsLogEnd)
+        {
+            if (feedStart != DateTime.MinValue && hostLogTime < feedStart) return true;
+            return rsLogEnd != DateTime.MinValue && hostLogTime < rsLogEnd.AddHours(-1);
+        }
+
+        // Wert aus einer key=value-Datei (dlss5-feed.cfg); null = fehlt
+        public static string CfgValue(string cfgText, string key)
+        {
+            Match m = Regex.Matches(cfgText ?? "", @"^\s*" + Regex.Escape(key) + @"\s*=\s*([^\r\n]*)", RegexOptions.Multiline | RegexOptions.IgnoreCase).Cast<Match>().LastOrDefault();
+            return m == null ? null : m.Groups[1].Value.Trim();
+        }
+
+        // Feeder-Modus: 0 Inert, 1 Transporttest, 2 voller DLSS-Pfad, -1 unbekannt
+        public static int FeedMode(string cfgText)
+        {
+            int v;
+            string s = CfgValue(cfgText, "mode");
+            return s != null && int.TryParse(s, out v) ? v : -1;
+        }
+
+        // Hat ReShade in diesem Log das Add-on mit diesem Namen registriert?
+        public static bool AddonLoaded(string rsText, string addonName)
+        {
+            return Regex.IsMatch(rsText ?? "", @"Registered add-on """ + Regex.Escape(addonName), RegexOptions.IgnoreCase);
+        }
+    }
+}

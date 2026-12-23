@@ -130,6 +130,15 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.40 – großes Verbesserungspaket
+- **„Lief schon mal“:** Lief MFG oder DLSS 5 in einem Spiel nachweislich, merkt sich das Tool beim Beenden den Stand (Spiel-EXE, 4-GB-Modus, alle eingerichteten Dateien mit Prüfsumme – kleine werden gesichert –, aktive Effekte, Feeder-Modus, ReShade-Pfade). Weicht er später ab (Steam-Update, „Dateien überprüfen“, versehentlich umgestellt), meldet das Tool es beim Spielstart und in der Prüfung vor dem Start; Rechtsklick auf „Diagnose“ › „Funktionierender Stand“ › „Wiederherstellen“ stellt nur das Abweichende zurück.
+- **Status-Tafel im Spiel (MFG Probe 0.2.0):** kleine Tafel in einer Bildecke mit MFG-Stufe, DLSS-5-Zustand (inkl. Feeder-Helfer), FPS und roten Hinweisen (Feeder „Inert“, Helfer läuft nicht, Effekt nicht übersetzt, MSAA, Stand weicht ab). Rechtsklick auf „Diagnose“ › „Status-Einblendung im Spiel“: an/aus, Ecke.
+- **Live-Ansicht:** Rechtsklick auf „Diagnose“ › „Live-Ansicht öffnen“ – Fenster mit FPS-Verlauf, Effekten, Tiefenpuffer, Helfer-Status; aktualisiert sich jede Sekunde.
+- **Automatische Tests:** Die Log-Auswertung steckt jetzt in `src\LogParse.cs` und wird bei jedem Build mit echten CoD4-Logs (`tests\fixtures`, ohne Benutzernamen) geprüft. Schlägt ein Test fehl, entsteht kein Release.
+- **Probe überall aktuell:** „Nach Updates suchen“ ersetzt eine neuere MFG Probe in allen Spielen, die gerade nicht laufen.
+- **Update-Hinweis beim Start:** Gibt es eine neue Tool-Version, wird der Knopf grün („⬆ Update …“); ein Klick lädt sie. Abschaltbar im Rechtsklick-Menü.
+- **DLSS5-Feeder selbst gebaut (Stufe 2):** Workflow „Feeder bauen“ baut den Feeder (MIT) aus dem Quellcode, wendet `feeder-patches\` an (erste Anpassung: „Inert“ heißt im Overlay jetzt „Inert (OFF – …)“) und legt ihn als Vorab-Release `feeder-…` ab. Rechtsklick auf „⟳ Nach Updates suchen“ › „DLSS5-Feeder-Quelle“ › „Eigener Build“.
+
 ## Änderungen in 3.34
 - MFG Probe: Die 32-Bit-Datei wurde beim Aktualisieren übersprungen (gemeinsame Versionsmarke mit der 64-Bit-Datei). Jetzt je Datei.
 - „MFG Probe hier aktualisieren“ steht immer im Rechtsklick-Menü von „Diagnose“, sobald die Probe im Spiel liegt, und lädt vorher selbst die neueste Version.

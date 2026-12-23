@@ -1,0 +1,168 @@
+23:33:55:840 [32352] | INFO  | Initializing crosire's ReShade version '6.9.0.2243' (64-bit) loaded from 'H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\dxgi.dll' into 'H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\dlss5-feed-host64.exe' (0xBD045BD0) ...
+23:33:55:840 [32352] | INFO  | Registering hooks for 'user32.dll' ...
+23:33:55:841 [32352] | INFO  | > Libraries loaded.
+23:33:55:841 [32352] | INFO  | > Found 21 match(es). Installing ...
+23:33:55:871 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\dinput.dll' ...
+23:33:55:872 [32352] | INFO  | > Delayed.
+23:33:55:872 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\dinput8.dll' ...
+23:33:55:872 [32352] | INFO  | > Delayed.
+23:33:55:872 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\d2d1.dll' ...
+23:33:55:873 [32352] | INFO  | > Delayed.
+23:33:55:873 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\d3d9.dll' ...
+23:33:55:873 [32352] | INFO  | > Delayed.
+23:33:55:873 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\d3d10.dll' ...
+23:33:55:875 [32352] | INFO  | > Delayed.
+23:33:55:875 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\d3d10_1.dll' ...
+23:33:55:887 [32352] | INFO  | > Delayed.
+23:33:55:887 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\d3d11.dll' ...
+23:33:55:887 [32352] | INFO  | > Delayed.
+23:33:55:888 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\d3d12.dll' ...
+23:33:55:888 [32352] | INFO  | > Delayed.
+23:33:55:888 [32352] | INFO  | Registering hooks for 'C:\WINDOWS\system32\dxgi.dll' ...
+23:33:55:888 [32352] | INFO  | > Delayed until first call to an exported function.
+23:33:55:888 [32352] | INFO  | Registering hooks for 'openvr_api.dll' ...
+23:33:55:888 [32352] | INFO  | > Delayed.
+23:33:55:888 [32352] | INFO  | Initialized.
+23:33:55:889 [32352] | INFO  | Installing delayed hooks for 'C:\WINDOWS\system32\d3d12.dll' (Just loaded via LoadLibrary('C:\WINDOWS\SYSTEM32\d3d12.dll')) ...
+23:33:55:889 [32352] | INFO  | > Found 8 match(es). Installing ...
+23:33:55:920 [32352] | INFO  | Redirecting RegisterClassW(lpWndClass = 00000040DEFBECB0 { "dlss5feedhost", style = 0 }) ...
+23:33:55:934 [32352] | INFO  | Redirecting D3D12CreateDevice(pAdapter = 0000000000000000, MinimumFeatureLevel = b000, riid = {189819F1-1DB6-4B57-BE54-1821339B85F7}, ppDevice = 00007FF766D5E940) ...
+23:33:55:934 [32352] | INFO  | Searching for add-ons (*.addon, *.addon64) in 'H:\SteamLibrary\steamapps\common\Call of Duty 4\host64' ...
+23:33:55:934 [32352] | INFO  | Loading add-on from 'H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\renodx-dlss5.addon64' ...
+23:33:55:944 [32352] | INFO  | Registered add-on "DLSS 5 Neural Rendering" v0.2026.1020.1459 using ReShade API version 18.
+23:33:55:946 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: DX11Source=auto (default): in a process that presents through Direct3D 11 the game's own Direct3D 11 DLSS is served through the Direct3D 11 bridge, unless a DX11 bridge add-on of another project is loaded, which keeps the foreign route
+23:33:55:946 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: DLSS5 active settings: intensity=1.000000 color_strength=1.000000 transfer=1.000000 paper_white=2.537500 preset=0 style=1 enabled=ON
+23:33:55:946 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: RenoDX DLSS5 Generic v10.8.0 (build Oct 20 2026 12:21:13) loaded (hotkeys: NR toggle F6, screenshot F5) | ListStateMode=1 DedupeMode=1 | EnableHooks=2: NGX hooks only, Streamline modules left unpatched
+23:33:55:946 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: For support, share this ReShade.log and a screenshot of the addon's overlay status text. If the game itself crashes, also share RenoDX-DLSS5-crash.log next to the game's exe: it names the module that faulted.
+23:33:55:949 [32352] | INFO  | Redirecting CreateDXGIFactory2(Flags = 0x80000000, riid = {1BC6EA02-EF36-464F-BF0C-21CA39E5168A}, ppFactory = 00000040DEFBE5E8) ...
+23:33:55:949 [32352] | INFO  | Installing export hooks for 'C:\WINDOWS\system32\dxgi.dll' ...
+23:33:55:950 [32352] | INFO  | > Found 5 match(es). Installing ...
+23:33:56:197 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: module loads observed through the loader's DLL notification
+23:33:56:197 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NGX module scan (loaded copies):
+
+23:33:56:198 [32352] | INFO  | Installing delayed hooks for 'C:\WINDOWS\system32\d3d11.dll' (Just loaded via LoadLibrary('C:\WINDOWS\SYSTEM32\d3d11.dll')) ...
+23:33:56:198 [32352] | INFO  | > Found 3 match(es). Installing ...
+23:33:56:234 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: birth-time observation installed on the D3D12 device vtable: ID3D12Device::CreateCommandList verified detoured - lists created from here on carry a KNOWN compute-state baseline from their first instruction
+23:33:56:277 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR runtime H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\nvngx_dlssnr.dll (looked in H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\nvngx_dlssnr.dll; C:\Users\user\AppData\Local\DLSS5-NR\runtime\nvngx_dlssnr.dll); models=1
+23:33:56:278 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR WEIGHTS_HT resource available, size=147695410; model edits use no DLL hash allowlist
+23:33:56:278 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR runtime declares file version 310.8.0.0, GPU architecture NVSDK_NGX_GPU_Arch_Blackwell2, minimum driver 615.00; NVIDIA driver 621.47; NVIDIA GPU device 0x2684 (older than Blackwell); declarations only - the runtime's start line says whether NR started
+23:33:56:278 [32352] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 0000020C98ED7E70, pDesc = 00000040DEFBED40, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 00007FF766D5E950) ...
+23:33:56:278 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR runtime sha256 pending; the 166 MB build identity is being read on a worker
+23:33:56:278 [32352] | INFO  | > Dumping command queue description:
+23:33:56:278 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:278 [32352] | INFO  |   | Parameter                               | Value                                   |
+23:33:56:278 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:278 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: signed NR runtime (nvngx_dlssnr.dll) pre-loaded at device init
+23:33:56:278 [32352] | INFO  |   | Type                                    | 0                                       |
+23:33:56:279 [32352] | INFO  |   | Priority                                | 0                                       |
+23:33:56:279 [32352] | INFO  |   | Flags                                   | 0                                       |
+23:33:56:279 [32352] | INFO  |   | NodeMask                                | 0                                       |
+23:33:56:279 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:332 [32352] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 0000020C98ED7E70, pDesc = 00000040DEFBED40, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 00007FF766D5E948) ...
+23:33:56:332 [32352] | INFO  | > Dumping command queue description:
+23:33:56:332 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:332 [32352] | INFO  |   | Parameter                               | Value                                   |
+23:33:56:332 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:332 [32352] | INFO  |   | Type                                    | 0                                       |
+23:33:56:332 [32352] | INFO  |   | Priority                                | 0                                       |
+23:33:56:333 [32352] | INFO  |   | Flags                                   | 0                                       |
+23:33:56:333 [32352] | INFO  |   | NodeMask                                | 0                                       |
+23:33:56:333 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:362 [32352] | INFO  | Redirecting CreateDXGIFactory1(riid = {50C83A1C-E072-4C48-87B0-3630FA36A6D0}, ppFactory = 00000040DEFBECA8) ...
+23:33:56:362 [32352] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForHwnd(this = 0000020C98ED69B0, pDevice = 0000020C52830690, hWnd = 00000000001C0D32, pDesc = 00000040DEFBED10, pFullscreenDesc = 0000000000000000, pRestrictToOutput = 0000000000000000, ppSwapChain = 00007FF766D5E938) ...
+23:33:56:362 [32352] | INFO  | > Dumping swap chain description:
+23:33:56:362 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:363 [32352] | INFO  |   | Parameter                               | Value                                   |
+23:33:56:363 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:363 [32352] | INFO  |   | Width                                   | 900                                     |
+23:33:56:363 [32352] | INFO  |   | Height                                  | 1352                                    |
+23:33:56:363 [32352] | INFO  |   | RefreshRate                             | 0                   1                   |
+23:33:56:363 [32352] | INFO  |   | Format                                  | DXGI_FORMAT_R8G8B8A8_UNORM              |
+23:33:56:363 [32352] | INFO  |   | Stereo                                  | FALSE                                   |
+23:33:56:363 [32352] | INFO  |   | ScanlineOrdering                        | 0                                       |
+23:33:56:364 [32352] | INFO  |   | Scaling                                 | 0                                       |
+23:33:56:364 [32352] | INFO  |   | SampleCount                             | 1                                       |
+23:33:56:364 [32352] | INFO  |   | SampleQuality                           | 0                                       |
+23:33:56:364 [32352] | INFO  |   | BufferUsage                             | 0x20                                    |
+23:33:56:364 [32352] | INFO  |   | BufferCount                             | 3                                       |
+23:33:56:364 [32352] | INFO  |   | Windowed                                | TRUE                                    |
+23:33:56:364 [32352] | INFO  |   | SwapEffect                              | 3                                       |
+23:33:56:364 [32352] | INFO  |   | AlphaMode                               | 0                                       |
+23:33:56:364 [32352] | INFO  |   | Flags                                   | 0x40                                    |
+23:33:56:364 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:33:56:370 [32352] | INFO  | Redirecting CreateDXGIFactory2(Flags = 0, riid = {1BC6EA02-EF36-464F-BF0C-21CA39E5168A}, ppFactory = 00000040DEFBE4A8) ...
+23:33:56:370 [32352] | INFO  | Redirecting CreateDXGIFactory2(Flags = 0, riid = {1BC6EA02-EF36-464F-BF0C-21CA39E5168A}, ppFactory = 00000040DEFBE4A8) ...
+23:33:56:371 [32352] | INFO  | Redirecting CreateDXGIFactory2(Flags = 0, riid = {1BC6EA02-EF36-464F-BF0C-21CA39E5168A}, ppFactory = 00000040DEFBE4A8) ...
+23:33:56:371 [32352] | INFO  | Redirecting CreateDXGIFactory2(Flags = 0, riid = {1BC6EA02-EF36-464F-BF0C-21CA39E5168A}, ppFactory = 00000040DEFBE4A8) ...
+23:33:56:372 [32352] | INFO  | Running on NVIDIA GeForce RTX 4090 Driver 621.47.
+23:33:56:386 [32352] | INFO  | Recreated runtime environment on runtime 0000020C993345D0 ('H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\ReShade.ini').
+23:33:56:386 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-VERDICT v3 state=NOT_ENGAGED stage=ngx_hooked reason=- missing=- seen=0 eligible=0 evals=0 ratio=0.0000 unaccounted=0 submitted=0 presents=1 build=v10.8.0 trigger=change api=d3d12 path=inline overaccounted=0
+23:33:56:387 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-CARD v1 card=starting tone=idle trigger=change
+23:33:56:387 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: queue completion tracker installed on the D3D12 command queue (post-submit signal fences drive resource retirement)
+23:33:56:558 [32352] | INFO  | Redirecting CreateDXGIFactory1(riid = {770AAE78-F26F-4DBA-A829-253C83D1B387}, ppFactory = 00000040DEFBEC58) ...
+23:33:56:560 [32352] | INFO  | Redirecting CreateDXGIFactory1(riid = {1BC6EA02-EF36-464F-BF0C-21CA39E5168A}, ppFactory = 00000040DEFBEF90) ...
+23:33:57:970 [32116] | WARN  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR runtime sha256 4B8D19BC3EFF58A084F5ECA7489C921501C203450169FB82FF4F649A4482BA05 (custom runtime accepted; not the reference build, so not known to be NVIDIA-signed; file version 310.8.0.0; NR failures may be specific to it)
+23:33:59:983 [32352] | INFO  | Redirecting CreateDXGIFactory1(riid = {7B7166EC-21C7-44AE-B21A-C9AE321AE369}, ppFactory = 00000040DEFBE310) ...
+23:34:01:520 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-PHOTO-RUNTIME v1 path="H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\nvngx_dlss.dll" sha256=deferred_until_capture effective_preset=unknown
+23:34:01:521 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-PHOTO-RUNTIME v1 path="C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926\ngx-builtins\nvngx_dlssd.dll" sha256=deferred_until_capture effective_preset=unknown
+23:34:01:521 [32116] | DEBUG | [DLSS 5 Neural Rendering] DLSS5 Generic: NGX D3D12 module copy [0]: Export not present: NVSDK_NGX_D3D12_EvaluateFeature_C
+23:34:01:521 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: detoured NGX module copy [0] C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926\_nvngx.dll (core)
+23:34:01:521 [32116] | DEBUG | [DLSS 5 Neural Rendering] DLSS5 Generic: NGX D3D12 module copy [1]: Export not present: NVSDK_NGX_D3D12_EvaluateFeature_C
+23:34:01:521 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: detoured NGX module copy [1] H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\nvngx_dlss.dll
+23:34:01:521 [32116] | DEBUG | [DLSS 5 Neural Rendering] DLSS5 Generic: NGX D3D12 module copy [2]: Export not present: NVSDK_NGX_D3D12_EvaluateFeature_C
+23:34:01:521 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: detoured NGX module copy [2] C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926\ngx-builtins\nvngx_dlssd.dll
+23:34:01:522 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: D3D12 NGX hooks installed across 3 module copy(ies); inline DLSS contract capture armed
+23:34:01:522 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: first NGX evaluate intercepted (slot=0)
+23:34:01:522 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: compute-state shadow installed on the D3D12 command list vtable: 13 of 13 hooks verified detoured (Reset, ClearState, SetPipelineState, ExecuteBundle, SetDescriptorHeaps, SetComputeRootSignature, root descriptor tables, root constants plural, root CBV/SRV/UAV, ExecuteIndirect; no Release detour and no list-destruction
+23:34:01:522 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: compute-state shadow world: ReShade's proxy command list - the shadow records what the game hands its proxy, descriptor-heap proxies included
+23:34:01:522 [32116] | WARN  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR skipped (after-upscale): compute-state restore target incomplete (hooks=1 heaps=0 root_signature=0 root_arguments=0 pso=0); injecting would leave our bindings bound for the game. Retried every evaluate - the list's next observed Reset completes it
+23:34:01:523 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-VERDICT v3 state=NOT_ENGAGED stage=nr_feature_ready reason=state_target missing=heaps seen=2 eligible=2 evals=0 ratio=0.0000 unaccounted=0 submitted=0 presents=62 build=v10.8.0 trigger=change api=d3d12 path=inline overaccounted=0
+23:34:01:527 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: compute-state restore target complete (after-upscale: hooks=1 heaps=1 root_signature=1 root_arguments=1 pso=1); injection admitted after 2 incomplete-target decline(s)
+23:34:01:657 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: signed DLSSNR 310.8.0 D3D12 runtime initialized
+23:34:01:657 [32116] | WARN  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR: DLSS feature handle 2253413568720 not in registry (CreateFeature was not intercepted - game created DLSS before hooks installed); registering lazily from evaluate contract
+23:34:01:657 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: separate helper presentation confirmed by Feeder ABI 1; Auto captures evaluated model buffers, not the helper window (NRScreenshotSource overrides)
+23:34:01:657 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NGX create contract: handle=0x20ca9ea50d0 feature=1 (DLSS/DLAA) source=evaluate flags=0x4a [MVLowRes DepthInverted AutoExposure] render=2560x1440 out=2560x1440
+23:34:01:805 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: created legacy NR codec from build-validated shader bytecode
+23:34:01:916 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: created the NR look stage from build-validated shader bytecode
+23:34:01:922 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: created inline NR resources ws1 2560x1440 -> 2560x1440 (native 1:1) format=28 (workset 1/4, 119 MiB)
+23:34:01:922 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR look surfaces ws1: output
+23:34:01:922 [32352] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 0000020C98ED7E70, pDesc = 00000040DEFBD6C0, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 00000040DEFBD650) ...
+23:34:01:923 [32352] | INFO  | > Dumping command queue description:
+23:34:01:923 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:34:01:923 [32352] | INFO  |   | Parameter                               | Value                                   |
+23:34:01:923 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:34:01:923 [32352] | INFO  |   | Type                                    | 0                                       |
+23:34:01:923 [32352] | INFO  |   | Priority                                | 0                                       |
+23:34:01:923 [32352] | INFO  |   | Flags                                   | 0                                       |
+23:34:01:923 [32352] | INFO  |   | NodeMask                                | 0                                       |
+23:34:01:923 [32352] | INFO  |   +-----------------------------------------+-----------------------------------------+
+23:34:01:959 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR feed: v1 (NRFeedMode=0; exposure texture=none fmt=0 auto_exposure=1 pre_exposure=1 exposure_scale=1 hdr=0 units=relative)
+23:34:01:959 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR guide contract: path=after flags=0x4a (IsHDR=0 MVLowRes=1 MVJittered=0 DepthInverted=1 AutoExposure=1) mvec=render base=0,0 window=2560x1440 of 2560x1440 scale=1,1 (game) depth_base=0,0 out=0,0 2560x1440 of 2560x1440 subrects=0 exposure=none
+23:34:01:959 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: frame contract path=inline in=2560x1440 out=2560x1440 hdr=0 flags=0x4a encoding=linear units=relative unit_nits=0 normalization=fixed divisor=1 transfer=ratio guard=0 governor=n/a slew=0 attack_release=0/0 snaps=0{prime:0,epoch:0,reset:0} ws=1 curve=2 exposure=ambiguous feed=v1 stack=1 pedestal=off
+23:34:01:960 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-MODEL v1 models=1 stored=0 running=0 lab=0
+23:34:01:960 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: feature 18 create starting: NR input 2560x1440 -> output 2560x1440, flags 0x4a, SDR
+23:34:01:960 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NGX feature create intercepted: feature=18 (DLSSNR/reserved-18), slot=0
+23:34:02:230 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: feature 18 created via the signed snippet after DLSS/DLAA for NR input 2560x1440 -> output 2560x1440, game DLSS created at 2560x1440
+23:34:02:240 [32116] | WARN  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-VERDICT v3 state=NOT_ENGAGED stage=injected reason=state_target missing=heaps seen=4 eligible=3 evals=0 ratio=0.0000 unaccounted=0 submitted=1 presents=63 build=v10.8.0 trigger=change api=d3d12 path=inline overaccounted=0
+23:34:02:241 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR pass 1 model: style=1 local_tone=1 structure=1 skin=-1 auto_mask=0 ui_correction=0 skin_independent=1 sent_structure=1 sent_skin=-1
+23:34:02:241 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR style note: Natural and Cinematic ask the model for a filmic tone look that can darken bright highlights (measured ~0.44 st on a near-white field area and read as 'no neural rendering there'); the Style Highlight Guard setting bounds it and Neural transfer = Consistent reshapes brightness edits on the shoulder
+23:34:02:246 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: Detail stability engaged: NR's edit is filtered over frames along the game's motion vectors (Auto)
+23:34:02:246 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR look stage shaped its first pass: ws1 pass 1 2560x1440 flags=0x8e
+23:34:02:246 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: inline feature 18 evaluation succeeded (count=1, NR input 2560x1440 (guides 2560x1440), output 2560x1440, 1 stack pass(es) [native])
+23:34:02:248 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-VERDICT v3 state=ENGAGED stage=- reason=state_target missing=heaps seen=6 eligible=4 evals=1 ratio=0.2500 unaccounted=0 submitted=2 presents=64 build=v10.8.0 trigger=change api=d3d12 path=inline overaccounted=0
+23:34:02:248 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-CARD v1 card=active tone=good trigger=change
+23:34:02:249 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: UI language: de (Auto, preferred de-DE)
+23:34:02:249 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: status HUD drawn: toast card=active
+23:34:02:986 [32116] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: inline feature 18 evaluation succeeded (count=60, NR input 2560x1440 (guides 2560x1440), output 2560x1440, 1 stack pass(es) [native])
+23:34:10:677 [32248] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: inline feature 18 evaluation succeeded (count=600, NR input 2560x1440 (guides 2560x1440), output 2560x1440, 1 stack pass(es) [native])
+23:34:16:964 [14132] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: frame contract path=inline in=2560x1440 out=2560x1440 hdr=0 flags=0x4a encoding=linear units=relative unit_nits=0 normalization=fixed divisor=1 transfer=ratio guard=0 governor=n/a slew=0 attack_release=0/0 snaps=0{prime:0,epoch:0,reset:0} ws=1 curve=2 exposure=ambiguous feed=v1 stack=1 pedestal=off
+23:34:26:396 [32352] | INFO  | Redirecting CreateDXGIFactory1(riid = {1BC6EA02-EF36-464F-BF0C-21CA39E5168A}, ppFactory = 00000040DEFBCCC8) ...
+23:34:26:397 [ 7496] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: telemetry t=30.01s win=30.01s presents=1775 ticks=1776 fps=59.15 frame_ms[avg=16.91 p50=14.25 p99=16.75 max=4964.81] nr[evals=1713 cpu_us_avg=677.33 cpu_us_max=703600.80] nr_cpu[setup_calls=1 setup_us_max=703600.80 reuse_calls=1713 reuse_us_avg=266.99 reuse_us_max=5889.30] present_cpu[calls=1776 sample_block=64 rotation=7 quantile=nearest_rank unit=count:avg_us:sampled_max_us startup_total=16:120.04:654.50 startup_p50_upper_us=24.58 startup_p95_upper_us=654.50 startup_p99_upper_us=654.50 startup_entry=16:0.14:0.30 startup_lifecycle=16:10.87:104.00 startup_disabled=16:0.24:2.50 startup_overlay=16:0.50:1.20 startup_discovery=16:98.95:487.50 startup_loader=16:5.43:7.30 startup_device=16:2.39:36.50 startup_render=16:1.46:15.60 startup_tail=16:0.06:0.20 later_total=27:50.11:699.10 later_p50_upper_us=28.67 later_p95_upper_us=32.77 later_p99_upper_us=699.10 later_entry=27:0.11:0.20 later_lifecycle=27:5.38:6.80 later_disabled=27:0.10:0.50 later_overlay=27:0.62:0.80 later_discovery=27:42.95:691.00 later_loader=27:0.38:4.90 later_device=27:0.09:0.10 later_render=27:0.41:0.50 later_tail=27:0.06:0.10] present_maintenance[overlay_deferred=0] vram_mib[local=1508/23370 nonlocal=60] final_write[mode=0 direct=0 copy=0] own_mib[live=119 retired=0 unproven=0 hist=84 present=0 bridge=0 vk=0 live_max=119] worksets[live=1 orphan=0 evicted=0 recycled=0 idle_retired=0 ws1:2560x1440:s1:idle1:snaps0] retired[ws=0 nr=0 oldest_ticks=0 unproven_ws=0 unproven_nr=0 oldest_unproven_ticks=0] lifetime[ws +1 -0 ~0 nr +1 -0 ~0] nr_release_attempted=0 nr_release_succeeded=0 nr_release_failed=0 features=1 slots=1 queues=2[idle2s=0 faulted=0] lease_probe=none tracker[lists=1 gens=2 open=1 uses=12 unprovable=0 fallbacks=0 inert=128 late_leases=0] shadow[mode=1 cmd_hooks=7/13 cmd_hooks_missing=clearstate,bundle,const1,cbv,srv,indirect attached=1 attach_failed=0 lists=0 stripe_max=0 parks=0 waits=0 evicted=0 bundles=0 bundles_merged=0 bundles_opaque=0 indirect=0 indirect_applied=0 indirect_inert=0 indirect_unknown_sig=0 sigs=0 heap_table_drops=0 heap_sets_illegal=0] ngx[copies=3 entered=2 create=1 eval=3430 evalc=0 release=0 over_live=0 overlap=0 serial_timeouts=0 serial_wait_past_bound=0 absent=evalc] entries[create_list=5 submit=5278] seen=3430 bypassed=0 hook_exceptions=0 native_seh_faults=0 detour_contended=0 route_attempts[] declines[state_target=2 warmup=1 mirror=1714] epochs{game:0,setting:0,recreate:0} modules[presents=1777 scans=24 changed=1] devices[destroys=0 d3d12=0 matched=0 swapchains=0 swapchains_ours=0] locks[loader_under=0 loader_total=1870 site=- prime_inversions=0 blocked=0 wait_max_us=0 dllmain=1 dllmain_unsafe=0 dllmain_site=- present_deferred=0 submit_blocked=0 submit_wait_max_us=0] snaps=0{prime:0,epoch:0,reset:0} look[shaped=1713 stability=1713 transport=0 restarts=0 recycled=0 ring_full=0 traced=0 published=0 dropped=0 unexecuted=0 lease_starved=0] timers[published=95 dropped=0 unexecuted=0 lease_starved=1] game[pe=1.00(1.00..1.00) es=1.00(1.00..1.00) resets=0 bursts=0 alternations=0]
+23:34:26:397 [ 7496] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR effective settings: enabled=1 disable_release=0 intensity=1 passes=1 chained_history=1 path=after resolution_scale=1 follow_input=0 output_rect=0 look=0 stabilize=0 upsample=auto codec=2 display_pedestal=0 sdr_black_restore=3 feed=0 governor=2
+23:34:26:398 [ 7496] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR cost: gpu_ms=7.83 frame_ms=14.08 share=0.556 present_ms=7.83 | NR: 7.8 ms of GPU time per frame (estimate: 160 fps without NR, 71 fps with it)
+23:34:26:398 [ 7496] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-VERDICT v3 state=ENGAGED stage=- reason=state_target missing=heaps seen=3430 eligible=1716 evals=1713 ratio=0.9983 unaccounted=0 submitted=1714 presents=1776 build=v10.8.0 trigger=interval api=d3d12 path=inline overaccounted=0
+23:34:26:398 [ 7496] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-WARN summary active=0 slugs=- entered=0
+23:34:26:398 [ 7496] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: NR-VERDICT v3 state=ENGAGED stage=- reason=state_target missing=heaps seen=3430 eligible=1716 evals=1713 ratio=0.9983 unaccounted=0 submitted=1714 presents=1776 build=v10.8.0 trigger=settled api=d3d12 path=inline overaccounted=0
+23:34:45:768 [32352] | INFO  | Destroyed runtime environment on runtime 0000020C993345D0 ('H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\ReShade.ini').
+23:34:45:769 [ 8872] | INFO  | [DLSS 5 Neural Rendering] DLSS5 Generic: the swapchain on the device NR was initialized on is being destroyed while recorded NR work has not completed or its list was never Reset (a game thread can still submit it, or execute it again); NR state is released once it is complete and closed, and an evaluate on the same device resumes NR instead
+23:34:45:772 [32352] | WARN  | Reference count for IDXGIFactory2 object 0000020C98ED69B0 (0000020C992B1CF0) is inconsistent (4).

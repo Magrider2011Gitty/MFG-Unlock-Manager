@@ -1,0 +1,3 @@
+10:00:00:000 [ 100] | ERROR | Failed to compile 'C:\Games\X\reshade-shaders\Shaders\DLSS5_Feed.fx':
+DLSS5_Feed.fx(12, 10): error X1507: failed to open source file: 'ReShade.fxh'
+10:00:01:000 [ 100] | INFO  | Something else

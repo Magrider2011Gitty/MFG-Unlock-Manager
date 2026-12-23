@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.34";
+        public const string AppVersion = "3.40";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -103,7 +103,10 @@ namespace MFGUnlockManager
         public List<string> SlFiles = new List<string>();
         public HotKey FeedToggle;
         public List<string> SiblingExes;   // weitere Spiel-EXEs im selben Ordner (z. B. Einzel-/Mehrspieler)
-        public volatile string RunExe;     // EXE, die gerade tatsächlich läuft
+        public volatile string RunExe;
+        public volatile bool SawMfg, SawNr;
+        public volatile int GoodDev;          // Abweichungen vom funktionierenden Stand beim Start
+        public long HostLen0 = -1;            // Größe von host64\ReShade.log beim Spielstart   // in diesem Lauf nachweislich aktiv (für „lief schon mal“)     // EXE, die gerade tatsächlich läuft
         public volatile string FpsCsv;  // laufende PresentMon-Messung      // Feeder (host64): Effekt-Taste, die „DLSS 5 Feed“ in ReShade an/aus schaltet
         // OptiScaler / Updates / Anti-Cheat
         public bool OptiInstalled;

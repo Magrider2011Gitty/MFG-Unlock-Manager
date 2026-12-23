@@ -1,0 +1,26 @@
+diff --git a/src/dlss5-feed.cpp b/src/dlss5-feed.cpp
+index 6f416ef..b1c0e1d 100644
+--- a/src/dlss5-feed.cpp
++++ b/src/dlss5-feed.cpp
+@@ -9141,7 +9141,7 @@ static void DrawOverlay(reshade::api::effect_runtime *rt)
+ 
+     ImGui::Separator();
+     ImGui::TextUnformatted("DLSS contract");
+-    static const char *kModes[] = { "Inert", "Transport test (no NGX)", "Full DLSS path" };
++    static const char *kModes[] = { "Inert (OFF - feeds nothing, starts no host)", "Transport test (no NGX)", "Full DLSS path" };
+     if (ImGui::Combo("Mode", &g_cfg.mode, kModes, 3)) { dirty = true; rebuild = true; }
+     const bool adjustable_work_resolution = rt != nullptr &&
+         rt->get_device()->get_api() == reshade::api::device_api::d3d11;
+diff --git a/src/dlss5-feed32.cpp b/src/dlss5-feed32.cpp
+index 966b164..2c7b78d 100644
+--- a/src/dlss5-feed32.cpp
++++ b/src/dlss5-feed32.cpp
+@@ -6347,7 +6347,7 @@ static void DrawOverlay(reshade::api::effect_runtime *rt)
+ 
+     ImGui::Separator();
+     ImGui::TextUnformatted("DLSS contract");
+-    static const char *kModes[] = { "Inert", "Transport test (no NGX, left half only)", "Full DLSS path" };
++    static const char *kModes[] = { "Inert (OFF - feeds nothing, starts no host)", "Transport test (no NGX, left half only)", "Full DLSS path" };
+     if (ImGui::Combo("Mode", &g_cfg.mode, kModes, 3)) dirty = true;
+ 
+     // Below 100% the guides have to be resampled into the shared set, which is a

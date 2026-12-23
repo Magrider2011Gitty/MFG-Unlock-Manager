@@ -41,6 +41,13 @@ jobs:
         shell: cmd
         run: call build.bat
 
+      - name: Tests der Log-Auswertung (echte Logs aus tests\fixtures)
+        shell: cmd
+        run: |
+          "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /out:tests.exe tests\Tests.cs src\LogParse.cs
+          if errorlevel 1 exit /b 1
+          tests.exe tests\fixtures
+
       - name: EXE vorhanden?
         shell: pwsh
         run: if (!(Test-Path MFG-Unlock-Manager.exe)) { Write-Error "MFG-Unlock-Manager.exe wurde nicht erzeugt"; exit 1 }

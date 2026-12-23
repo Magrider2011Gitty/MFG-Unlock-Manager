@@ -39,6 +39,40 @@ namespace MFGUnlockManager
 
         // ================================================================ GitHub
         // pick: Priorität je Asset-Name (0 = ungeeignet), das höchste gewinnt
+        // Neuestes Release (auch Vorabversionen), dessen Tag mit prefix beginnt und ein passendes Asset hat
+        public static ReleaseAsset LatestTaggedAsset(string repo, string prefix, Func<string, int> pick)
+        {
+            JavaScriptSerializer js = new JavaScriptSerializer();
+            js.MaxJsonLength = int.MaxValue;
+            IEnumerable list = js.DeserializeObject(Util.DownloadString("https://api.github.com/repos/" + repo + "/releases?per_page=30")) as IEnumerable;
+            if (list != null)
+                foreach (object o in list)
+                {
+                    IDictionary<string, object> rel = o as IDictionary<string, object>;
+                    if (rel == null || !Util.JsonStr(rel, "tag_name").StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    object assets;
+                    if (!rel.TryGetValue("assets", out assets) || !(assets is IEnumerable)) continue;
+                    ReleaseAsset best = null;
+                    int bestPrio = 0;
+                    foreach (object ao in (IEnumerable)assets)
+                    {
+                        IDictionary<string, object> a = ao as IDictionary<string, object>;
+                        if (a == null) continue;
+                        string n = Util.JsonStr(a, "name");
+                        int prio = pick(n);
+                        if (prio <= bestPrio) continue;
+                        bestPrio = prio;
+                        best = new ReleaseAsset();
+                        best.Name = n;
+                        best.Url = Util.JsonStr(a, "browser_download_url");
+                        best.Digest = Util.JsonStr(a, "digest");
+                        best.Tag = Util.JsonStr(rel, "tag_name");
+                    }
+                    if (best != null) return best;
+                }
+            throw new Exception("Kein Release mit „" + prefix + "…“ in " + repo + " gefunden.");
+        }
+
         public static ReleaseAsset LatestAsset(string repo, int mode, Func<string, int> pick)
         {
             JavaScriptSerializer js = new JavaScriptSerializer();
@@ -657,13 +691,18 @@ namespace MFGUnlockManager
         // ================================================================ DLSS5-Feeder / DLSS5-Bridge
         public static bool UpdateFeeder(Settings st, Action<string> log)
         {
-            // Feeder veröffentlicht Betas – daher neuestes Release inkl. Vorabversionen
-            ReleaseAsset a = LatestAsset(FeedRepo, 1, n =>
-            {
-                string l = n.ToLowerInvariant();
-                if (!l.EndsWith(".zip")) return 0;
-                return l.StartsWith("dlss5-feeder") ? 2 : 1;
-            });
+            // Feeder veröffentlicht Betas – daher neuestes Release inkl. Vorabversionen.
+            // „Eigener Build“: selbst gebauter Feeder aus dem Tool-Repo (Workflow „Feeder bauen“, Tag feeder-…)
+            bool own = st.Get("feed.source") == "own" && st.Get("upd.repo").Length > 0;
+            ReleaseAsset a = own
+                ? LatestTaggedAsset(st.Get("upd.repo"), "feeder-", n => n.ToLowerInvariant().StartsWith("dlss5-feeder-own") && n.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? 3 : 0)
+                : LatestAsset(FeedRepo, 1, n =>
+                {
+                    string l = n.ToLowerInvariant();
+                    if (!l.EndsWith(".zip")) return 0;
+                    return l.StartsWith("dlss5-feeder") ? 2 : 1;
+                });
+            if (own) a.Tag = a.Tag + "-own";
             string root = st.Get("feed.root");
             // ältere Tool-Versionen haben die 32-Bit-Dateien nicht mitkopiert → dann neu entpacken
             if (st.Get("feed.tag") == a.Tag && root.Length > 0 && File.Exists(Path.Combine(root, FeedAddon)) && st.Get("feed.has32").Length > 0)

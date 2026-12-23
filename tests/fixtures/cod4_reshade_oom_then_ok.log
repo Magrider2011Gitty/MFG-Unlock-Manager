@@ -1,0 +1,5 @@
+23:29:44:314 [  664] | INFO  | [MFG Probe] MFG Probe 0.1.0: aktiv (d3d11), Status nach C:\Users\user\AppData\Local\Temp\MFGUnlockManager\probe
+23:30:01:000 [23372] | ERROR | Failed to compile 'H:\Games\Call of Duty 4\reshade-shaders\Shaders\DLSS5_Feed.fx':
+error: out of memory during compilation
+23:32:17:397 [23372] | WARN  | Successfully compiled 'H:\SteamLibrary\steamapps\common\Call of Duty 4\reshade-shaders\Shaders\DLSS5_Feed.fx' in 152.672012 s with warnings:
+DLSS5_Feed.fx(812,9): warning X3570: gradient instruction used in a loop with varying iteration

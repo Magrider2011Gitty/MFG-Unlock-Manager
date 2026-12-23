@@ -30,7 +30,7 @@ using namespace reshade::api;
 extern "C" __declspec(dllexport) const char *NAME = "MFG Probe";
 extern "C" __declspec(dllexport) const char *DESCRIPTION = "Status, Live-Einblendungen und Umschalttaste für den MFG Unlock Manager.";
 
-static const char *PROBE_VERSION = "0.1.1";
+static const char *PROBE_VERSION = "0.2.0";
 
 // ------------------------------------------------------------------ Zustand
 namespace
@@ -64,6 +64,12 @@ namespace
     bool g_toggle_ctrl = false, g_toggle_shift = false, g_toggle_alt = false;
     std::string g_toggle_tech;    // Teil des Technik-Namens, z. B. „DLSS5_Feed“
     bool g_show_fps = false;
+
+    // Status-Einblendung (vom Tool gesetzt): bis zu 6 Zeilen, je Kennung eine
+    struct status_line { std::string id, text; ImU32 color; };
+    std::vector<status_line> g_status;
+    bool g_show_status = true;
+    int g_status_corner = 0;   // 0 oben links, 1 oben rechts, 2 unten links, 3 unten rechts
 
     // Letzter vollständiger Stand: beim Beenden sind Auflösung und Effektliste schon abgebaut
     std::string g_last_json;
@@ -143,19 +149,66 @@ static ImU32 parse_color(const std::string &hex)
     return IM_COL32(118, 185, 0, 255);
 }
 
+static void set_status(const std::string &id, const std::string &text, ImU32 color)
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    for (size_t i = 0; i < g_status.size(); i++)
+        if (g_status[i].id == id)
+        {
+            if (text.empty()) g_status.erase(g_status.begin() + i);
+            else { g_status[i].text = text; g_status[i].color = color; }
+            return;
+        }
+    if (!text.empty() && g_status.size() < 6) g_status.push_back(status_line{ id, text, color });
+}
+
+static void draw_status(ImDrawList *dl, const ImVec2 &ds, const std::vector<status_line> &lines, double fps)
+{
+    if (!g_show_status || lines.empty()) return;
+    const float pad = 8.0f, dot = 7.0f, gap = 3.0f;
+    char head[64];
+    std::snprintf(head, sizeof(head), fps > 0.0 ? "MFG Unlock Manager  %.0f FPS" : "MFG Unlock Manager", fps);
+    const ImVec2 hs = ImGui::CalcTextSize(head);
+    float w = hs.x, h = hs.y + gap;
+    for (const status_line &l : lines)
+    {
+        const ImVec2 s = ImGui::CalcTextSize(l.text.c_str());
+        if (s.x + dot + 6.0f > w) w = s.x + dot + 6.0f;
+        h += s.y + gap;
+    }
+    w += pad * 2.0f;
+    h += pad * 2.0f - gap;
+    const float x = (g_status_corner & 1) ? ds.x - w - 12.0f : 12.0f;
+    const float y = (g_status_corner & 2) ? ds.y - h - 12.0f : 12.0f;
+    dl->AddRectFilled(ImVec2(x, y), ImVec2(x + w, y + h), IM_COL32(12, 14, 16, 190), 6.0f);
+    float cy = y + pad;
+    dl->AddText(ImVec2(x + pad, cy), IM_COL32(160, 160, 160, 230), head);
+    cy += hs.y + gap;
+    for (const status_line &l : lines)
+    {
+        const ImVec2 s = ImGui::CalcTextSize(l.text.c_str());
+        dl->AddRectFilled(ImVec2(x + pad, cy + (s.y - dot) * 0.5f), ImVec2(x + pad + dot, cy + (s.y + dot) * 0.5f), l.color, 2.0f);
+        dl->AddText(ImVec2(x + pad + dot + 6.0f, cy), IM_COL32(235, 235, 235, 240), l.text.c_str());
+        cy += s.y + gap;
+    }
+}
+
 static void on_overlay(effect_runtime *)
 {
     toast_t t;
     double fps;
+    std::vector<status_line> lines;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         t = g_toast;
         fps = g_fps;
+        lines = g_status;
     }
     ImDrawList *dl = ImGui::GetForegroundDrawList();
     const ImVec2 ds = ImGui::GetIO().DisplaySize;
+    draw_status(dl, ds, lines, fps);
 
-    if (g_show_fps && fps > 0.0)
+    if (g_show_fps && fps > 0.0 && (lines.empty() || !g_show_status))
     {
         char b[32];
         std::snprintf(b, sizeof(b), "%.0f FPS", fps);
@@ -273,6 +326,17 @@ static void process_commands(effect_runtime *runtime)
             toggle_technique(runtime, p[1], p[2] == "1" ? 1 : 0);
         else if (p[0] == "fps" && p.size() >= 2)
             g_show_fps = p[1] == "1";
+        else if (p[0] == "status" && p.size() >= 3)
+            set_status(p[1], p[2], p.size() > 3 ? parse_color(p[3]) : IM_COL32(118, 185, 0, 255));
+        else if (p[0] == "status_clear")
+        {
+            std::lock_guard<std::mutex> lock(g_mutex);
+            g_status.clear();
+        }
+        else if (p[0] == "status_show" && p.size() >= 2)
+            g_show_status = p[1] == "1";
+        else if (p[0] == "status_corner" && p.size() >= 2)
+            g_status_corner = std::atoi(p[1].c_str()) & 3;
     }
 }
 
@@ -347,6 +411,9 @@ static void load_config(effect_runtime *runtime)
     size_t size = sizeof(tech);
     if (reshade::get_config_value(runtime, "MFGProbe", "ToggleTechnique", tech, &size)) g_toggle_tech = tech;
     if (reshade::get_config_value(runtime, "MFGProbe", "ShowFps", b)) g_show_fps = b;
+    if (reshade::get_config_value(runtime, "MFGProbe", "ShowStatus", b)) g_show_status = b;
+    int corner = 0;
+    if (reshade::get_config_value(runtime, "MFGProbe", "StatusCorner", corner)) g_status_corner = corner & 3;
 }
 
 static void on_init_effect_runtime(effect_runtime *runtime)

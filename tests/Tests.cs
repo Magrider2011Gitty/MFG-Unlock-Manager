@@ -1,0 +1,94 @@
+// MFG Unlock Manager – automatische Tests der Log-Auswertung (src\LogParse.cs)
+// Läuft bei jedem Build auf GitHub (build.yml) vor dem Release; schlägt ein Test fehl, entsteht kein Release.
+// Die Logs in tests\fixtures stammen aus echten Testläufen (Benutzername entfernt) bzw. sind aus echten Meldungen nachgebaut.
+// Neuer Fall: Log nach fixtures legen und unten einen Check ergänzen.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using MFGUnlockManager;
+
+static class Tests
+{
+    static int failed, passed;
+    static string dir;
+
+    static string F(string name) { return File.ReadAllText(Path.Combine(dir, name)); }
+
+    static void Check(string what, bool ok, string detail)
+    {
+        if (ok) { passed++; Console.WriteLine("  ok    " + what); }
+        else { failed++; Console.WriteLine("  FAIL  " + what + (detail != null ? "  -> " + detail : "")); }
+    }
+    static void Check(string what, bool ok) { Check(what, ok, null); }
+
+    static void Eq<T>(string what, T expected, T actual)
+    {
+        Check(what, EqualityComparer<T>.Default.Equals(expected, actual), "erwartet " + expected + ", war " + actual);
+    }
+
+    static int Main(string[] args)
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        dir = args.Length > 0 ? args[0] : Path.Combine("tests", "fixtures");
+        Console.WriteLine("Fixtures: " + Path.GetFullPath(dir));
+
+        Console.WriteLine("Übersetzungsfehler (ReShade.log):");
+        Dictionary<string, List<string>> e = LogParse.CompileErrors(F("cod4_reshade_cached.log"));
+        Eq("CoD4 aus Cache: keine Fehler", 0, e.Count);
+        Check("CoD4 aus Cache: Feed in ~0,01 s", LogParse.CompileSeconds(F("cod4_reshade_cached.log"), "DLSS5_Feed.fx") < 1 && LogParse.CompileSeconds(F("cod4_reshade_cached.log"), "DLSS5_Feed.fx") >= 0);
+
+        e = LogParse.CompileErrors(F("cod4_reshade_oom.log"));
+        Check("Speicherfehler: DLSS5_Feed.fx erkannt", e.ContainsKey("DLSS5_Feed.fx"));
+        Check("Speicherfehler: als out of memory gemeldet", e.ContainsKey("DLSS5_Feed.fx") && e["DLSS5_Feed.fx"].Contains(LogParse.OutOfMemory));
+        Check("Speicherfehler: Lumenite nicht betroffen", !e.ContainsKey("lumenite_Kernel.fx"));
+
+        e = LogParse.CompileErrors(F("cod4_reshade_oom_then_ok.log"));
+        Eq("Erst Fehler, dann 152 s erfolgreich: zählt als übersetzt", 0, e.Count);
+        Check("152-s-Übersetzung gemessen", Math.Abs(LogParse.CompileSeconds(F("cod4_reshade_oom_then_ok.log"), "DLSS5_Feed.fx") - 152.672) < 0.01);
+
+        e = LogParse.CompileErrors(F("header_missing.log"));
+        Check("Fehlender ReShade.fxh-Header erkannt", e.ContainsKey("DLSS5_Feed.fx") && e["DLSS5_Feed.fx"].Any(x => x.Contains("X1507")));
+
+        Console.WriteLine("RenoDX im Helfer (host64\\ReShade.log):");
+        NrVerdict v = LogParse.Verdict(F("cod4_host64_reshade_engaged.log"));
+        Check("Verdikt gefunden", v != null);
+        if (v != null)
+        {
+            Check("Letzter Stand ENGAGED (Zeilen mit stage=- nicht übersehen)", v.Engaged, v.State + "/" + v.Stage);
+            Eq("1713 Berechnungen", 1713, v.Evals);
+            Eq("FPS mit DLSS 5", 71, v.FpsWith);
+            Eq("FPS ohne DLSS 5", 160, v.FpsWithout);
+        }
+        v = LogParse.Verdict(F("host64_not_engaged_only.log"));
+        Check("Nur NOT_ENGAGED: nicht aktiv", v != null && !v.Engaged && v.Stage == "injected" && v.Evals == 0);
+        Check("Kein Verdikt in leerem Text", LogParse.Verdict("") == null);
+        Check("Custom Runtime akzeptiert", LogParse.CustomRuntimeAccepted(F("cod4_host64_reshade_engaged.log")));
+
+        Console.WriteLine("Helfer-Log (dlss5-feed-host.log):");
+        Check("Neural-Feature aktiv erkannt", LogParse.NeuralActive(F("cod4_host_neural_active.log")));
+        Eq("Keine echten Fehlerzeilen (Signatur-Rauschen gefiltert)", 0, LogParse.HostErrors(F("cod4_host_neural_active.log")).Count);
+
+        Console.WriteLine("Feeder (dlss5-feed.cfg / dlss5-feed.log):");
+        Eq("CoD4-cfg: Modus Inert (0)", 0, LogParse.FeedMode(F("cod4_feed_inert.cfg")));
+        Eq("Modus voll (2), mit Leerzeichen", 2, LogParse.FeedMode(F("feed_full.cfg")));
+        Eq("Modus Transporttest (1)", 1, LogParse.FeedMode(F("feed_test.cfg")));
+        Eq("Modus fehlt -> -1", -1, LogParse.FeedMode("enabled=1"));
+        Eq("cfg-Wert cast_key", "118", LogParse.CfgValue(F("cod4_feed_inert.cfg"), "cast_key"));
+
+        DateTime end = new DateTime(2026, 12, 17, 0, 2, 37);
+        DateTime start = LogParse.FeedStart(F("cod4_feed_inert.log"), end);
+        Eq("Spielstart aus Feed-Log", new DateTime(2026, 12, 17, 0, 0, 18), start);
+        Eq("Spielstart über Mitternacht", new DateTime(2026, 12, 16, 23, 59, 50), LogParse.FeedStart("23:59:50.100  attached.\n", new DateTime(2026, 12, 17, 0, 5, 0)));
+        Check("Helfer-Log von 23:34 ist ALT für Lauf ab 00:00", LogParse.HostStale(new DateTime(2026, 12, 16, 23, 34, 45), start, end));
+        Check("Helfer-Log von 00:01 ist aktuell", !LogParse.HostStale(new DateTime(2026, 12, 17, 0, 1, 30), start, end));
+
+        Console.WriteLine("Add-ons:");
+        Check("MFG Probe geladen", LogParse.AddonLoaded(F("cod4_reshade_cached.log"), "MFG Probe"));
+        Check("Feeder geladen", LogParse.AddonLoaded(F("cod4_reshade_cached.log"), "DLSS 5 Feed"));
+
+        Console.WriteLine();
+        Console.WriteLine(passed + " bestanden, " + failed + " fehlgeschlagen.");
+        return failed == 0 ? 0 : 1;
+    }
+}

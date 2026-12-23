@@ -1,0 +1,115 @@
+23:33:54.888  dlss5-feed-host64 commit 9bd0af3 (built Nov 12 2026 19:16:53)
+23:33:54.889  [host] command line (argc=3): "H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\dlss5-feed-host64.exe" 13240 --hide
+23:33:54.889  [host] log file: H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\dlss5-feed-host.log
+23:33:54.974  [host] DLSS 5 add-on file: renodx-dlss5.addon64
+23:33:54.997  [host] DLSS 5 add-on: v0.2026.1020.1459 (file version 0.2026.1020.1459) -- v6+ (v4.7 lineage; neural pass measured working on driver 617.14) engine
+23:33:54.997  [host] EnableHooks=2 (user-set; leaving it alone)
+23:33:54.998  [host] NeuralUplift=1 (user-set; leaving it alone)
+23:33:54.998  [host] NREnableUpscaling=0 (user-set; leaving it alone)
+23:33:54.998  [host] NRToggleKey=117 (user-set; leaving it alone)
+23:33:54.998  [host] NRScreenshotKey=116 (user-set; leaving it alone)
+23:33:54.998  [host] Alex's Toolkit: not present -- DLSS 5 runs a single neural pass
+23:33:54.998  [host] Deep Fried Chicken: not present next to the host
+23:33:54.999  [host] OptiScaler: not present
+23:33:55.006  [host] window size: 900x1352 (from [DLSS5Host] WindowWidth/WindowHeight in ReShade.ini; WindowHeight=0 there means auto -- fill the work area)
+23:33:55.006  [host] ReShade.ini: overlay layout is user-arranged; leaving it alone
+23:33:55.920  [host] dxgi.dll: H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\dxgi.dll
+23:33:55.934  [host] window: 900x1352 client (tall and narrow, fit to the work area height)
+23:33:56.386  [host] disguise up: hidden window + D3D12 swapchain (ReShade should be attached now)
+23:33:56.558  [host] device adapter: NVIDIA GeForce RTX 4090  LUID 00000000:00014001  PCI 10DE:2684  driver 621.47 (DXGI's default adapter)
+23:33:56.559  [host] NGX application data path: H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\ (writable)
+23:33:56.559  [host] NGX runtime nvngx_dlssnr.dll: 310.8.0.0, NVIDIA DLSSNR | NVIDIA DLSSNR - DVS PRODUCTION, build CL 38718415
+23:33:56.560  [host] NGX runtime nvngx_dlss.dll: 310.9.16.0, NVIDIA Deep Learning SuperSampling | NVIDIA DLSS - DVS PRODUCTION, build CL 38955375
+23:33:56.560  [host] NGX also searches the game folder above host64\ (second, after host64\ itself):
+23:33:56.560  [host] NGX runtime nvngx_dlssnr.dll: not present in H:\SteamLibrary\steamapps\common\Call of Duty 4\
+23:33:56.560  [host] NGX runtime nvngx_dlss.dll: not present in H:\SteamLibrary\steamapps\common\Call of Duty 4\
+23:33:58.361  [host] NGX feature requirements: SuperSampling (DLSS, what this project creates) -> supported (min GPU architecture 0x160, min OS 10.0.0)
+23:33:58.365  [host] NGX feature requirements: feature 18 (neural rendering, what nvngx_dlssnr.dll backs) -> the query itself failed 0xBAD00012 (NotImplemented)
+23:33:58.366  [host] ngx(32764): [2026-12-16 23:33:58] [ngx::util::setLogFilename:216] Logging to requested file (H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\/nvsdk_ngx.log) enabled successfully
+23:33:58.366  [host] ngx(32764): [2026-12-16 23:33:58] [NGXSafeInitializeLog:148] App logging hooks successfully initialized
+23:33:58.367  [host] ngx(32765): [2026-12-16 23:33:58] [ngx::util::openLogFileInPath:246] Logging to requested file (H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\/nvngx.log) enabled successfully
+23:33:58.367  [host] ngx(32765): [2026-12-16 23:33:58] [NGXSafeInitializeLog:139] App logging hooks successfully initialized
+23:33:58.369  [host] ngx(32765): [2026-12-16 23:33:58] [NGXGetPathUsingQAI:512] Path to driverStore found using QAI: C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926
+23:33:58.370  [host] ngx(32765): [2026-12-16 23:33:58] [NGXGetPath:1046] using path for models: C:\ProgramData\NVIDIA\NGX\models
+23:33:58.370  [host] ngx(32765): [2026-12-16 23:33:58] [NGXGetPath:1046] using path for models: C:\ProgramData\NVIDIA\NGX\models
+23:33:58.403  [host] ngx(32765): [2026-12-16 23:33:58] [ModifyExistingFolderDACL:211] updated access control list for NGX cache (NGX cache should now be usable by all authenticated users)
+23:33:58.403  [host] ngx(32765): [2026-12-16 23:33:58] [NGXCreateModelsFolder:1073] model folder created: C:\ProgramData\NVIDIA\NGX\models
+23:33:58.488  [host] ngx(32765): [2026-12-16 23:33:58] [NGXDRSInit:182] NvAPI_DRS_FindApplicationByName -166
+23:33:58.494  [host] ngx(32765): [2026-12-16 23:33:58] [NGXInitContext:278] called from module dlss5-feed-host64.exe at H:\SteamLibrary\steamapps\common\Call of Duty 4\host64
+23:33:58.494  [host] ngx(32765): [2026-12-16 23:33:58] [NGXReportStatusFeedback:1141] Override shared memory was opened successfully
+23:33:58.495  [host] ngx(32765): [2026-12-16 23:33:58] [NGXReportStatusFeedback:1153] Override shared memory was mapped successfully
+23:33:58.682  [host] ngx(32765): [2026-12-16 23:33:58] [NGXSecureLoadFeature:1621] app F658703 feature dlss snippet: H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\/nvngx_dlss.dll version: 310.9.16
+23:33:58.696  [host] ngx(32765): [2026-12-16 23:33:58] [NGXSecureLoadFeature:1435] Found dlisp snippet at C:\ProgramData\NVIDIA\NGX\models\dlisp\versions\20316160\files
+23:33:58.697  [host] ngx(32765): [2026-12-16 23:33:58] [NGXSecureLoadFeature:1621] app F658703 feature dlisp snippet: C:\ProgramData\NVIDIA\NGX\models\dlisp\versions\20316160\files/160_E658703.bin version: 310.0.0
+23:33:58.987  [host] ngx(32765): [2026-12-16 23:33:58] [NGXSecureLoadFeature:1493] Found dlssg driver fallback snippet at C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926
+23:33:58.987  [host] ngx(32765): [2026-12-16 23:33:58] [NGXSecureLoadFeature:1621] app F658703 feature dlssg snippet: C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926/nvngx_dlssg.dll version: 310.2.1
+23:33:59.301  [host] ngx(32765): [2026-12-16 23:33:59] [NGXSecureLoadFeature:1527] Found dlssd driver builtin snippet at C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926\ngx-builtins
+23:33:59.301  [host] ngx(32765): [2026-12-16 23:33:59] [NGXSecureLoadFeature:1621] app F658703 feature dlssd snippet: C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926\ngx-builtins/nvngx_dlssd.dll version: 310.9.0
+23:33:59.434  [host] ngx(32765): [2026-12-16 23:33:59] [NGXLoadAndValidateSnippet:1586] nvLoadSignedLibraryW() failed on snippet 'H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\/nvngx_dlssnr.dll' missing or corrupted - last error Die digitale Signatur des Objekts konnte nicht bestätigt werden.
+23:33:59.434  [host] ngx(32765): [2026-12-16 23:33:59] [NGXLoadMetaDataViaGetFileVersionInfo:1420] swscanf_s() failed on snippet 'H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\/nvngx_dlssnr.dll' missing or corrupted
+23:33:59.434  [host] ngx(32765): [2026-12-16 23:33:59] [`anonymous-namespace'::SnippetLocationInfo::load:723] Error: NGXLoadFromPath failed for H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\: 0xBAD00000
+23:33:59.565  [host] ngx(32765): [2026-12-16 23:33:59] [NGXLoadAndValidateSnippet:1586] nvLoadSignedLibraryW() failed on snippet 'H:\SteamLibrary\steamapps\common\Call of Duty 4\host64/nvngx_dlssnr.dll' missing or corrupted - last error Die digitale Signatur des Objekts konnte nicht bestätigt werden.
+23:33:59.566  [host] ngx(32765): [2026-12-16 23:33:59] [NGXLoadMetaDataViaGetFileVersionInfo:1420] swscanf_s() failed on snippet 'H:\SteamLibrary\steamapps\common\Call of Duty 4\host64/nvngx_dlssnr.dll' missing or corrupted
+23:33:59.566  [host] ngx(32765): [2026-12-16 23:33:59] [`anonymous-namespace'::SnippetLocationInfo::load:723] Error: NGXLoadFromPath failed for H:\SteamLibrary\steamapps\common\Call of Duty 4\host64: 0xBAD00000
+23:33:59.979  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][util::setLogFilename:284] Logging to requested file (H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\//nvngx_dlss_310_9_16.log) enabled successfully
+23:33:59.980  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXInitLog:208] App logging hooks successfully initialized
+23:33:59.980  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXInitLog:214] Build v310.9.16 CL 38955375
+23:33:59.980  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXInitLog:216] Built with APP_NAME = default
+23:33:59.980  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXInitLog:226] Loaded from path "H:\SteamLibrary\steamapps\common\Call of Duty 4\host64/nvngx_dlss.dll" by dlss5-feed-host64.exe
+23:33:59.981  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXCubinD3D12::Init:135] Enabling texmode_raw
+23:33:59.981  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXCubinD3D12::Init:147] Enabling CuModule kernel path (load fatbin once, resolve entry points)
+23:33:59.981  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXCubinKernelMap::InitCubins:42] Loading NGXCubin kernels
+23:33:59.981  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXCubinGeneric::SetGPUArch:413] SetGPUArch:: Gpu count = 1, luid: 0x14001
+23:33:59.983  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXCubinGeneric::SetGPUArch:473] m_gpuArch = 0x190
+23:33:59.984  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][NGXCubinGeneric::genericPostInit:164] Fast UAV clear: supported
+23:33:59.984  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][DLSSCubinKernelMap::InitCubins:303] Setting DLAA Cubins
+23:33:59.984  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][DLSSCubinKernelMap::InitCubins:303] Setting DLSS Debug Cubins
+23:33:59.985  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][DLSSCubinKernelMap::InitCubins:303] Setting DLTSS Engine Cubins
+23:33:59.986  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][DLSSCubinKernelMap::InitCubins:303] Setting DLTSS NW Cubins
+23:33:59.986  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][DLSSCubinKernelMap::InitCubins:303] Setting DLTSS NW E5M3_SKIP Cubins
+23:33:59.986  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][DLSSCubinKernelMap::InitCubins:303] Setting DLTSS NW Cubins
+23:33:59.986  [host] ngx(1): [2026-12-16 23:33:59] [tid:32352][DldnCubinKernelMap::InitCubins:138] Setting DLDN Engine Pre / Post Cubins
+23:34:00.450  [host] ngx(11): [2026-12-16 23:34:00] [tid:32352][util::setLogFilename:253] Logging to requested file (H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\//nvngx_dlssg_310_2_1.log) enabled successfully
+23:34:00.450  [host] ngx(11): [2026-12-16 23:34:00] [tid:32352][NGXInitLog:219] App logging hooks successfully initialized
+23:34:00.450  [host] ngx(11): [2026-12-16 23:34:00] [tid:32352][NGXInitLog:226] Built with APP_NAME = driver_fallback
+23:34:00.450  [host] ngx(11): [2026-12-16 23:34:00] [tid:32352][NGXDLSSG::InitCommon:666] Calling debug config init!
+23:34:00.450  [host] ngx(11): [2026-12-16 23:34:00] [tid:32352][NgxDlssgDebug::LoadKeyConfigJson:24] KeyConfigJson - not found at: ngx_keybinds.json
+Using default hardcoded config...
+23:34:00.451  [host] ngx(11): [2026-12-16 23:34:00] [tid:32352][NGXDLSSG::InitCommon:670] Get snippet file version!
+23:34:00.579  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][util::setLogFilename:284] Logging to requested file (H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\//nvngx_dlssd_310_9_0.log) enabled successfully
+23:34:00.579  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXInitLog:208] App logging hooks successfully initialized
+23:34:00.579  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXInitLog:214] Build v310.9.0 CL 38768904
+23:34:00.579  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXInitLog:216] Built with APP_NAME = ngx_driver_builtin
+23:34:00.579  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXInitLog:226] Loaded from path "C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_da51e5796702c926\ngx-builtins/nvngx_dlssd.dll" by dlss5-feed-host64.exe
+23:34:00.580  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXCubinD3D12::Init:135] Enabling texmode_raw
+23:34:00.580  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXCubinD3D12::Init:147] Enabling CuModule kernel path (load fatbin once, resolve entry points)
+23:34:00.581  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXCubinKernelMap::InitCubins:42] Loading NGXCubin kernels
+23:34:00.582  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXCubinGeneric::SetGPUArch:413] SetGPUArch:: Gpu count = 1, luid: 0x14001
+23:34:00.582  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXCubinGeneric::SetGPUArch:473] m_gpuArch = 0x190
+23:34:00.583  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][NGXCubinGeneric::genericPostInit:164] Fast UAV clear: supported
+23:34:00.583  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][DLSSCubinKernelMap::InitCubins:208] Setting DLSS Base Cubins for standalone RR
+23:34:00.583  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][DldnCubinKernelMap::InitCubins:156] Setting DLDN Engine Pre / Post Cubins
+23:34:00.583  [host] ngx(1): [2026-12-16 23:34:00] [tid:32352][DldnCubinKernelMap::InitCubins:188] Setting DLDN Engine Pre / Post Cubins
+23:34:00.588  [host] NVSDK_NGX_D3D12_Init -> 0x00000001 (Success)
+23:34:00.588  [host] NGX SuperSampling.FeatureInitResult: 0x00000001 (Success)
+23:34:00.589  [host] NGX capabilities: SuperSampling.Available=1 SuperSamplingDenoising.Available=1 NeedsUpdatedDriver=0 MinDriver=470.0
+23:34:00.589  [host] serving on \\.\pipe\dlss5-feed.13240 (frame backlog bounded to 6 messages: the client is paced by this pipe, not by a run-ahead reservoir)
+23:34:00.599  [host] game pid 13240 connected (protocol v12, D3D11 client -- the game creates the shared textures)
+23:34:00.600  [host] build: 2560x1440 color=28 output=28 hdr=0 inverted=1 preset=12
+23:34:00.600  [host] client handoff: pipelined (async_home=1): a present DWM defers is retired from the idle path
+23:34:01.389  [host] DLSS render preset hint: 12
+23:34:01.390  [host] GPU timing on (queue timestamp frequency 1000000000 Hz)
+23:34:01.391  [host] ngx(32765): [2026-12-16 23:34:01] [NVSDK_NGX_CreateFeature_Validate:762] app id is 258311939 
+23:34:01.446  [host] feature ready: 2560x1440 DLAA flags=74
+23:34:01.509  [host] renodx-dlss5.addon64 takes 59 settings while it runs (its control interface, version 1); listed in dlss5-feed-live.txt
+23:34:01.509  [host] settle: 0 extra zero-motion evaluate(s) per frame (from the add-on's slider)
+23:34:01.519  [host] frame 1 evaluated (0 presents skipped so far, 0 owed)
+23:34:01.523  [host] frame 2 evaluated (0 presents skipped so far, 0 owed)
+23:34:01.960  [host] ngx(32765): [2026-12-16 23:34:01] [NVSDK_NGX_CreateFeature_Validate:762] app id is 258311939 
+23:34:02.240  [host] frame 3 evaluated (0 presents skipped so far, 0 owed, DLSS GPU 0.08 ms/frame) | pace: 3.42 ms/evaluate (292.2/s), 1.00 presents per evaluate, client queued up to 0 frames ahead, ring waited 0.00 ms over 0 frames
+23:34:06.366  [host] neural consumer outcome: neural feature active (feature 18 created and evaluated)
+23:34:27.542  [host] frame 1800 evaluated (0 presents skipped so far, 0 owed, DLSS GPU 11.39 ms/frame) | pace: 14.47 ms/evaluate (69.1/s), 1.00 presents per evaluate, client queued up to 0 frames ahead, ring waited 0.00 ms over 0 frames
+23:34:45.765  [host] pipe closed by the game
+23:34:45.766  [host] pending game fence waits released; exiting
+23:34:45.776  [host] disguise released (ReShade saves its ini here)
+23:34:45.776  [host] exit 0

@@ -580,6 +580,7 @@ namespace MFGUnlockManager
             base.OnHandleCreated(e);
             CleanupOldExe();
             if (settings.Get("upd.repo").Length == 0 && settings.Get("upd.off") != "1") { settings.Set("upd.repo", Program.DefaultRepo); settings.Save(); }
+            StartupUpdateCheck();
             // Status-Hotkey (Standard Strg+Umschalt+F6) blendet den aktuellen Status im Spiel ein
             RegisterStatusKey();
             Native.DarkTitle(Handle);
@@ -692,7 +693,7 @@ namespace MFGUnlockManager
             chkRsGames = Chk(files, "ReShade in Spielen mitaktualisieren", 300, 5, 210, false);
             chkRsGames.Font = Theme.Small;
             chkRsGames.CheckedChanged += delegate { settings.Set("rsGames", chkRsGames.Checked ? "1" : "0"); settings.Save(); RecheckAllGames(); };
-            btnCheck = Sec(files, "⟳ Nach Updates suchen", 515, 4, 135, 24, delegate { CheckUpdates(); });
+            btnCheck = Sec(files, "⟳ Nach Updates suchen", 515, 4, 135, 24, delegate { if (toolUpdate != null) RunBg("Tool-Update", delegate { CheckSelfUpdate(true); }, null); else CheckUpdates(); });
             btnCheck.MouseUp += OnCheckMenu;
             SetTip(btnCheck, "Sucht nach neuen Versionen der Komponenten.\nRechtsklick: Tool selbst aktualisieren · Quelle für Tool-Updates festlegen.");
             btnCheck.Font = Theme.Small;

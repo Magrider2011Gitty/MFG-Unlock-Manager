@@ -1,0 +1,265 @@
+﻿// MFG Unlock Manager – „Lief schon mal“: funktionierender Stand pro Spiel
+// Wenn MFG oder DLSS 5 in einem Spiel nachweislich lief, merkt sich das Tool den Stand:
+//  - gewählte Spiel-EXE und 4-GB-Modus,
+//  - alle vom Tool gelegten Dateien (aus MFGUnlock.manifest) mit Größe und Prüfsumme; Dateien bis 16 MB
+//    werden zusätzlich gesichert, damit sie sich nach einem Steam-Update 1:1 zurückspielen lassen,
+//  - die wichtigen Einstellungen: aktive ReShade-Effekte, AddonPath/EffectSearchPaths, Feeder-Modus.
+// Vor dem Start (und in der Diagnose) wird verglichen; „Wiederherstellen“ stellt nur das Abweichende zurück.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Web.Script.Serialization;
+
+namespace MFGUnlockManager
+{
+    class GoodFile
+    {
+        public string Path { get; set; }
+        public long Size { get; set; }
+        public string Sha1 { get; set; }     // leer = zu groß für Prüfsumme/Sicherung
+        public bool Saved { get; set; }      // Kopie im Profilordner
+    }
+
+    class GoodState
+    {
+        public string Root { get; set; }
+        public string Game { get; set; }
+        public DateTime Time { get; set; }
+        public string Reason { get; set; }
+        public string Exe { get; set; }
+        public bool Laa { get; set; }
+        public int FeedMode { get; set; }
+        public string Techniques { get; set; }
+        public string AddonPath { get; set; }
+        public string EffectSearchPaths { get; set; }
+        public List<GoodFile> Files { get; set; }
+        public GoodState() { Files = new List<GoodFile>(); FeedMode = -1; }
+    }
+
+    class Deviation
+    {
+        public string Text;
+        public Action<Action<string>> Fix;   // null = nicht automatisch behebbar
+        public Deviation(string t, Action<Action<string>> f) { Text = t; Fix = f; }
+    }
+
+    static class Profiles
+    {
+        const long MaxSaved = 16L * 1024 * 1024;
+
+        static string Dir { get { return Path.Combine(Settings.Dir, "profiles"); } }
+
+        static string Id(string root)
+        {
+            using (SHA1 s = SHA1.Create())
+                return BitConverter.ToString(s.ComputeHash(Encoding.UTF8.GetBytes(root.ToLowerInvariant().TrimEnd('\\')))).Replace("-", "").Substring(0, 16);
+        }
+
+        static string FolderFor(string root) { return Path.Combine(Dir, Id(root)); }
+
+        static string Hash(string file)
+        {
+            using (SHA1 s = SHA1.Create())
+            using (FileStream fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                return BitConverter.ToString(s.ComputeHash(fs)).Replace("-", "");
+        }
+
+        public static GoodState Load(GameEntry g)
+        {
+            if (g == null || g.Root == null) return null;
+            try
+            {
+                string f = Path.Combine(FolderFor(g.Root), "state.json");
+                return File.Exists(f) ? new JavaScriptSerializer().Deserialize<GoodState>(File.ReadAllText(f, Encoding.UTF8)) : null;
+            }
+            catch { return null; }
+        }
+
+        static string PresetTechniques(GameEntry g)
+        {
+            try
+            {
+                string preset = FeedPanel.PresetPath(g);
+                if (!File.Exists(preset)) return null;
+                foreach (string l in File.ReadAllLines(preset))
+                {
+                    if (l.TrimStart().StartsWith("[")) break;
+                    int i = l.IndexOf('=');
+                    if (i > 0 && l.Substring(0, i).Trim().Equals("Techniques", StringComparison.OrdinalIgnoreCase)) return l.Substring(i + 1).Trim();
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        static void WritePresetTechniques(GameEntry g, string value)
+        {
+            string preset = FeedPanel.PresetPath(g);
+            List<string> lines = File.Exists(preset) ? File.ReadAllLines(preset).ToList() : new List<string>();
+            int first = lines.FindIndex(l => l.TrimStart().StartsWith("["));
+            if (first < 0) first = lines.Count;
+            int at = -1;
+            for (int i = 0; i < first; i++)
+            {
+                int k = lines[i].IndexOf('=');
+                if (k > 0 && lines[i].Substring(0, k).Trim().Equals("Techniques", StringComparison.OrdinalIgnoreCase)) { at = i; break; }
+            }
+            if (at >= 0) lines[at] = "Techniques=" + value; else lines.Insert(first, "Techniques=" + value);
+            if (File.Exists(preset) && !File.Exists(preset + Util.BackupExt)) File.Copy(preset, preset + Util.BackupExt);
+            File.WriteAllLines(preset, lines.ToArray(), new UTF8Encoding(false));
+        }
+
+        static IEnumerable<string> TrackedFiles(GameEntry g)
+        {
+            HashSet<string> r = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, string> kv in Util.ReadManifest(g.ExeDir))
+            {
+                if (kv.Key.StartsWith("meta:")) continue;
+                string ext = Path.GetExtension(kv.Key).ToLowerInvariant();
+                if (ext == ".ini" || ext == ".cfg" || ext == ".log" || ext == ".conf") continue;   // Einstellungen werden inhaltlich verglichen
+                if (File.Exists(kv.Key)) r.Add(kv.Key);
+            }
+            foreach (string name in new[] { Probe.Addon32, Probe.Addon64 })
+            {
+                string p = Path.Combine(g.AddonDir ?? g.ExeDir, name);
+                if (File.Exists(p)) r.Add(p);
+            }
+            return r;
+        }
+
+        // Aktuellen Stand als „funktioniert“ speichern
+        public static GoodState Capture(GameEntry g, string reason, Action<string> log)
+        {
+            if (g == null || g.ExeDir == null) throw new Exception("Kein Spiel gewählt.");
+            string folder = FolderFor(g.Root);
+            string files = Path.Combine(folder, "files");
+            Directory.CreateDirectory(folder);
+            if (Directory.Exists(files)) Directory.Delete(files, true);
+            Directory.CreateDirectory(files);
+
+            GoodState s = new GoodState();
+            s.Root = g.Root;
+            s.Game = g.Name;
+            s.Time = DateTime.Now;
+            s.Reason = reason;
+            s.Exe = g.Exe;
+            s.Laa = g.Is32 && Laa.IsOn(g.Exe);
+            s.FeedMode = g.FeedPresent ? FeedPanel.Mode(g) : -1;
+            s.Techniques = PresetTechniques(g);
+            string ini = Path.Combine(g.ExeDir, "ReShade.ini");
+            s.AddonPath = File.Exists(ini) ? Ini.Read(ini, "ADDON", "AddonPath") : null;
+            s.EffectSearchPaths = File.Exists(ini) ? Ini.Read(ini, "GENERAL", "EffectSearchPaths") : null;
+
+            int n = 0;
+            foreach (string f in TrackedFiles(g))
+            {
+                GoodFile gf = new GoodFile();
+                gf.Path = f;
+                gf.Size = new FileInfo(f).Length;
+                if (gf.Size <= MaxSaved)
+                {
+                    gf.Sha1 = Hash(f);
+                    File.Copy(f, Path.Combine(files, gf.Sha1 + ".bin"), true);
+                    gf.Saved = true;
+                }
+                else gf.Sha1 = "";
+                s.Files.Add(gf);
+                n++;
+            }
+            File.WriteAllText(Path.Combine(folder, "state.json"), new JavaScriptSerializer().Serialize(s), Encoding.UTF8);
+            log("✓ Funktionierender Stand für " + g.Name + " gemerkt (" + reason + ", " + n + " Dateien).");
+            return s;
+        }
+
+        // Was weicht vom gemerkten Stand ab?
+        public static List<Deviation> Compare(GameEntry g, GoodState s)
+        {
+            List<Deviation> r = new List<Deviation>();
+            if (s == null || g.ExeDir == null) return r;
+            string folder = FolderFor(g.Root);
+
+            if (s.Exe != null && g.Exe != null && !s.Exe.Equals(g.Exe, StringComparison.OrdinalIgnoreCase) && File.Exists(s.Exe))
+                r.Add(new Deviation("Spiel-EXE ist " + Path.GetFileName(g.Exe) + ", lief aber mit " + Path.GetFileName(s.Exe) + " (über „▶ Starten“ › „Spiel-EXE“ umstellen)", null));
+            if (s.Laa && s.Exe != null && File.Exists(s.Exe) && !Laa.IsOn(s.Exe))
+            {
+                string exe = s.Exe;
+                r.Add(new Deviation("4-GB-Modus von " + Path.GetFileName(exe) + " ist weg (Steam-Update oder „Dateien überprüfen“?)", delegate(Action<string> log) { Laa.Enable(exe, log); }));
+            }
+            foreach (GoodFile f in s.Files)
+            {
+                bool exists = File.Exists(f.Path);
+                bool changed = exists && (new FileInfo(f.Path).Length != f.Size || (f.Sha1.Length > 0 && Hash(f.Path) != f.Sha1));
+                if (exists && !changed) continue;
+                string backup = f.Saved ? Path.Combine(folder, "files", f.Sha1 + ".bin") : null;
+                GoodFile ff = f;
+                string text = Path.GetFileName(f.Path) + (exists ? " wurde ersetzt" : " fehlt");
+                if (backup != null && File.Exists(backup))
+                    r.Add(new Deviation(text, delegate(Action<string> log)
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(ff.Path));
+                        if (File.Exists(ff.Path) && !File.Exists(ff.Path + Util.BackupExt)) File.Copy(ff.Path, ff.Path + Util.BackupExt);
+                        File.Copy(backup, ff.Path, true);
+                        log("→ " + Path.GetFileName(ff.Path) + " aus dem gemerkten Stand zurückgespielt.");
+                    }));
+                else
+                    r.Add(new Deviation(text + " (zu groß zum Sichern – Einrichtung erneut ausführen)", null));
+            }
+            if (s.FeedMode >= 0 && g.FeedPresent)
+            {
+                int now = FeedPanel.Mode(g);
+                if (now >= 0 && now != s.FeedMode)
+                {
+                    int want = s.FeedMode;
+                    r.Add(new Deviation("Feeder-Modus ist " + now + ", lief mit " + want, delegate(Action<string> log)
+                    {
+                        Dictionary<string, string> v = new Dictionary<string, string>();
+                        v["mode"] = want.ToString();
+                        FeedPanel.Write(FeedPanel.CfgPath(g), v);
+                        log("→ Feeder-Modus auf " + want + " zurückgestellt.");
+                    }));
+                }
+            }
+            if (!string.IsNullOrEmpty(s.Techniques))
+            {
+                string now = PresetTechniques(g) ?? "";
+                List<string> missing = s.Techniques.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0)
+                    .Where(x => !now.Split(',').Any(y => y.Trim().Equals(x, StringComparison.OrdinalIgnoreCase))).ToList();
+                if (missing.Count > 0)
+                {
+                    string want = s.Techniques;
+                    r.Add(new Deviation("Effekt(e) nicht mehr aktiv: " + string.Join(", ", missing.Select(x => x.Split('@')[0]).ToArray()), delegate(Action<string> log)
+                    {
+                        WritePresetTechniques(g, want);
+                        log("→ Aktive Effekte wie im gemerkten Stand gesetzt.");
+                    }));
+                }
+            }
+            string ini = Path.Combine(g.ExeDir, "ReShade.ini");
+            if (File.Exists(ini))
+            {
+                string ap = Ini.Read(ini, "ADDON", "AddonPath");
+                if (!string.IsNullOrEmpty(s.AddonPath) && !string.Equals(ap ?? "", s.AddonPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    string want = s.AddonPath;
+                    r.Add(new Deviation("ReShade-Add-on-Ordner geändert", delegate(Action<string> log) { Ini.Write(ini, "ADDON", "AddonPath", want, true); log("→ AddonPath zurückgestellt."); }));
+                }
+                string ep = Ini.Read(ini, "GENERAL", "EffectSearchPaths");
+                if (!string.IsNullOrEmpty(s.EffectSearchPaths) && !string.Equals(ep ?? "", s.EffectSearchPaths, StringComparison.OrdinalIgnoreCase))
+                {
+                    string want = s.EffectSearchPaths;
+                    r.Add(new Deviation("ReShade-Effektpfad geändert", delegate(Action<string> log) { Ini.Write(ini, "GENERAL", "EffectSearchPaths", want, true); log("→ EffectSearchPaths zurückgestellt."); }));
+                }
+            }
+            return r;
+        }
+
+        public static void Forget(GameEntry g)
+        {
+            string folder = FolderFor(g.Root);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+}

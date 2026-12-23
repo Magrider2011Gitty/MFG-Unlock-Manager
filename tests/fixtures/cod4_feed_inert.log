@@ -1,0 +1,35 @@
+00:00:18.398  dlss5-feed32 2.0.0 commit 9bd0af3 (built Nov 12 2026 19:16:48) attached.
+00:00:18.398    host game: H:\SteamLibrary\steamapps\common\Call of Duty 4\iw3sp.exe
+00:00:18.398  [feed32] config: enabled=1 mode=0 hdr=-1 depth_inverted=-1 flags=-1 reset_every=0 log_frames=3 host_window=0 host_gpu_priority=0 work_resolution=100% work_upscale=0 work_sharpness=0.30 async_home=1 mv_scale=1.000,1.000 cast_key=118 cast_mods=0 cast_scale=100 cast_mode=0 cast_anchor=1 host_creates=0 wine_fence_import=0 settle_evals=0 hold=0.00/0.040 d3d10_pipeline=1 preset=0
+00:00:18.398  [feed32] Deep Fried Chicken: not present in host64\
+00:00:18.398  [feed32] OptiScaler: not present in host64\
+00:00:18.399  [feed32] registered with ReShade at 65A00000 (H:\SteamLibrary\steamapps\common\Call of Duty 4\dxgi.dll)
+00:00:18.680  shut down cleanly.
+00:00:19.506  dlss5-feed32 2.0.0 commit 9bd0af3 (built Nov 12 2026 19:16:48) attached AGAIN in the same process (ReShade loaded the add-on a second time; the log above is the earlier attach).
+00:00:19.506    host game: H:\SteamLibrary\steamapps\common\Call of Duty 4\iw3sp.exe
+00:00:19.506  [feed32] config: enabled=1 mode=0 hdr=-1 depth_inverted=-1 flags=-1 reset_every=0 log_frames=3 host_window=0 host_gpu_priority=0 work_resolution=100% work_upscale=0 work_sharpness=0.30 async_home=1 mv_scale=1.000,1.000 cast_key=118 cast_mods=0 cast_scale=100 cast_mode=0 cast_anchor=1 host_creates=0 wine_fence_import=0 settle_evals=0 hold=0.00/0.040 d3d10_pipeline=1 preset=0
+00:00:19.506  [feed32] Deep Fried Chicken: not present in host64\
+00:00:19.506  [feed32] OptiScaler: not present in host64\
+00:00:19.506  [feed32] registered with ReShade at 65A00000 (H:\SteamLibrary\steamapps\common\Call of Duty 4\dxgi.dll)
+00:00:19.713  [feed32] effect runtime 1250CC28 initialised (device 0F51CAC4, window class 'CoD4'; 1 runtime in this process)
+00:00:19.714  [feed32] host DLSS 5 settings loaded into the overlay page: NeuralUplift=1 NREnableUpscaling=0 NRPreset=0 NRStyle=1 NRIntensity=1 NRGlobalTone=1(default) NRLocalTone=1 NRLocalStructure=1 NRSkinStructure=-1 NRAutoMask=0 NRUICorrection=0 NRDiffuseWhiteNits=203 NRPaperWhiteScale=2.5375 NRTransferStrength=1 NRColorStrength=1 NRDepthMode=0 NRMVecScaleX=1 NRMVecScaleY=1
+00:00:19.714  [feed32] effects: technique MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+00:00:20.258  [feed32] effects: technique found, DLSS5_MV found, DLSS5_Depth found, DLSS5_MV_PROVIDER=3 (LumeniteFX Kernel) -> Lumenite_Kernel (enabled), depth reversed=1
+00:00:28.263  [feed32] depth source: Generic Depth gives the shader a 2560x1440 buffer, 1 sample(s), at the 2560x1440 back buffer -- the right size
+00:00:40.835  [feed32] cast: shown (key)
+00:01:03.953  host start requested from the overlay -- the replacement starts in the background
+00:01:24.043  host start requested from the overlay -- the replacement starts in the background
+00:01:32.522  [feed32] effects: technique MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_MV_PROVIDER=3 (LumeniteFX Kernel) -> none (not installed), depth reversed=1
+00:01:32.574  [feed32] effects: technique found, DLSS5_MV found, DLSS5_Depth found, DLSS5_MV_PROVIDER=3 (LumeniteFX Kernel) -> Lumenite_Kernel (enabled), depth reversed=1
+00:01:41.127  host start requested from the overlay -- the replacement starts in the background
+00:01:42.904  [feed32] applying DLSS 5 host settings: NeuralUplift=1 NREnableUpscaling=0 NRPreset=0 NRStyle=1 NRIntensity=1 NRGlobalTone=1(default) NRLocalTone=1 NRLocalStructure=1 NRSkinStructure=-1 NRAutoMask=0 NRUICorrection=0 NRDiffuseWhiteNits=203 NRPaperWhiteScale=2.5375 NRTransferStrength=1 NRColorStrength=1 NRDepthMode=0 NRMVecScaleX=1 NRMVecScaleY=1
+00:01:42.913  DLSS 5 settings applied -- the replacement host starts in the background
+00:01:56.399  host start requested from the overlay -- the replacement starts in the background
+00:01:57.269  host start requested from the overlay -- the replacement starts in the background
+00:01:57.514  host start requested from the overlay -- the replacement starts in the background
+00:02:29.027  host start requested from the overlay -- the replacement starts in the background
+00:02:29.788  host start requested from the overlay -- the replacement starts in the background
+00:02:29.993  host start requested from the overlay -- the replacement starts in the background
+00:02:37.247  [feed32] effect runtime 1250CC28 destroyed -- it was the bound one (0 runtimes left)
+00:02:37.247  [feed32] runtime generation advanced to 2; asynchronous results from the destroyed runtime will be discarded
+00:02:37.283  shut down cleanly.

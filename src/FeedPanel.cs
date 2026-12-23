@@ -68,11 +68,7 @@ namespace MFGUnlockManager
             try
             {
                 string cfg = CfgPath(g);
-                if (cfg == null || !File.Exists(cfg)) return -1;
-                Dictionary<string, string> d = Read(cfg);
-                string v;
-                int m;
-                return d.TryGetValue("mode", out v) && int.TryParse(v.Trim(), out m) ? m : -1;
+                return cfg == null || !File.Exists(cfg) ? -1 : LogParse.FeedMode(File.ReadAllText(cfg));
             }
             catch { return -1; }
         }

@@ -45,7 +45,8 @@ namespace MFGUnlockManager
                     if (settings.Get("dgv.tag").Length > 0) n += Step("dgVoodoo2", delegate { return Legacy.UpdateDgVoodoo(settings, Log); });
                     if (settings.Get("fps") == "1") n += Step("PresentMon", delegate { return Components.UpdatePresentMon(settings, Log); });
                     if (settings.Get("upd.repo").Length > 0) n += Step("MFG Probe", delegate { return Probe.Update(settings, Log); });
-                    if (settings.Get("upd.repo").Length > 0) { try { CheckSelfUpdate(false); } catch (Exception ex) { Log("Tool-Update: " + ex.Message); } }
+                    RefreshProbesEverywhere();
+                    if (settings.Get("upd.repo").Length > 0 && !startupUpdateShown) { try { CheckSelfUpdate(false); } catch (Exception ex) { Log("Tool-Update: " + ex.Message); } }
                     if (File.Exists(settings.Get("addon"))) addonPath = settings.Get("addon");
                     foreach (GameEntry g in games.ToList()) if (g.Exe != null) RefreshGameState(g);
                     int outdated = games.Count(x => x.Outdated.Count > 0);

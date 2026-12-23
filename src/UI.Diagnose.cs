@@ -24,28 +24,7 @@ namespace MFGUnlockManager
         static List<string> CompileFindings(GameEntry g, string rsText)
         {
             List<string> r = new List<string>();
-            string[] lines = rsText.Split('\n');
-            Dictionary<string, List<string>> errs = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-            string current = null;
-            foreach (string raw in lines)
-            {
-                string l = raw.TrimEnd('\r');
-                Match m = Regex.Match(l, @"Failed to compile\s+'?""?([^'""]+?\.fx)", RegexOptions.IgnoreCase);
-                if (m.Success) { current = Path.GetFileName(m.Groups[1].Value); if (!errs.ContainsKey(current)) errs[current] = new List<string>(); continue; }
-                Match e = Regex.Match(l, @"([\w\-]+\.fx[h]?)\((\d+)[^)]*\)\s*:\s*(error|warning)\s+(\w+)\s*:\s*(.*)$", RegexOptions.IgnoreCase);
-                if (current != null && Regex.IsMatch(l, @"out of memory|E_OUTOFMEMORY|0x8007000E", RegexOptions.IgnoreCase))
-                {
-                    if (!errs[current].Contains("Speicher voll beim Kompilieren (out of memory)")) errs[current].Add("Speicher voll beim Kompilieren (out of memory)");
-                    continue;
-                }
-                if (l.Length > 0 && char.IsDigit(l[0]) && l.Contains("| ")) current = null;   // nächste normale Logzeile beendet den Fehlerblock
-                if (e.Success && e.Groups[3].Value.Equals("error", StringComparison.OrdinalIgnoreCase))
-                {
-                    string fx = current ?? e.Groups[1].Value;
-                    if (!errs.ContainsKey(fx)) errs[fx] = new List<string>();
-                    if (errs[fx].Count < 4) errs[fx].Add(e.Groups[1].Value + "(" + e.Groups[2].Value + "): " + e.Groups[4].Value + " " + e.Groups[5].Value.Trim());
-                }
-            }
+            Dictionary<string, List<string>> errs = LogParse.CompileErrors(rsText);
             foreach (KeyValuePair<string, List<string>> kv in errs)
             {
                 r.Add("  ✗ Effekt nicht kompiliert: " + kv.Key);
@@ -96,14 +75,7 @@ namespace MFGUnlockManager
             try
             {
                 string fl = Path.Combine(g.AddonDir ?? g.ExeDir, "dlss5-feed.log");
-                if (!File.Exists(fl)) return DateTime.MinValue;
-                string first = ReadShared(fl).Split('\n').FirstOrDefault() ?? "";
-                Match m = Regex.Match(first, @"^(\d{2}):(\d{2}):(\d{2})");
-                if (!m.Success) return DateTime.MinValue;
-                DateTime end = File.GetLastWriteTime(fl);
-                DateTime start = end.Date.AddHours(int.Parse(m.Groups[1].Value)).AddMinutes(int.Parse(m.Groups[2].Value)).AddSeconds(int.Parse(m.Groups[3].Value));
-                if (start > end.AddMinutes(1)) start = start.AddDays(-1);
-                return start;
+                return File.Exists(fl) ? LogParse.FeedStart(ReadShared(fl), File.GetLastWriteTime(fl)) : DateTime.MinValue;
             }
             catch { return DateTime.MinValue; }
         }
@@ -185,6 +157,7 @@ namespace MFGUnlockManager
                     + " Abhilfe: in der Checkliste „Proxy korrigieren“ (benennt sie in dxgi.dll um). Im Spiel DirectX 12 wählen; für Vulkan das offizielle ReShade-Setup mit „Vulkan“ nutzen.");
             sb.AppendLine();
             AppendProbe(sb, g);
+            AppendGood(sb, g);
 
             DateTime session = DateTime.MinValue;
             string rl = Path.Combine(dir, "ReShade.log"), rl64 = Path.Combine(dir, "ReShade64.log");
@@ -367,26 +340,21 @@ namespace MFGUnlockManager
                 if (File.Exists(hl))
                 {
                     string htext = ReadShared(hl);
-                    List<string> hErr = htext.Split('\n').Select(x => x.TrimEnd('\r'))
-                        .Where(x => Regex.IsMatch(x, @"\b(error|failed|fault|raised)\b", RegexOptions.IgnoreCase)
-                            && !Regex.IsMatch(x, @"nvLoadSignedLibraryW|swscanf_s\(\) failed on snippet|NGXLoadFromPath failed|feature 18 .* query itself failed", RegexOptions.IgnoreCase)).ToList();
+                    List<string> hErr = LogParse.HostErrors(htext);
                     string hStale = StaleNote(hl, session);
-                    DateTime fstart = FeedSessionStart(g);
-                    if (hStale.Length == 0 && fstart != DateTime.MinValue && File.GetLastWriteTime(hl) < fstart) hStale = " (ALT – nicht vom letzten Spielstart)";
+                    if (hStale.Length == 0 && LogParse.HostStale(File.GetLastWriteTime(hl), FeedSessionStart(g), DateTime.MinValue)) hStale = " (ALT – nicht vom letzten Spielstart)";
                     sb.AppendLine("  host64\\dlss5-feed-host.log vom " + File.GetLastWriteTime(hl).ToString("dd.MM.yyyy HH:mm:ss") + hStale + ": " + (hErr.Count == 0 ? "✓ keine Fehler" : hErr.Count + " Fehlerzeile(n)"));
                     if (hStale.Length > 0)
                         sb.AppendLine("    → Der 64-Bit-Helfer lief beim letzten Spielstart NICHT – ohne ihn kein DLSS 5. Im Spiel: Pos1 › Add-ons › „DLSS 5 Feed“ – dort den Helfer starten und prüfen, dass die Technik „DLSS 5 Feed“ aktiv ist; dann in einer Spielszene (nicht im Menü) 1–2 Minuten spielen.");
-                    if (Regex.IsMatch(htext, @"nvLoadSignedLibraryW\(\) failed[^\r\n]*dlssnr", RegexOptions.IgnoreCase))
+                    if (LogParse.SignatureNoise(htext))
                         sb.AppendLine("    ℹ NGX meldet „Signatur nicht bestätigt“ für die angepasste nvngx_dlssnr.dll – harmlos, wenn RenoDX sie selbst lädt (host64\\ReShade.log: „custom runtime accepted“).");
-                    Match verdict = hStale.Length > 0 || !File.Exists(Path.Combine(h64, "ReShade.log")) ? null : Regex.Matches(ReadShared(Path.Combine(h64, "ReShade.log")), @"NR-VERDICT v\d+ state=(\w+) stage=(\S+)[^\r\n]*?evals=(\d+)").Cast<Match>().LastOrDefault();
+                    NrVerdict verdict = hStale.Length > 0 || !File.Exists(Path.Combine(h64, "ReShade.log")) ? null : LogParse.Verdict(ReadShared(Path.Combine(h64, "ReShade.log")));
                     if (verdict != null)
                     {
-                        bool engaged = verdict.Groups[1].Value == "ENGAGED";
-                        sb.AppendLine("    " + (engaged ? "✓ " : "") + "RenoDX im Helfer: " + verdict.Groups[1].Value
-                            + (engaged ? " – DLSS 5 Neural Rendering lief (" + verdict.Groups[3].Value + " Berechnungen)." : " (Stufe " + verdict.Groups[2].Value + ", " + verdict.Groups[3].Value + " Berechnungen) – hat noch keine Bilder vom Spiel bekommen."));
-                        Match cost = Regex.Matches(ReadShared(Path.Combine(h64, "ReShade.log")), @"estimate: (\d+) fps without NR, (\d+) fps with it").Cast<Match>().LastOrDefault();
-                        if (engaged && cost != null)
-                            sb.AppendLine("    Kosten: ca. " + cost.Groups[2].Value + " FPS mit DLSS 5, " + cost.Groups[1].Value + " FPS ohne (Schätzung von RenoDX).");
+                        sb.AppendLine("    " + (verdict.Engaged ? "✓ " : "") + "RenoDX im Helfer: " + verdict.State
+                            + (verdict.Engaged ? " – DLSS 5 Neural Rendering lief (" + verdict.Evals + " Berechnungen)." : " (Stufe " + verdict.Stage + ", " + verdict.Evals + " Berechnungen) – hat noch keine Bilder vom Spiel bekommen."));
+                        if (verdict.Engaged && verdict.FpsWith > 0)
+                            sb.AppendLine("    Kosten: ca. " + verdict.FpsWith + " FPS mit DLSS 5, " + verdict.FpsWithout + " FPS ohne (Schätzung von RenoDX).");
                     }
                     foreach (string x in hErr.Skip(Math.Max(0, hErr.Count - 6))) sb.AppendLine("    " + x.Trim());
                 }

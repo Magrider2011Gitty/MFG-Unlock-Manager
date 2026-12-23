@@ -1,0 +1,5 @@
+22:56:51:465 [  728] | INFO  | [MFG Probe] MFG Probe 0.1.0: aktiv (d3d11), Status nach C:\Users\user\AppData\Local\Temp\MFGUnlockManager\probe
+22:57:10:126 [29204] | INFO  | Successfully compiled 'H:\SteamLibrary\steamapps\common\Call of Duty 4\reshade-shaders\Shaders\lumenite_Kernel.fx' in 0.011000 s.
+22:57:11:403 [26644] | ERROR | Failed to compile 'H:\SteamLibrary\steamapps\common\Call of Duty 4\reshade-shaders\Shaders\DLSS5_Feed.fx':
+error: out of memory during compilation
+22:59:36:916 [  728] | INFO  | Unloading add-on "DLSS 5 Feed (32-bit) 2.0.0" ...

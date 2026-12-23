@@ -1,0 +1,142 @@
+# Baut den DLSS5-Feeder (jlrouzies-fr/DLSS5-Feeder, MIT-Lizenz) selbst aus dem Quellcode,
+# wendet die kleinen eigenen Anpassungen aus feeder-patches\ an und legt das Ergebnis als
+# Vorab-Release "feeder-<Version>" in diesem Repo ab. Das Tool kann es statt des offiziellen
+# Feeder-Releases verwenden (Komponenten › Feeder-Quelle: „Eigener Build“).
+#
+# Start: von Hand (Actions › „Feeder bauen“ › Run workflow) oder einmal pro Woche automatisch,
+# wenn es ein neues Feeder-Release gibt.
+name: Feeder bauen
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Feeder-Version (Tag oder Commit); leer = neuestes Release'
+        required: false
+        default: ''
+  schedule:
+    - cron: '17 4 * * 1'
+  push:
+    branches: [ main ]
+    paths: [ 'feeder-patches/**', '.github/workflows/feeder.yml' ]
+
+permissions:
+  contents: write
+
+jobs:
+  feeder:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: jlrouzies-fr/DLSS5-Feeder
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version bestimmen
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="${{ github.event.inputs.ref }}"
+          if [ -z "$ref" ]; then
+            ref=$(gh release list --repo "$UPSTREAM" --limit 1 --json tagName --jq '.[0].tagName')
+          fi
+          tag="feeder-${ref//\//-}"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1 && [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "${{ github.event_name }}" != "push" ]; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "$tag gibt es schon – nichts zu tun."
+          else
+            echo "skip=0" >> "$GITHUB_OUTPUT"; echo "Baue Feeder $ref als $tag"
+          fi
+
+      - name: Feeder-Quellcode holen
+        if: steps.ver.outputs.skip == '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/$UPSTREAM.git feeder
+          git -C feeder checkout --quiet "${{ steps.ver.outputs.ref }}"
+          git -C feeder log -1 --format='%h %s'
+
+      - name: Eigene Anpassungen anwenden (feeder-patches)
+        if: steps.ver.outputs.skip == '0'
+        shell: bash
+        run: |
+          set -uo pipefail
+          : > patches-applied.txt
+          for p in feeder-patches/*.patch; do
+            [ -e "$p" ] || continue
+            if git -C feeder apply --check "../$p" 2>/dev/null; then
+              git -C feeder apply "../$p" && echo "✓ $(basename "$p")" | tee -a patches-applied.txt
+            else
+              echo "::warning::$(basename "$p") passt nicht zu dieser Feeder-Version – übersprungen"
+              echo "✗ $(basename "$p") (passt nicht, übersprungen)" >> patches-applied.txt
+            fi
+          done
+
+      - name: NGX-SDK- und Vulkan-Header holen
+        if: steps.ver.outputs.skip == '0'
+        shell: bash
+        working-directory: feeder
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout --depth 1 https://github.com/NVIDIA/DLSS.git "$RUNNER_TEMP/dlss"
+          git -C "$RUNNER_TEMP/dlss" sparse-checkout set --no-cone '/include/**' '/lib/**'
+          git -C "$RUNNER_TEMP/dlss" checkout
+          mkdir -p external/ngx/libs
+          find "$RUNNER_TEMP/dlss" -name 'nvsdk_ngx*.h' -exec cp {} external/ngx/ ';'
+          cp "$RUNNER_TEMP/dlss/lib/Windows_x86_64/x64/nvsdk_ngx_d.lib" external/ngx/libs/
+          git clone --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git "$RUNNER_TEMP/vkh"
+          mkdir -p external/vulkan/vulkan external/vulkan/vk_video
+          cp "$RUNNER_TEMP/vkh"/include/vulkan/*.h   external/vulkan/vulkan/
+          cp "$RUNNER_TEMP/vkh"/include/vk_video/*.h external/vulkan/vk_video/
+
+      - name: dlss5-feed.addon64
+        if: steps.ver.outputs.skip == '0'
+        shell: cmd
+        working-directory: feeder
+        run: call tools\build.bat
+
+      - name: dlss5-feed.addon32
+        if: steps.ver.outputs.skip == '0'
+        shell: cmd
+        working-directory: feeder
+        run: call tools\build-addon32.bat
+
+      - name: dlss5-feed-host64.exe
+        if: steps.ver.outputs.skip == '0'
+        shell: cmd
+        working-directory: feeder
+        run: call host\build-host.bat
+
+      - name: Paket schnüren
+        if: steps.ver.outputs.skip == '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="dlss5-feeder-own-${{ steps.ver.outputs.ref }}"
+          mkdir -p "pkg/$out/host64"
+          cp feeder/build/dlss5-feed.addon64   "pkg/$out/"
+          cp feeder/build/dlss5-feed.addon32   "pkg/$out/"
+          cp feeder/host/dlss5-feed-host64.exe "pkg/$out/host64/"
+          cp feeder/shaders/DLSS5_Feed.fx      "pkg/$out/"
+          cp feeder/tools/Install-DLSS5Feeder.ps1 "pkg/$out/" 2>/dev/null || true
+          cp feeder/LICENSE "pkg/$out/LICENSE-DLSS5-Feeder.txt"
+          { echo "DLSS5-Feeder ${{ steps.ver.outputs.ref }} – selbst gebaut aus https://github.com/$UPSTREAM (MIT)";
+            echo "Commit: $(git -C feeder rev-parse HEAD)"; echo "Eigene Anpassungen:"; cat patches-applied.txt; } > "pkg/$out/BUILD-INFO.txt"
+          (cd pkg && 7z a -tzip "../$out.zip" "$out" >/dev/null)
+          ls -l "$out.zip"
+          echo "ZIP=$out.zip" >> "$GITHUB_ENV"
+
+      - name: Vorab-Release anlegen
+        if: steps.ver.outputs.skip == '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ steps.ver.outputs.tag }}"
+          gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" "$ZIP" --repo "${{ github.repository }}" --prerelease --target "${{ github.sha }}" \
+            --title "DLSS5-Feeder ${{ steps.ver.outputs.ref }} (eigener Build)" \
+            --notes-file "pkg/${ZIP%.zip}/BUILD-INFO.txt"

@@ -142,6 +142,13 @@ namespace MFGUnlockManager
         }
 
         public static bool SetTechnique(ProbeInfo p, string part, bool on) { return Send(p, "set\t" + Clean(part) + "\t" + (on ? "1" : "0")); }
+        public static bool Status(ProbeInfo p, string id, string text, Color c)
+        {
+            string hex = c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
+            return Send(p, "status\t" + Clean(id) + "\t" + Clean(text) + "\t" + hex);
+        }
+        public static bool StatusShow(ProbeInfo p, bool on) { return Send(p, "status_show\t" + (on ? "1" : "0")); }
+        public static bool StatusCorner(ProbeInfo p, int corner) { return Send(p, "status_corner\t" + corner); }
         public static bool ShowFps(ProbeInfo p, bool on) { return Send(p, "fps\t" + (on ? "1" : "0")); }
 
         // ImGui-Schrift von ReShade kennt nur Latin-1 sicher → Sonderzeichen ersetzen

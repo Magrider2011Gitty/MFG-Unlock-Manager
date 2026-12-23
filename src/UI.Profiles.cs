@@ -1,0 +1,114 @@
+﻿// MFG Unlock Manager – Oberfläche: „Lief schon mal“-Profil (siehe Profiles.cs)
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace MFGUnlockManager
+{
+    partial class MainForm
+    {
+        // Lief DLSS 5 im Feeder-Helfer in diesem Spiellauf? (für 32-Bit-Spiele, deren DLSS 5 im host64 läuft)
+        static bool FeederHostEngaged(GameEntry g)
+        {
+            try
+            {
+                if (!g.FeedPresent || g.ExeDir == null) return false;
+                string h64 = Path.Combine(g.ExeDir, "host64");
+                string hrs = Path.Combine(h64, "ReShade.log");
+                if (!File.Exists(hrs)) return false;
+                string fl = Path.Combine(g.AddonDir ?? g.ExeDir, "dlss5-feed.log");
+                DateTime start = File.Exists(fl) ? LogParse.FeedStart(ReadShared(fl), File.GetLastWriteTime(fl)) : DateTime.MinValue;
+                if (LogParse.HostStale(File.GetLastWriteTime(hrs), start, DateTime.MinValue)) return false;
+                NrVerdict v = LogParse.Verdict(ReadShared(hrs));
+                return v != null && v.Engaged && v.Evals > 0;
+            }
+            catch { return false; }
+        }
+
+        // Nach dem Beenden: lief es? Dann Stand merken (Hintergrund-Thread)
+        void AutoGood(GameEntry g)
+        {
+            try
+            {
+                if (settings.Get("good.auto") == "0") return;
+                Thread.Sleep(3000);   // Logs fertig schreiben lassen
+                List<string> why = new List<string>();
+                if (g.SawMfg) why.Add("MFG " + g.MultText);
+                if (g.SawNr || FeederHostEngaged(g)) why.Add("DLSS 5");
+                if (why.Count == 0) return;
+                Profiles.Capture(g, string.Join(" + ", why.ToArray()) + " lief", Log);
+            }
+            catch (Exception ex) { Log("Funktionierender Stand konnte nicht gemerkt werden: " + ex.Message); }
+        }
+
+        // Beim Spielstart (auch über Steam): weicht der Stand ab? Dann melden
+        void CheckGoodOnStart(GameEntry g)
+        {
+            try
+            {
+                GoodState s = Profiles.Load(g);
+                if (s == null) return;
+                List<Deviation> d = Profiles.Compare(g, s);
+                g.GoodDev = d.Count;
+                if (d.Count == 0) return;
+                Log("⚠ " + g.Name + ": Stand weicht vom funktionierenden (" + s.Time.ToLocalTime().ToString("dd.MM. HH:mm") + ") ab – " + string.Join("; ", d.Select(x => x.Text).ToArray()) + ". Spiel beenden und Rechtsklick auf „Diagnose“ › „Funktionierenden Stand wiederherstellen“.");
+                Ui(delegate { Pop("Stand weicht ab", d.Count + " Abweichung(en) vom funktionierenden Stand – Tool öffnen", Color.FromArgb(230, 160, 40)); });
+            }
+            catch { }
+        }
+
+        void AppendGood(StringBuilder sb, GameEntry g)
+        {
+            GoodState s = Profiles.Load(g);
+            if (s == null) return;
+            List<Deviation> d = Profiles.Compare(g, s);
+            sb.AppendLine("Funktionierender Stand (" + s.Reason + ", " + s.Time.ToLocalTime().ToString("dd.MM.yyyy HH:mm") + "):");
+            if (d.Count == 0) sb.AppendLine("  ✓ Alles wie damals.");
+            else
+            {
+                foreach (Deviation x in d) sb.AppendLine("  ✗ " + x.Text + (x.Fix != null ? "  [wiederherstellbar]" : ""));
+                sb.AppendLine("  → Rechtsklick auf „Diagnose“ › „Funktionierenden Stand wiederherstellen“.");
+            }
+            sb.AppendLine();
+        }
+
+        void RestoreGood(GameEntry g)
+        {
+            if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
+            GoodState s = Profiles.Load(g);
+            if (s == null) throw new Exception("Für dieses Spiel ist noch kein funktionierender Stand gemerkt.");
+            List<Deviation> d = Profiles.Compare(g, s);
+            if (d.Count == 0) { Log("✓ " + g.Name + ": alles wie im funktionierenden Stand."); return; }
+            foreach (Deviation x in d)
+            {
+                if (x.Fix == null) { Log("⚠ nicht automatisch: " + x.Text); continue; }
+                try { x.Fix(Log); }
+                catch (Exception ex) { Log("✗ " + x.Text + " – " + ex.Message); }
+            }
+            ScanGame(g, false);
+            RefreshList(g.Root);
+            Log("Funktionierender Stand für " + g.Name + " wiederhergestellt.");
+        }
+
+        void GoodMenu(ContextMenuStrip m, GameEntry g)
+        {
+            GoodState s = Profiles.Load(g);
+            ToolStripMenuItem sub = new ToolStripMenuItem("Funktionierender Stand" + (s != null ? " (" + s.Time.ToLocalTime().ToString("dd.MM.") + ")" : ""));
+            if (s != null)
+                sub.DropDownItems.Add("Wiederherstellen").Click += delegate { Guard(delegate { RestoreGood(g); }); };
+            sub.DropDownItems.Add("Aktuellen Stand als funktionierend merken").Click += delegate { Guard(delegate { Profiles.Capture(g, "von Hand gemerkt", Log); }); };
+            if (s != null)
+                sub.DropDownItems.Add("Gemerkten Stand vergessen").Click += delegate { Guard(delegate { Profiles.Forget(g); Log(g.Name + ": gemerkter Stand gelöscht."); }); };
+            ToolStripMenuItem auto = new ToolStripMenuItem("Automatisch merken, wenn es lief");
+            auto.Checked = settings.Get("good.auto") != "0";
+            auto.Click += delegate { settings.Set("good.auto", auto.Checked ? "0" : "1"); settings.Save(); };
+            sub.DropDownItems.Add(auto);
+            m.Items.Add(sub);
+        }
+    }
+}

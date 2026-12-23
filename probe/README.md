@@ -7,6 +7,7 @@ Kleines ReShade-Add-on (MIT) des MFG Unlock Managers. Es läuft im Spiel neben d
   - `toast <Titel> <Untertitel> <RRGGBB> <Sekunden>`
   - `toggle <Technik@Datei>` / `set <Technik@Datei> <0|1>`
   - `fps <0|1>`
+  - `status <Kennung> <Text> <RRGGBB>` – Zeile der Status-Tafel setzen (leerer Text entfernt sie), `status_clear`, `status_show <0|1>`, `status_corner <0-3>`
 - zeichnet Einblendungen über das ReShade-Overlay (auch im exklusiven Vollbild),
 - optional: Umschalttaste aus `ReShade.ini`:
 
@@ -18,6 +19,8 @@ ToggleShift=0
 ToggleAlt=0
 ToggleTechnique=DLSS5_Feed
 ShowFps=0
+ShowStatus=1           ; Status-Tafel des Tools anzeigen
+StatusCorner=0         ; 0 oben links, 1 oben rechts, 2 unten links, 3 unten rechts
 ```
 
 Es verändert keine DLSS-/NVIDIA-Dateien und greift nicht in Treiber oder Spielcode ein.

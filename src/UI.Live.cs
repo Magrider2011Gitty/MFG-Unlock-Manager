@@ -58,7 +58,14 @@ namespace MFGUnlockManager
                             if (run && !g.Running)
                             {
                                 g.RunStart = start;
+                                g.SawMfg = false;
+                                g.SawNr = false;
+                                g.GoodDev = 0;
+                                g.HostLen0 = HostLogLength(g);
+                                ClearStatusCache(g);
                                 ResetLive(g);
+                                GameEntry gc = g;
+                                ThreadPool.QueueUserWorkItem(delegate { CheckGoodOnStart(gc); });
                                 if (g.SessionArmed != DateTime.MinValue && (DateTime.Now - g.SessionArmed).TotalMinutes < 5)
                                 {
                                     g.SessionActive = true;
@@ -75,6 +82,13 @@ namespace MFGUnlockManager
                                 DateTime st0 = g.RunStart;
                                 Ui(delegate { FinishSession(gs, st0); });
                             }
+                            if (run && load == 1) g.SawMfg = true;
+                            if (run && g.NrState == 1) g.SawNr = true;
+                            if (!run && g.Running)
+                            {
+                                GameEntry ge = g;
+                                ThreadPool.QueueUserWorkItem(delegate { AutoGood(ge); });
+                            }
                             g.Running = run;
                             g.LoadState = load;
                         }
@@ -85,6 +99,7 @@ namespace MFGUnlockManager
                 for (int i = 0; i < 20 && !closing; i++)
                 {
                     if (i % 5 == 0) TailLogs();
+                    if (i == 10) PushAllStatus();
                     Thread.Sleep(100);
                 }
             }
