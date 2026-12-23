@@ -130,6 +130,12 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.44 – Nachziehen, Teil 2
+- Behoben: Das Tool schrieb `dlss5-feed.cfg` mit Leerzeichen um „=“. Der Feeder ignoriert solche Zeilen – Panel-Taste, Anzeige-Art und DLSS-Modell aus dem Tool wirkten deshalb nicht.
+- „Empfohlen einstellen“ schaltet bei Spielen über den 64-Bit-Helfer „Restore“ aus (das DLSS-5-Bild kommt dort ein Bild später zurück) und wählt DLSS-Modell E.
+- MFG Probe 0.3.0 misst, wie herum das Spiel die Tiefe speichert; Diagnose und „Empfohlen einstellen“ nutzen das.
+- „Lief schon mal“ merkt sich nicht mehr „alle Effekte aus“, wenn DLSS 5 beim Beenden per Taste aus war.
+
 ## Änderungen in 3.43
 - „DLSS 5 AKTIV“ erscheint bei Feeder-Spielen erst, wenn wirklich ein Bild berechnet wurde. Vorher reichte ein Druck auf die Umschalttaste, auch wenn der Effekt noch gar nicht geladen war (betraf auch „Lief schon mal“).
 - Solange ReShade den Feeder-Effekt übersetzt, zeigen Tool, Status-Tafel und Diagnose das mit Dauer an.

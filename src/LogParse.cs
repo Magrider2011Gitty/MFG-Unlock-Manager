@@ -129,6 +129,30 @@ namespace MFGUnlockManager
             return m == null ? null : m.Groups[1].Value.Trim();
         }
 
+        // Werte in dlss5-feed.cfg setzen. WICHTIG: ohne Leerzeichen um „=“ – der Feeder liest „mode = 2“ nicht (Schlüssel wäre „mode “)
+        // und nimmt dann still seinen Standardwert. Vorhandene Zeilen mit Leerzeichen werden dabei mit repariert.
+        public static void CfgSet(List<string> lines, IDictionary<string, string> values)
+        {
+            HashSet<string> done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                Match m = Regex.Match(lines[i], @"^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$");
+                if (!m.Success) continue;
+                string k = m.Groups[1].Value, v = m.Groups[2].Value;
+                foreach (KeyValuePair<string, string> kv in values)
+                    if (string.Equals(kv.Key, k, StringComparison.OrdinalIgnoreCase)) { v = kv.Value; done.Add(kv.Key); }
+                lines[i] = k + "=" + v;
+            }
+            foreach (KeyValuePair<string, string> kv in values)
+                if (!done.Contains(kv.Key)) lines.Add(kv.Key + "=" + kv.Value);
+        }
+
+        // Zeilen, die der Feeder wegen Leerzeichen um „=“ ignoriert
+        public static bool CfgHasIgnoredLines(string cfgText)
+        {
+            return Regex.IsMatch(cfgText ?? "", @"^(\s+[A-Za-z0-9_]+\s*=|[A-Za-z0-9_]+\s+=)", RegexOptions.Multiline);
+        }
+
         // Feeder-Modus: 0 Inert, 1 Transporttest, 2 voller DLSS-Pfad, -1 unbekannt
         public static int FeedMode(string cfgText)
         {
@@ -141,6 +165,15 @@ namespace MFGUnlockManager
         public static bool IsMfgLine(string line)
         {
             return Regex.IsMatch(line ?? "", @"mfgunlock(?!manager)", RegexOptions.IgnoreCase);
+        }
+
+        public static int DepthDirection(int clearedToOne, int clearedToZero)
+        {
+            long n = (long)clearedToOne + clearedToZero;
+            if (n < 200) return -1;
+            if (clearedToOne >= n * 0.9) return 0;
+            if (clearedToZero >= n * 0.9) return 1;
+            return -1;
         }
 
         // Hat ReShade in diesem Log das Add-on mit diesem Namen registriert?

@@ -126,6 +126,20 @@ namespace MFGUnlockManager
             if (k != null) SetToggle(lines, k);
         }
 
+        public static bool RestoreOn(List<string> lines) { return RestoreActive(lines, FeedTechnique(lines) ?? DefaultFeed); }
+
+        // „Restore“ an/aus. Beim Weg über den 64-Bit-Helfer (async_home=1) kommt das DLSS-5-Bild ein Bild später zurück,
+        // „Restore“ legt aber Details des aktuellen Bildes darüber – in Bewegung liegen beide versetzt übereinander.
+        public static void SetRestore(List<string> lines, bool on)
+        {
+            string feed = FeedTechnique(lines) ?? DefaultFeed, r = RestoreOf(feed);
+            List<string> t = Items(lines, "Techniques").Where(x => !Same(x, r)).ToList();
+            if (on) { int i = t.FindIndex(IsFeed); if (i >= 0) t.Insert(i + 1, r); else t.Add(r); }
+            Set(lines, "Techniques", string.Join(",", t.ToArray()));
+            string k = Get(lines, "Key" + feed);
+            if (k != null) SetToggle(lines, k);
+        }
+
         // Taste für DLSS 5 an/aus. Ist „Restore“ aktiv, muss es mitschalten: allein würde es veraltete Bilddetails einblenden.
         public static bool SetToggle(List<string> lines, string reshadeKey)
         {

@@ -1262,6 +1262,9 @@ namespace MFGUnlockManager
             "DLSS 5: Effekt wird übersetzt … (", "DLSS 5: compiling effect … (",
             "SPIEL LÄUFT · DLSS 5 AUS", "GAME RUNNING · DLSS 5 OFF",
             "DLSS 5 aus (Feeder)", "DLSS 5 off (Feeder)",
+            "„Restore“ (schärft HUD und Text nach, kann in Bewegung doppeln)", "\"Restore\" (re-sharpens HUD and text, may double in motion)",
+            "DLSS 5 startet …", "DLSS 5 starting …",
+            "Der Helfer braucht einige Sekunden", "The helper needs a few seconds",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

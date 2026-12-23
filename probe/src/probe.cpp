@@ -30,7 +30,7 @@ using namespace reshade::api;
 extern "C" __declspec(dllexport) const char *NAME = "MFG Probe";
 extern "C" __declspec(dllexport) const char *DESCRIPTION = "Status, Live-Einblendungen und Umschalttaste für den MFG Unlock Manager.";
 
-static const char *PROBE_VERSION = "0.2.1";
+static const char *PROBE_VERSION = "0.3.0";
 
 // ------------------------------------------------------------------ Zustand
 namespace
@@ -54,6 +54,8 @@ namespace
     std::atomic<uint32_t> g_depth_count{ 0 };
     std::atomic<uint32_t> g_depth_max_samples{ 0 };
     std::atomic<uint32_t> g_depth_msaa_count{ 0 };
+    std::atomic<uint32_t> g_depth_clear_one{ 0 };    // Tiefe auf 1 gelöscht: fern = 1 (üblich)
+    std::atomic<uint32_t> g_depth_clear_zero{ 0 };   // auf 0 gelöscht: fern = 0 (umgekehrte Tiefe)
 
     // Einblendung
     struct toast_t { std::string title, sub; ImU32 color = IM_COL32(118, 185, 0, 255); clock::time_point until; bool active = false; };
@@ -385,6 +387,7 @@ static void write_status(effect_runtime *runtime, bool final_write)
     j += "\"depthBuffers\":" + std::to_string(g_depth_count.load()) + ",";
     j += "\"depthMaxSamples\":" + std::to_string(g_depth_max_samples.load()) + ",";
     j += "\"depthMsaa\":" + std::to_string(g_depth_msaa_count.load()) + ",";
+    j += "\"depthClearOne\":" + std::to_string(g_depth_clear_one.load()) + ",\"depthClearZero\":" + std::to_string(g_depth_clear_zero.load()) + ",";
     j += "\"toggleKey\":" + std::to_string(g_toggle_key) + ",";
     j += "\"toggleTechnique\":\"" + json_escape(g_toggle_tech) + "\",";
     j += "\"techniques\":[";
@@ -481,6 +484,17 @@ static void on_init_resource(device *, const resource_desc &desc, const subresou
     if (s > 1) g_depth_msaa_count++;
 }
 
+// Nur mitzählen, nie eingreifen (false = Löschen normal ausführen)
+static bool on_clear_depth(command_list *, resource_view, const float *depth, const uint8_t *, uint32_t, const rect *)
+{
+    if (depth != nullptr)
+    {
+        if (*depth >= 0.999f) g_depth_clear_one++;
+        else if (*depth <= 0.001f) g_depth_clear_zero++;
+    }
+    return false;
+}
+
 // ------------------------------------------------------------------ Einstieg
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID)
 {
@@ -505,6 +519,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID)
         reshade::register_event<reshade::addon_event::reshade_present>(on_reshade_present);
         reshade::register_event<reshade::addon_event::reshade_overlay>(on_overlay);
         reshade::register_event<reshade::addon_event::init_resource>(on_init_resource);
+        reshade::register_event<reshade::addon_event::clear_depth_stencil_view>(on_clear_depth);
         break;
     }
     case DLL_PROCESS_DETACH:

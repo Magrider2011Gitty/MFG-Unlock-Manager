@@ -53,11 +53,24 @@ namespace MFGUnlockManager
                 PresetEdit.Configure(l, PresetEdit.Lumenite, Lumenite.Technique() + "@" + Lumenite.Fx);
                 SavePreset(g, l);
             }
+            bool host = FeedPanel.HostMode(g);
+            {
+                List<string> l = PresetLines(g);
+                if (host) PresetEdit.SetRestore(l, false);
+                int dir = DepthDir(g);
+                if (dir >= 0 && dir != DepthSetting(g, l))
+                {
+                    PresetEdit.Define(l, "RESHADE_DEPTH_INPUT_IS_REVERSED", dir.ToString());
+                    Log(g.Name + ": Tiefenrichtung nach Messung der MFG Probe gesetzt (" + (dir == 1 ? "umgekehrt" : "üblich") + ") – ReShade übersetzt den Effekt beim nächsten Start einmal neu.");
+                }
+                SavePreset(g, l);
+            }
             // F7 = DLSS 5 an/aus, F8 = Panel (nur beim Weg über den 64-Bit-Helfer)
             FeedPanel.SetToggle(g, new HotKey(0x76, false, false, false), Log);
-            if (FeedPanel.HostMode(g))
+            if (host)
             {
                 Dictionary<string, string> v = new Dictionary<string, string>();
+                v["preset"] = "5";   // DLSS-Modell E: verwirft alte Bildinhalte schneller
                 v["cast_key"] = "119"; v["cast_mods"] = "0";
                 // dgVoodoo meldet immer „Vollbild“ – ohne host_window=3 startet der Helfer dann ohne Panel
                 if (Legacy.HasDgVoodoo(g.ExeDir)) { v["host_window"] = "3"; v["cast_mode"] = "1"; }
@@ -68,6 +81,26 @@ namespace MFGUnlockManager
             Log("✓ " + g.Name + ": Feeder optimiert – F7 schaltet DLSS 5 an/aus.");
             ScanGame(g, false);
             RefreshList(g.Root);
+        }
+
+        // Gemessene Tiefenrichtung (MFG Probe ab 0.3.0), -1 = unbekannt
+        static int DepthDir(GameEntry g)
+        {
+            try { ProbeInfo p = Probe.ForGame(g); return p == null ? -1 : p.DepthReversed; } catch { return -1; }
+        }
+
+        // Eingestellte Richtung; ohne Angabe gilt bei ReShade „umgekehrt“
+        static int DepthSetting(GameEntry g, List<string> preset)
+        {
+            string v = PresetEdit.Definition(preset, "RESHADE_DEPTH_INPUT_IS_REVERSED");
+            if (v == null)
+            {
+                string ini = Path.Combine(g.ExeDir, "ReShade.ini");
+                string defs = File.Exists(ini) ? Ini.Read(ini, "GENERAL", "PreprocessorDefinitions") : null;
+                foreach (string d in (defs ?? "").Split(','))
+                    if (d.Trim().StartsWith("RESHADE_DEPTH_INPUT_IS_REVERSED=", StringComparison.OrdinalIgnoreCase)) v = d.Substring(d.IndexOf('=') + 1).Trim();
+            }
+            return v == "0" ? 0 : 1;
         }
 
         void QualityMenu(ContextMenuStrip m, GameEntry g)
@@ -89,6 +122,21 @@ namespace MFGUnlockManager
             sub.DropDownItems.Add(lu);
             sub.DropDownItems.Add(new ToolStripSeparator());
 
+            bool ro = PresetEdit.RestoreOn(l);
+            ToolStripMenuItem re = new ToolStripMenuItem("„Restore“ (schärft HUD und Text nach, kann in Bewegung doppeln)");
+            re.Checked = ro;
+            re.Click += delegate
+            {
+                Guard(delegate
+                {
+                    NotRunning(g);
+                    List<string> x = PresetLines(g);
+                    PresetEdit.SetRestore(x, !ro);
+                    SavePreset(g, x);
+                    Log(g.Name + ": Restore " + (ro ? "aus" : "an") + ".");
+                });
+            };
+            sub.DropDownItems.Add(re);
             bool normal = PresetEdit.Definition(l, "RESHADE_DEPTH_INPUT_IS_REVERSED") == "0";
             ToolStripMenuItem d = new ToolStripMenuItem("Tiefe andersherum lesen (wenn die Tiefenansicht Fernes hell zeigt)");
             d.Checked = normal;
@@ -134,6 +182,13 @@ namespace MFGUnlockManager
                 List<string> l = PresetLines(g);
                 List<string> r = new List<string>();
                 if (PresetEdit.RestoreBeforeFeed(l)) r.Add("  ✗ „Restore“ läuft VOR „DLSS 5 Feed“ – es mischt dann Details eines früheren Bildes ein (Nachziehen).");
+                if (FeedPanel.HostMode(g) && PresetEdit.RestoreOn(l)) r.Add("  ⚠ „Restore“ ist an – über den 64-Bit-Helfer kommt das DLSS-5-Bild ein Bild später, in Bewegung kann das doppeln.");
+                string ct = FeedPanel.CfgPath(g) != null && File.Exists(FeedPanel.CfgPath(g)) ? File.ReadAllText(FeedPanel.CfgPath(g)) : "";
+                if (LogParse.CfgHasIgnoredLines(ct)) r.Add("  ✗ dlss5-feed.cfg enthält Zeilen mit Leerzeichen um „=“ (Fehler älterer Tool-Versionen) – der Feeder ignoriert sie.");
+                int dd = DepthDir(g);
+                if (dd < 0) r.Add("  Tiefenrichtung: noch nicht gemessen (MFG Probe ab 0.3.0, einmal eine Szene spielen).");
+                else if (dd == DepthSetting(g, l)) r.Add("  ✓ Tiefenrichtung stimmt (gemessen: " + (dd == 1 ? "umgekehrt" : "üblich") + ").");
+                else r.Add("  ✗ Tiefe wird falsch herum gelesen (gemessen: " + (dd == 1 ? "umgekehrt" : "üblich") + ") – Kanten bewegter Objekte ziehen dann nach.");
                 if (PresetEdit.Provider(l) == PresetEdit.Lumenite && FeedPanel.HasBuiltInMotion(g)) r.Add("  ⚠ Bewegungsvektoren kommen von LumeniteFX – der Feeder empfiehlt inzwischen seinen eingebauten Schätzer (genauer bei Bewegung).");
                 HotKey k = FeedPanel.ReadToggle(g);
                 r.Add(k != null ? "  Taste " + k + " schaltet DLSS 5 an/aus." : "  ⚠ Keine Taste für DLSS 5 an/aus eingerichtet.");

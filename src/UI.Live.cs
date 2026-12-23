@@ -222,9 +222,18 @@ namespace MFGUnlockManager
                             if (fk != null && !g.NrEvalOk)
                             {
                                 // Noch kein einziges DLSS-5-Bild in diesem Lauf: nicht „AN“ behaupten
-                                string why = FeedCompiling(g) ? "Effekt wird noch übersetzt – beim ersten Mal dauert das mehrere Minuten" : "DLSS 5 hat in diesem Lauf noch kein Bild berechnet";
-                                Log("… " + g.Name + ": " + fk + " gedrückt, aber: " + why + ".");
-                                Ui(delegate { Pop("DLSS 5 noch nicht bereit", why, StYellow); });
+                                string head = "DLSS 5 noch nicht bereit", why = "Effekt wird noch übersetzt – beim ersten Mal dauert das mehrere Minuten";
+                                if (!FeedCompiling(g))
+                                {
+                                    Thread.Sleep(1300);   // Probe meldet jede Sekunde den echten Zustand
+                                    ProbeInfo p0 = Probe.ForGame(g);
+                                    ProbeTech t0 = Probe.Alive(p0) ? p0.Find("DLSS5_Feed") : null;
+                                    if (t0 != null && t0.Enabled) { head = "DLSS 5 startet …"; why = "Der Helfer braucht einige Sekunden"; }
+                                    else if (t0 != null) { head = "DLSS 5 AUS"; why = fk + " schaltet wieder ein"; }
+                                    else why = "DLSS 5 hat in diesem Lauf noch kein Bild berechnet";
+                                }
+                                Log("… " + g.Name + ": " + fk + " gedrückt – " + head + " (" + why + ").");
+                                Ui(delegate { Pop(head, why, StYellow); });
                                 wasDown = down;
                                 continue;
                             }

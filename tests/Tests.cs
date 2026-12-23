@@ -87,6 +87,16 @@ static class Tests
         Check("Helfer-Log von 23:34 ist ALT für Lauf ab 00:00", LogParse.HostStale(new DateTime(2026, 12, 16, 23, 34, 45), start, end));
         Check("Helfer-Log von 00:01 ist aktuell", !LogParse.HostStale(new DateTime(2026, 12, 17, 0, 1, 30), start, end));
 
+        Check("cfg mit Leerzeichen erkannt (Feeder ignoriert solche Zeilen)", LogParse.CfgHasIgnoredLines(F("cod4_feed_spaces.cfg")));
+        List<string> c = F("cod4_feed_spaces.cfg").Replace("\r", "").Split('\n').ToList();
+        LogParse.CfgSet(c, new Dictionary<string, string> { { "preset", "5" }, { "host_window", "3" } });
+        string ct = string.Join("\n", c.ToArray());
+        Check("cfg danach ohne Leerzeichen", !LogParse.CfgHasIgnoredLines(ct) && c.Contains("preset=5") && c.Contains("host_window=3") && c.Contains("mode=2") && c.Contains("cast_key=119"), ct);
+        Eq("cfg: kein Schlüssel doppelt", 1, c.Count(x => x.StartsWith("host_window=")));
+        Eq("Tiefe auf 1 gelöscht = üblich", 0, LogParse.DepthDirection(5000, 3));
+        Eq("Tiefe auf 0 gelöscht = umgekehrt", 1, LogParse.DepthDirection(10, 4000));
+        Eq("Gemischt = unklar", -1, LogParse.DepthDirection(3000, 2000));
+
         Console.WriteLine("Add-ons:");
         Check("MFG Probe geladen", LogParse.AddonLoaded(F("cod4_reshade_cached.log"), "MFG Probe"));
         foreach (string f in new[] { "cod4_reshade_cached.log", "cod4_reshade_oom.log" })
@@ -108,6 +118,9 @@ static class Tests
         Eq("Effekt-Einstellungen unverändert", before, p.Count(x => x.Contains("RESTORE_") || x.Contains("VALIDATE_")));
         PresetEdit.Configure(p, PresetEdit.Lumenite, "Lumenite_Kernel@lumenite_Kernel.fx");
         Eq("Zurück auf Lumenite", "Lumenite_Kernel@lumenite_Kernel.fx,DLSS5_Feed@DLSS5_Feed.fx,DLSS5_Feed_Restore@DLSS5_Feed.fx", PresetEdit.Get(p, "Techniques"));
+        PresetEdit.SetRestore(p, false);
+        Eq("Restore aus", "Lumenite_Kernel@lumenite_Kernel.fx,DLSS5_Feed@DLSS5_Feed.fx", PresetEdit.Get(p, "Techniques"));
+        Check("Restore-Taste entfernt, Feed-Taste bleibt", PresetEdit.Get(p, "KeyDLSS5_Feed_Restore@DLSS5_Feed.fx") == null && PresetEdit.Get(p, "KeyDLSS5_Feed@DLSS5_Feed.fx") == "118,0,0,0");
         List<string> empty = new List<string>();
         PresetEdit.Configure(empty, PresetEdit.BuiltIn, "x@x.fx");
         Eq("Leeres Preset: Feed aktiv", "DLSS5_Feed@DLSS5_Feed.fx", PresetEdit.Get(empty, "Techniques"));

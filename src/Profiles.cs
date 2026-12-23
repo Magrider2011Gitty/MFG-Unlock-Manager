@@ -152,6 +152,12 @@ namespace MFGUnlockManager
             s.Laa = g.Is32 && Laa.IsOn(g.Exe);
             s.FeedMode = g.FeedPresent ? FeedPanel.Mode(g) : -1;
             s.Techniques = PresetTechniques(g);
+            if (g.FeedPresent && !FeedPanel.FeedOn(g))
+            {
+                // Beim Beenden per Taste ausgeschaltet: nicht „alles aus“ als funktionierenden Stand merken
+                GoodState prev = Load(g);
+                s.Techniques = prev != null && !string.IsNullOrEmpty(prev.Techniques) ? prev.Techniques : null;
+            }
             string ini = Path.Combine(g.ExeDir, "ReShade.ini");
             s.AddonPath = File.Exists(ini) ? Ini.Read(ini, "ADDON", "AddonPath") : null;
             s.EffectSearchPaths = File.Exists(ini) ? Ini.Read(ini, "GENERAL", "EffectSearchPaths") : null;

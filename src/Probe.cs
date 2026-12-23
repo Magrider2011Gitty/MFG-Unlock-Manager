@@ -21,6 +21,9 @@ namespace MFGUnlockManager
     {
         public string Version = "", Exe = "", Api = "", File = "";
         public int Pid, Width, Height, DepthMaxSamples, DepthMsaa, ToggleKey;
+        public int DepthClearOne, DepthClearZero;
+        // Tiefenrichtung des Spiels: 1 = umgekehrt (fern = 0), 0 = üblich (fern = 1), -1 = unklar
+        public int DepthReversed { get { return LogParse.DepthDirection(DepthClearOne, DepthClearZero); } }
         public double Fps, WorstMs;
         public long Frames;
         public bool Final;
@@ -84,6 +87,8 @@ namespace MFGUnlockManager
                 p.Frames = (long)D(d, "frames");
                 p.DepthMaxSamples = (int)D(d, "depthMaxSamples");
                 p.DepthMsaa = (int)D(d, "depthMsaa");
+                p.DepthClearOne = (int)D(d, "depthClearOne");
+                p.DepthClearZero = (int)D(d, "depthClearZero");
                 p.ToggleKey = (int)D(d, "toggleKey");
                 p.Final = S(d, "final").Equals("True", StringComparison.OrdinalIgnoreCase);
                 p.Time = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(D(d, "time")).ToLocalTime();

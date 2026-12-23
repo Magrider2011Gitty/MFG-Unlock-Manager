@@ -86,17 +86,7 @@ namespace MFGUnlockManager
         public static void Write(string cfg, Dictionary<string, string> values)
         {
             List<string> lines = File.Exists(cfg) ? File.ReadAllLines(cfg).ToList() : new List<string>();
-            HashSet<string> done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < lines.Count; i++)
-            {
-                Match m = Regex.Match(lines[i], @"^\s*([A-Za-z0-9_]+)\s*=");
-                if (!m.Success || !values.ContainsKey(m.Groups[1].Value)) continue;
-                string k = m.Groups[1].Value;
-                lines[i] = k + " = " + values[k];
-                done.Add(k);
-            }
-            foreach (KeyValuePair<string, string> kv in values)
-                if (!done.Contains(kv.Key)) lines.Add(kv.Key + " = " + kv.Value);
+            LogParse.CfgSet(lines, values);
             if (File.Exists(cfg) && !File.Exists(cfg + Util.BackupExt)) File.Copy(cfg, cfg + Util.BackupExt);
             File.WriteAllLines(cfg, lines.ToArray(), new UTF8Encoding(false));
         }
