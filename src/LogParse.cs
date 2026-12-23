@@ -150,7 +150,7 @@ namespace MFGUnlockManager
         // Zeilen, die der Feeder wegen Leerzeichen um „=“ ignoriert
         public static bool CfgHasIgnoredLines(string cfgText)
         {
-            return Regex.IsMatch(cfgText ?? "", @"^(\s+[A-Za-z0-9_]+\s*=|[A-Za-z0-9_]+\s+=)", RegexOptions.Multiline);
+            return Regex.IsMatch(cfgText ?? "", @"^([ \t]+[A-Za-z0-9_]+[ \t]*=|[A-Za-z0-9_]+[ \t]+=)", RegexOptions.Multiline);
         }
 
         // Feeder-Modus: 0 Inert, 1 Transporttest, 2 voller DLSS-Pfad, -1 unbekannt
