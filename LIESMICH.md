@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.43
+- „DLSS 5 AKTIV“ erscheint bei Feeder-Spielen erst, wenn wirklich ein Bild berechnet wurde. Vorher reichte ein Druck auf die Umschalttaste, auch wenn der Effekt noch gar nicht geladen war (betraf auch „Lief schon mal“).
+- Solange ReShade den Feeder-Effekt übersetzt, zeigen Tool, Status-Tafel und Diagnose das mit Dauer an.
+
 ## Änderungen in 3.42 – Nachziehen und Umschalttaste (Feeder)
 - Rechtsklick auf „Diagnose“ › „DLSS 5: Bildqualität und Tasten“ › „Empfohlen einstellen“: eingebauter Bewegungsschätzer des Feeders statt LumeniteFX, richtige Effekt-Reihenfolge, F7 = DLSS 5 an/aus, F8 = Panel. Einzeln umstellbar, dazu Tiefenrichtung und DLSS-Modell.
 - Behoben: „DLSS 5 Feed – Restore“ konnte vor „DLSS 5 Feed“ landen und mischte dann Details früherer Bilder ein.

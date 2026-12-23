@@ -219,6 +219,15 @@ namespace MFGUnlockManager
                         string fg = Native.ForegroundProcessPath();
                         if (fg != null && g.Exe != null && string.Equals(fg, g.Exe, StringComparison.OrdinalIgnoreCase))
                         {
+                            if (fk != null && !g.NrEvalOk)
+                            {
+                                // Noch kein einziges DLSS-5-Bild in diesem Lauf: nicht „AN“ behaupten
+                                string why = FeedCompiling(g) ? "Effekt wird noch übersetzt – beim ersten Mal dauert das mehrere Minuten" : "DLSS 5 hat in diesem Lauf noch kein Bild berechnet";
+                                Log("… " + g.Name + ": " + fk + " gedrückt, aber: " + why + ".");
+                                Ui(delegate { Pop("DLSS 5 noch nicht bereit", why, StYellow); });
+                                wasDown = down;
+                                continue;
+                            }
                             bool on = g.NrState == 0; // unbekannt/an → aus, aus → an
                             if (fk != null && g.NrState == -1) { bool cur = true; try { cur = FeedPanel.FeedOn(g); } catch { } on = !cur; }
                             if (fk != null)

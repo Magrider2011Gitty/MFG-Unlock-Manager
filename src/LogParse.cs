@@ -62,6 +62,12 @@ namespace MFGUnlockManager
             return last != null && double.TryParse(last.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out s) ? s : -1;
         }
 
+        // Wird dieser Effekt noch übersetzt? ReShade meldet erst am Ende Erfolg oder Fehler – bis dahin steht nichts im Log.
+        public static bool CompilePending(string rsText, string fx)
+        {
+            return !Regex.IsMatch(rsText ?? "", @"(Successfully compiled|Failed to compile)\s+'?""?[^'""\r\n]*?" + Regex.Escape(fx), RegexOptions.IgnoreCase);
+        }
+
         public static NrVerdict Verdict(string hostRsText)
         {
             Match v = Regex.Matches(hostRsText ?? "", @"NR-VERDICT v\d+ state=(\w+) stage=(\S+)[^\r\n]*?evals=(\d+)").Cast<Match>().LastOrDefault();

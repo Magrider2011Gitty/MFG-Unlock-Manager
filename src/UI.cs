@@ -193,6 +193,8 @@ namespace MFGUnlockManager
             if (g.Running)
             {
                 if (g.NrState == 1) { s.State = St.Active; s.Short = "DLSS 5 AKTIV (Feeder)"; s.Title = "DLSS 5 AKTIV · FEEDER"; s.Detail = "Neural Rendering läuft über den Feeder. " + g.NrHotkey + " schaltet."; s.Color = Theme.Accent; }
+                else if (g.NrState == 0 && g.NrEvalOk) { s.State = St.Starting; s.Short = "DLSS 5 aus (Feeder)"; s.Title = "SPIEL LÄUFT · DLSS 5 AUS"; s.Detail = g.NrHotkey + " schaltet DLSS 5 wieder ein."; s.Color = Theme.Amber; }
+                else if (MainForm.FeedCompiling(g)) { s.State = St.Starting; s.Short = "Effekt wird übersetzt …"; s.Title = "EFFEKT WIRD ÜBERSETZT – DLSS 5 LÄUFT NOCH NICHT"; s.Detail = "ReShade übersetzt DLSS5_Feed.fx seit " + Math.Max(0, (int)(DateTime.Now - g.RunStart).TotalMinutes) + " min. Das passiert nur beim ersten Mal; Spiel so lange offen lassen."; s.Color = Theme.Amber; }
                 else { s.State = St.Starting; s.Short = "Läuft · wartet auf DLSS 5"; s.Title = "SPIEL LÄUFT · WARTET AUF DLSS 5"; s.Detail = "Im ReShade-Menü (Pos1) erst den Bewegungsvektor-Effekt, darunter „DLSS 5 Feed“ aktivieren."; s.Color = Theme.Amber; }
                 return s;
             }

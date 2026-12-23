@@ -26,6 +26,18 @@ namespace MFGUnlockManager
             catch { return -1; }
         }
 
+        // Übersetzt ReShade in diesem Lauf noch den Feeder-Effekt?
+        internal static bool FeedCompiling(GameEntry g)
+        {
+            try
+            {
+                if (!g.Running || !g.FeedPresent || g.ExeDir == null) return false;
+                string rl = Path.Combine(g.ExeDir, "ReShade.log");
+                return File.Exists(rl) && File.GetLastWriteTime(rl) >= g.RunStart.AddSeconds(-10) && LogParse.CompilePending(ReadShared(rl), "DLSS5_Feed.fx");
+            }
+            catch { return false; }
+        }
+
         void ClearStatusCache(GameEntry g)
         {
             lock (statusSent) statusSent.Clear();
@@ -77,6 +89,7 @@ namespace MFGUnlockManager
                 ProbeTech t = p.Find("DLSS5_Feed");
                 if (mode == 0) add("nr", "DLSS 5: Feeder steht auf „Inert“ – Rechtsklick „Diagnose“", StRed);
                 else if (mode == 1) add("nr", "DLSS 5: Feeder im Transporttest", StYellow);
+                else if (t == null && FeedCompiling(g)) add("nr", "DLSS 5: Effekt wird übersetzt … (" + (int)(secs / 60) + " min)", StYellow);
                 else if (t == null) add("nr", secs > 30 ? "DLSS 5: Feed-Effekt nicht geladen" : "DLSS 5: Effekte werden geladen …", secs > 30 ? StRed : StGray);
                 else if (!t.Enabled) add("nr", "DLSS 5 aus", StGray);
                 else if (g.Is32)
