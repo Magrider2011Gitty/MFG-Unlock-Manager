@@ -14,9 +14,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ilammy/msvc-dev-cmd@v1
         with:
-          arch: x86
+          arch: x64
       - name: Messen
         shell: cmd
         run: |
           cl /nologo /O2 /MT /EHsc /std:c++17 /DNOMINMAX tools\fxtime\loops.cpp /Fe:loops.exe /link d3dcompiler.lib || exit /b 1
-          loops.exe tools\fxtime\fit.hlsl F__PS_FitSolve
+          cd tools\fxtime\v && ..\..\..\loops.exe F__PS_FitSolve flach.hlsl gitter.hlsl vektor.hlsl vektorgitter.hlsl ende.hlsl textur.hlsl alttextur.hlsl
