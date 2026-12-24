@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [ a, b, ab ]
+        v: [ c, d, bd ]
     steps:
       - uses: actions/checkout@v4
       - name: Quellen holen
@@ -24,7 +24,7 @@ jobs:
           git clone --depth 1 --branch v2.0.0 https://github.com/jlrouzies-fr/DLSS5-Feeder.git feeder
           for p in feeder-patches/*.patch; do git -C feeder apply "../$p" && echo "ok $p"; done
           if [ "${{ matrix.v }}" = fastopt ]; then sed -i 's/\[loop\] /[fastopt] /' rs/source/effect_codegen_hlsl.cpp; grep -n fastopt rs/source/effect_codegen_hlsl.cpp; fi
-          case "${{ matrix.v }}" in a|b|ab) python tools/fxtime/varianten.py "${{ matrix.v }}";; *) cp feeder/shaders/DLSS5_Feed.fx variante.fx;; esac
+          case "${{ matrix.v }}" in c|d|bd) python tools/fxtime/varianten.py "${{ matrix.v }}";; *) cp feeder/shaders/DLSS5_Feed.fx variante.fx;; esac
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x86

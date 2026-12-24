@@ -104,4 +104,10 @@ if 'b' in v:   # Zeilen als Vektoren
             }
 ''')
     sub('p[i4] = H[i4 * 9 + 7]; p[9 + i4] = H[i4 * 9 + 8];', 'p[i4] = Hc[i4].x; p[9 + i4] = Hc[i4].y;')
+if 'c' in v or 'd' in v:   # Schleifenlänge erst zur Laufzeit bekannt
+    sub('    const int total = DLSS5_FIT_W * DLSS5_FIT_H;\n\n    // Tracked', '    const int nil = uv.x > 8.0 ? 1 : 0;\n    const int total = DLSS5_FIT_W * DLSS5_FIT_H - nil;\n\n    // Tracked')
+if 'd' in v:
+    sub('it < 6; ++it)\n    {\n        if (it >= passes)', 'it < 6 - nil; ++it)\n    {\n        if (it >= passes)')
+    for n, m in [('col', 9), ('r0', 9), ('r1', 9), ('col3', 7), ('r3', 7), ('r4', 7)]:
+        s, k = re.subn(r'(\[loop\] for \(int %s = [^;]*; %s < )%d;' % (n, n, m), r'\g<1>%d - nil;' % m, s); assert k == 1, n
 open(sys.argv[3] if len(sys.argv) > 3 else 'variante.fx', 'w', encoding='utf-8').write(s)
