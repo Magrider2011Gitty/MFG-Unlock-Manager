@@ -35,7 +35,7 @@ jobs:
         shell: cmd
         run: |
           cl /nologo /utf-8 /O2 /MT /EHsc /std:c++17 /DNDEBUG /DNOMINMAX /I rs\source tools\fxtime\fxtime.cpp rs\source\effect_codegen_dxbc.cpp rs\source\effect_expression.cpp rs\source\effect_lexer.cpp rs\source\effect_parser_exp.cpp rs\source\effect_parser_stmt.cpp rs\source\effect_preprocessor.cpp rs\source\effect_symbol_table.cpp /Fe:fxtime.exe /link d3dcompiler.lib || exit /b 1
-          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\fxwarm\fxwarm.cpp /Fe:mfg-fxwarm.exe /link d3d11.lib dxgi.lib user32.lib || exit /b 1
+          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:mfg-fxwarm.exe /link d3d11.lib dxgi.lib user32.lib || exit /b 1
       - name: Eigener Build
         shell: cmd
         run: fxtime.exe feeder\shaders\DLSS5_Feed.fx rsfx\Shaders DLSS5_MV_PROVIDER=5

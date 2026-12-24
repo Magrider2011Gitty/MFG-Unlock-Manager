@@ -49,6 +49,27 @@ static int result_for(const std::string &log, const std::string &fx, std::string
     return r;
 }
 
+#ifdef MFG_FXWARM_TEST
+// Nur für den Test auf GitHub: dort gibt es keine Grafikkarte, und ReShade überspringt den Software-Adapter.
+typedef HRESULT(STDMETHODCALLTYPE *GetDescFn)(IDXGIAdapter *, DXGI_ADAPTER_DESC *);
+static GetDescFn g_get_desc = nullptr;
+static HRESULT STDMETHODCALLTYPE fake_get_desc(IDXGIAdapter *a, DXGI_ADAPTER_DESC *d)
+{
+    const HRESULT hr = g_get_desc(a, d);
+    if (SUCCEEDED(hr)) { d->VendorId = 0x10DE; d->DeviceId = 0x2684; }
+    return hr;
+}
+static void fake_adapter(IDXGIAdapter *a)
+{
+    void **vt = *(void ***)a;
+    DWORD old = 0;
+    VirtualProtect(&vt[8], sizeof(void *), PAGE_READWRITE, &old);   // 8 = IDXGIAdapter::GetDesc
+    g_get_desc = (GetDescFn)vt[8];
+    vt[8] = (void *)&fake_get_desc;
+    VirtualProtect(&vt[8], sizeof(void *), old, &old);
+}
+#endif
+
 int main(int argc, char **argv)
 {
     if (argc < 6) return 2;
@@ -85,6 +106,10 @@ int main(int argc, char **argv)
         if (pick == nullptr && (any || d.VendorId == 0x10DE)) pick = a; else a->Release();
     }
     if (pick == nullptr) { printf("Keine NVIDIA-Grafikkarte gefunden.\n"); return 5; }
+
+#ifdef MFG_FXWARM_TEST
+    fake_adapter(pick);
+#endif
 
     DXGI_SWAP_CHAIN_DESC sd = {};
     sd.BufferDesc.Width = w;
