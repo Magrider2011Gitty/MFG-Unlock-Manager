@@ -1,4 +1,4 @@
-# Misst die Übersetzungszeit von DLSS5_Feed.fx je Teilschritt (nur auf dem Arbeitszweig feeder-opt bzw. von Hand).
+# Prüft den Vorübersetzer und misst die Übersetzungszeit von DLSS5_Feed.fx (Arbeitszweig feeder-opt oder von Hand).
 name: Feeder-Effekt messen
 on:
   workflow_dispatch:
@@ -13,7 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [ x86, x64 ]
+        include:
+          - { arch: x86, bits: 32 }
+          - { arch: x64, bits: 64 }
     steps:
       - uses: actions/checkout@v4
       - name: Quellen holen
@@ -22,24 +24,38 @@ jobs:
           git clone --depth 1 --branch v6.8.0 https://github.com/crosire/reshade.git rs
           git clone --depth 1 --branch slim https://github.com/crosire/reshade-shaders.git rsfx
           git clone --depth 1 --branch v2.0.0 https://github.com/jlrouzies-fr/DLSS5-Feeder.git feeder
-          cp feeder/shaders/DLSS5_Feed.fx orig.fx
           for p in feeder-patches/*.patch; do git -C feeder apply "../$p" && echo "ok $p"; done
+          curl -sSfL -A "Mozilla/5.0" -o rssetup.exe https://reshade.me/downloads/ReShade_Setup_6.9.0_Addon.exe
+          7z x -y -orsdll rssetup.exe ReShade32.dll ReShade64.dll >/dev/null; ls -l rsdll
+          curl -sSfL -o mfg-probe.addon${{ matrix.bits }} https://github.com/${{ github.repository }}/releases/latest/download/mfg-probe.addon${{ matrix.bits }}
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: ${{ matrix.arch }}
-      - name: Messprogramm bauen
+      - name: Programme bauen
         shell: cmd
         run: |
-          cl /nologo /utf-8 /O2 /MT /EHsc /std:c++17 /DNDEBUG /DNOMINMAX /I rs\source tools\fxtime\fxtime.cpp rs\source\effect_codegen_dxbc.cpp rs\source\effect_expression.cpp rs\source\effect_lexer.cpp rs\source\effect_parser_exp.cpp rs\source\effect_parser_stmt.cpp rs\source\effect_preprocessor.cpp rs\source\effect_symbol_table.cpp /Fe:fxtime.exe /link d3dcompiler.lib
-      - name: Original, eingebauter Schätzer
-        shell: cmd
-        run: fxtime.exe orig.fx rsfx\Shaders DLSS5_MV_PROVIDER=5
-      - name: Original, Lumenite
-        shell: cmd
-        run: fxtime.exe orig.fx rsfx\Shaders DLSS5_MV_PROVIDER=3
-      - name: Original ohne HLSL-Optimierung
-        shell: cmd
-        run: fxtime.exe orig.fx rsfx\Shaders DLSS5_MV_PROVIDER=5 -O -1
+          cl /nologo /utf-8 /O2 /MT /EHsc /std:c++17 /DNDEBUG /DNOMINMAX /I rs\source tools\fxtime\fxtime.cpp rs\source\effect_codegen_dxbc.cpp rs\source\effect_expression.cpp rs\source\effect_lexer.cpp rs\source\effect_parser_exp.cpp rs\source\effect_parser_stmt.cpp rs\source\effect_preprocessor.cpp rs\source\effect_symbol_table.cpp /Fe:fxtime.exe /link d3dcompiler.lib || exit /b 1
+          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\fxwarm\fxwarm.cpp /Fe:mfg-fxwarm.exe /link d3d11.lib dxgi.lib user32.lib || exit /b 1
       - name: Eigener Build
         shell: cmd
         run: fxtime.exe feeder\shaders\DLSS5_Feed.fx rsfx\Shaders DLSS5_MV_PROVIDER=5
+      - name: Vorübersetzen, dann „Spiel“ aus anderem Ordner starten
+        shell: pwsh
+        run: |
+          $game = "$PWD\game"; $warm = "$env:TEMP\warm"
+          New-Item -ItemType Directory -Force "$game\reshade-shaders\Shaders", $warm | Out-Null
+          Copy-Item rsfx\Shaders\*.fxh, feeder\shaders\DLSS5_Feed.fx "$game\reshade-shaders\Shaders"
+          foreach ($d in $game, $warm) {
+            Copy-Item mfg-fxwarm.exe "$d\iw3sp.exe"; Copy-Item "rsdll\ReShade${{ matrix.bits }}.dll" "$d\dxgi.dll"
+            Copy-Item "mfg-probe.addon${{ matrix.bits }}" $d
+            Set-Content "$d\ReShadePreset.ini" "PreprocessorDefinitions=DLSS5_MV_PROVIDER=5`r`nTechniques=`r`n"
+          }
+          Set-Content "$game\ReShade.ini" "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[ADDON]`r`nAddonPath=.\`r`n[OVERLAY]`r`nTutorialProgress=4`r`n"
+          Set-Content "$warm\ReShade.ini" "[GENERAL]`r`nEffectSearchPaths=$game\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[ADDON]`r`nAddonPath=.\`r`n[OVERLAY]`r`nTutorialProgress=4`r`n"
+          foreach ($d in $warm, $game) {
+            $o = & "$d\iw3sp.exe" 2560 1440 28 DLSS5_Feed.fx 600 warp
+            Write-Host "CMP $d exit=$LASTEXITCODE $o"
+          }
+          $l = Get-Content "$game\ReShade.log" | Select-String "compiled"; $l | ForEach-Object { Write-Host "CMP $_" }
+          Get-Content "$warm\ReShade.log" | Select-Object -Last 12 | ForEach-Object { Write-Host "CMP $_" }
+          if ("$l" -notmatch 'Successfully compiled .*DLSS5_Feed\.fx. in 0\.') { Write-Error "Zwischenspeicher wurde nicht getroffen"; exit 1 }

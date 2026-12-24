@@ -1,0 +1,167 @@
+diff --git a/shaders/DLSS5_Feed.fx b/shaders/DLSS5_Feed.fx
+index aa355a5..d6bddce 100644
+--- a/shaders/DLSS5_Feed.fx
++++ b/shaders/DLSS5_Feed.fx
+@@ -787,6 +787,23 @@ sampler sDLSS5_PrevHud { Texture = DLSS5_PrevHud; AddressU = Clamp; AddressV = C
+ sampler sDLSS5_LastOut { Texture = DLSS5_LastOut; AddressU = Clamp; AddressV = Clamp; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+ sampler sDLSS5_Before { Texture = DLSS5_Before; AddressU = Clamp; AddressV = Clamp; MinFilter = LINEAR; MagFilter = LINEAR; MipFilter = POINT; };
+ 
++// What DLSS5_Feed_Restore reads: the frame as it came in, and its marks, OF THE FRAME THE ADD-ON
++// PUT INTO THE BACK BUFFER. With the pipelined handoff (async_home=1, the default for 32-bit
++// games) that is the PREVIOUS frame: laying this frame's fine detail over last frame's picture
++// doubles every edge that moves. The add-on says which it is (DLSS5_OUTPUT_LATE); an older one
++// does not, and everything is as it was.
++uniform int DLSS5_OUTPUT_LATE < hidden = true; nosave = true; ui_type = "drag"; ui_min = 0; ui_max = 1; ui_label = "Set by the add-on"; > = 0;
++#if BUFFER_COLOR_BIT_DEPTH == 16
++    texture DLSS5_RBefore { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = RGBA16F; };
++#elif BUFFER_COLOR_BIT_DEPTH == 10
++    texture DLSS5_RBefore { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = RGB10A2; };
++#else
++    texture DLSS5_RBefore { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = RGBA8; };
++#endif
++texture DLSS5_RMarks  { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = RGBA8; };   // hud, volatile, repeats / 255
++sampler sDLSS5_RBefore { Texture = DLSS5_RBefore; AddressU = Clamp; AddressV = Clamp; MinFilter = LINEAR; MagFilter = LINEAR; MipFilter = POINT; };
++sampler sDLSS5_RMarks  { Texture = DLSS5_RMarks;  AddressU = Clamp; AddressV = Clamp; MinFilter = LINEAR; MagFilter = LINEAR; MipFilter = POINT; };
++
+ // This frame's vector as decided, in delta UV -- DLSS5_MV cannot be read back for that: it is
+ // in the add-on's units and sign, and may deliberately carry an off-screen vector.
+ texture DLSS5_VecNow  { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = RG16F; };
+@@ -3520,6 +3537,25 @@ float3 PS_Debug(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+ }
+ 
+ // ---------------------------------------------------------------------------------------------
++// Fills what DLSS5_Feed_Restore reads. TakeLate runs first in the technique, while Before, Hud,
++// Vol and Global still hold the previous frame; TakeNow runs last, when they hold this one.
++void RestoreInputs(float4 vpos, out float4 before, out float4 marks)
++{
++    before = tex2Dfetch(sDLSS5_Before, int2(vpos.xy));
++    marks  = float4(tex2Dfetch(sDLSS5_Hud, int2(vpos.xy)).x, tex2Dfetch(sDLSS5_Vol, int2(vpos.xy)).x,
++                    min(tex2Dfetch(sDLSS5_Global, int2(0, 0)).y, 255.0) / 255.0, 0.0);
++}
++void PS_TakeLate(float4 vpos : SV_Position, float2 uv : TEXCOORD, out float4 before : SV_Target0, out float4 marks : SV_Target1)
++{
++    if (DLSS5_OUTPUT_LATE == 0) discard;
++    RestoreInputs(vpos, before, marks);
++}
++void PS_TakeNow(float4 vpos : SV_Position, float2 uv : TEXCOORD, out float4 before : SV_Target0, out float4 marks : SV_Target1)
++{
++    if (DLSS5_OUTPUT_LATE != 0) discard;
++    RestoreInputs(vpos, before, marks);
++}
++
+ // DLSS5_Feed_Restore. Runs after the add-on has put DLSS's (and the neural consumer's) picture
+ // into the frame, and puts the FINE DETAIL of the frame as it came in back on the pixels marked
+ // above: output + (input - blur(input)) - (output - blur(output)). What is broader than a few
+@@ -3555,7 +3591,7 @@ float TextureLoss(float2 uv)
+     [unroll] for (int k = 0; k < 25; ++k)
+     {
+         const float4 at = float4(uv + float2(k % 5 - 2, k / 5 - 2) * px, 0.0, 0.0);
+-        a[k] = dot(tex2Dlod(sDLSS5_Before, at).rgb, lw);
++        a[k] = dot(tex2Dlod(sDLSS5_RBefore, at).rgb, lw);
+         b[k] = dot(tex2Dlod(ReShade::BackBuffer, at).rgb, lw);
+         ma += a[k]; mb += b[k];
+     }
+@@ -3590,7 +3626,7 @@ float4 PS_Restore(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+ {
+     // The previous frame again (a 30 fps game at 60): shown as it was shown then. Not for
+     // more than three in a row -- that is a picture standing still, and it should settle.
+-    const float repeats = tex2Dlod(sDLSS5_Global, float4(0.5, 0.5, 0.0, 0.0)).y;
++    const float repeats = round(tex2Dlod(sDLSS5_RMarks, float4(0.5, 0.5, 0.0, 0.0)).z * 255.0);
+     if (RESTORE_HOLD_REPEATS && repeats > 0.5 && repeats < 3.5) return tex2Dfetch(sDLSS5_LastOut, int2(vpos.xy));
+     float4 now = tex2Dlod(ReShade::BackBuffer, float4(uv, 0.0, 0.0));
+     // The mark, grown by a pixel (the antialiased rim of a glyph belongs to it) and then
+@@ -3610,12 +3646,12 @@ float4 PS_Restore(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+         float m = 0.0;
+         [unroll] for (int v = -1; v <= 1; ++v)
+         [unroll] for (int u = -1; u <= 1; ++u)
+-            m = max(m, tex2Dlod(sDLSS5_Hud, float4(uv + float2(x + u, y + v) * px, 0.0, 0.0)).x);
++            m = max(m, tex2Dlod(sDLSS5_RMarks, float4(uv + float2(x + u, y + v) * px, 0.0, 0.0)).x);
+         h += k * m; wsum += k;
+     }
+     h /= wsum;
+     const float w_hud = smoothstep(0.35, 0.85, h) * RESTORE_STRENGTH;
+-    const float3 was  = tex2Dlod(sDLSS5_Before, float4(uv, 0.0, 0.0)).rgb;
++    const float3 was  = tex2Dlod(sDLSS5_RBefore, float4(uv, 0.0, 0.0)).rgb;
+     // What came in black goes out black (the whole pixel: there is no detail in black to keep).
+     if (RESTORE_BLACK)
+     {
+@@ -3629,7 +3665,7 @@ float4 PS_Restore(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+         float v = 0.0;
+         [unroll] for (int vy = -1; vy <= 1; ++vy)
+         [unroll] for (int vx = -1; vx <= 1; ++vx)
+-            v += tex2Dlod(sDLSS5_Vol, float4(uv + float2(vx, vy) * 4.0 * px, 0.0, 0.0)).x * (2.0 - abs(float(vx))) * (2.0 - abs(float(vy))) / 16.0;
++            v += tex2Dlod(sDLSS5_RMarks, float4(uv + float2(vx, vy) * 4.0 * px, 0.0, 0.0)).y * (2.0 - abs(float(vx))) * (2.0 - abs(float(vy))) / 16.0;
+         const float w_vol = smoothstep(0.15, 0.55, v) * RESTORE_STRENGTH;
+         if (w_vol > 0.0) now.rgb = lerp(now.rgb, was, w_vol);
+     }
+@@ -3640,7 +3676,7 @@ float4 PS_Restore(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+     if (RESTORE_TEXTURE == 1 && w < 1.0) w = max(w, TextureLoss(uv) * RESTORE_STRENGTH);
+     if (w <= 0.0) return now;
+     const bool   hud    = w_hud > 0.0;
+-    const float3 lo_was = hud ? Blur5(sDLSS5_Before, uv, RESTORE_WIDTH)      : BlurWide(sDLSS5_Before, uv);
++    const float3 lo_was = hud ? Blur5(sDLSS5_RBefore, uv, RESTORE_WIDTH)      : BlurWide(sDLSS5_RBefore, uv);
+     const float3 lo_now = hud ? Blur5(ReShade::BackBuffer, uv, RESTORE_WIDTH) : BlurWide(ReShade::BackBuffer, uv);
+     const float3 mixed  = now.rgb + w * ((was - lo_was) - (now.rgb - lo_now));
+     // Never outside what the two pictures hold here. Swapping one picture's detail onto the
+@@ -3673,6 +3709,7 @@ technique DLSS5_Feed
+                  "that provider's technique ABOVE this one. 5 = built in, nothing to enable.";
+ >
+ {
++    pass TakeLate      { VertexShader = PostProcessVS; PixelShader = PS_TakeLate;      RenderTarget0 = DLSS5_RBefore; RenderTarget1 = DLSS5_RMarks; }
+     pass Luma          { VertexShader = PostProcessVS; PixelShader = PS_Luma;          RenderTarget0 = DLSS5_CurLuma; }
+ #if DLSS5_MV_BUILTIN
+     pass PyrP1         { VertexShader = PostProcessVS; PixelShader = PS_PyrP1;         RenderTarget0 = DLSS5_PrevL1; }
+@@ -3770,6 +3807,7 @@ technique DLSS5_Feed
+     pass History       { VertexShader = PostProcessVS; PixelShader = PS_StoreHistory;  RenderTarget0 = DLSS5_PrevLuma; RenderTarget1 = DLSS5_PrevDepth; RenderTarget2 = DLSS5_PrevMV; RenderTarget3 = DLSS5_PrevStatic; RenderTarget4 = DLSS5_PrevHud; RenderTarget5 = DLSS5_Before; }
+     pass GlobalHistory { VertexShader = PostProcessVS; PixelShader = PS_GlobalHistory; RenderTarget0 = DLSS5_PrevGlobal; }
+     pass DepthKeep     { VertexShader = PostProcessVS; PixelShader = PS_DepthKeep;     RenderTarget0 = DLSS5_PrevDepthOK; }
++    pass TakeNow       { VertexShader = PostProcessVS; PixelShader = PS_TakeNow;       RenderTarget0 = DLSS5_RBefore; RenderTarget1 = DLSS5_RMarks; }
+     DLSS5_MV_REQUEST_PASS   // Launchpad only: ask it to compute optical flow again next frame
+ }
+ 
+diff --git a/src/dlss5-feed32.cpp b/src/dlss5-feed32.cpp
+index 64cb456..293edb3 100644
+--- a/src/dlss5-feed32.cpp
++++ b/src/dlss5-feed32.cpp
+@@ -5867,11 +5867,33 @@ static void FeedFrame(reshade::api::effect_runtime *rt, reshade::api::command_li
+ // ReShade events
+ // ---------------------------------------------------------------------------
+ 
++static reshade::api::effect_uniform_variable g_late_var = {};
++static bool g_late_ring  = false;
++static int  g_late_value = -1;
++
++static void TellRestore(reshade::api::effect_runtime *rt)
++{
++    if (g_late_var.handle == 0) return;
++    const int32_t late = g_cfg.async_home != 0 && !g_late_ring ? 1 : 0;
++    // Every frame, not on a change: a preset that is loaded again puts its own value back.
++    rt->set_uniform_value_int(g_late_var, &late, 1);
++    if (late == g_late_value) return;
++    g_late_value = late;
++    Log("[feed32] restore pass: the picture coming home is %s", late ? "last frame's; pairing it with last frame's detail" : "this frame's");
++}
++
+ static void ResolveHandles(reshade::api::effect_runtime *rt)
+ {
+     g.technique = rt->find_technique(kEffectFile, kTechnique);
+     g.mv_var    = rt->find_texture_variable(kEffectFile, "DLSS5_MV");
+     g.depth_var = rt->find_texture_variable(kEffectFile, "DLSS5_Depth");
++    // DLSS5_Feed_Restore has to know which frame's picture it is given: with the pipelined
++    // handoff the back buffer holds the result of the frame before. Not for the D3D10 ring,
++    // which is two frames back and has no matching input kept.
++    const bool d3d10_ring = rt->get_device()->get_api() == reshade::api::device_api::d3d10 && g_cfg.d3d10_pipeline != 0;
++    g_late_var   = rt->find_uniform_variable(kEffectFile, "DLSS5_OUTPUT_LATE");
++    g_late_ring  = d3d10_ring;
++    g_late_value = -1;
+     const int mode = ReadMvProviderMode(rt);
+     g.launchpad = {};
+     const char *provider = "none";
+@@ -6206,6 +6228,7 @@ static void OnRenderTechnique(reshade::api::effect_runtime *rt, reshade::api::ef
+     }
+     g_bound_last_render = GetTickCount64();
+     feed_depthsrc::Check(rt, kEffectFile, &Log, "feed32");
++    TellRestore(rt);
+     FeedFrame(rt, cl, rtv);
+ }
+ 
