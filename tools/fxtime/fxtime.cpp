@@ -19,6 +19,7 @@ int main(int argc, char **argv)
 {
     if (argc < 3) return 2;
     int opt = 1;
+    bool debug = false;   // ReShade: NoDebugInfo=0
     std::string dump;
     reshadefx::preprocessor pp;
     pp.add_include_path(argv[2]);
@@ -26,6 +27,7 @@ int main(int argc, char **argv)
     {
         std::string a = argv[i];
         if (a == "-O" && i + 1 < argc) { opt = std::atoi(argv[++i]); continue; }
+        if (a == "-debug") { debug = true; continue; }
         if (a == "-dump" && i + 1 < argc) { dump = argv[++i]; continue; }
         const size_t e = a.find('=');
         pp.add_macro_definition(a.substr(0, e), e == std::string::npos ? "1" : a.substr(e + 1));
@@ -39,7 +41,7 @@ int main(int argc, char **argv)
     for (auto &d : defs) pp.add_macro_definition(d[0], d[1]);
     if (!pp.append_file(argv[1])) { printf("PREPROCESS %s\n", pp.errors().c_str()); return 1; }
 
-    std::unique_ptr<reshadefx::codegen> gen(reshadefx::create_codegen_dxbc(50, false, false, opt));
+    std::unique_ptr<reshadefx::codegen> gen(reshadefx::create_codegen_dxbc(50, debug, false, opt));
     reshadefx::parser parser;
     if (!parser.parse(pp.output(), gen.get())) { printf("PARSE %s\n", parser.errors().c_str()); return 1; }
 

@@ -38,7 +38,9 @@ jobs:
           cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:mfg-fxwarm.exe /link d3d11.lib dxgi.lib user32.lib || exit /b 1
       - name: Eigener Build
         shell: cmd
-        run: fxtime.exe feeder\shaders\DLSS5_Feed.fx rsfx\Shaders DLSS5_MV_PROVIDER=5
+        run: |
+          fxtime.exe feeder\shaders\DLSS5_Feed.fx rsfx\Shaders DLSS5_MV_PROVIDER=5
+          fxtime.exe feeder\shaders\DLSS5_Feed.fx rsfx\Shaders DLSS5_MV_PROVIDER=5 -debug
       - name: Vorübersetzen, dann „Spiel“ aus anderem Ordner starten
         shell: pwsh
         run: |
@@ -52,8 +54,11 @@ jobs:
           }
           Set-Content "$game\ReShade.ini" "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[ADDON]`r`nAddonPath=.\`r`n[OVERLAY]`r`nTutorialProgress=4`r`n"
           Set-Content "$warm\ReShade.ini" "[GENERAL]`r`nEffectSearchPaths=$game\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[ADDON]`r`nAddonPath=.\`r`n[OVERLAY]`r`nTutorialProgress=4`r`n"
-          foreach ($d in $warm, $game) {
-            $o = & "$d\iw3sp.exe" 2560 1440 28 DLSS5_Feed.fx 200 any
+          # Gegenprobe: gleiche Einrichtung mit NoDebugInfo=1 und eigenem Zwischenspeicher
+          $nd = "$env:TEMP\nodebug"; Copy-Item $warm $nd -Recurse; New-Item -ItemType Directory "$env:TEMP\ndcache" | Out-Null
+          (Get-Content "$nd\ReShade.ini") -replace '^\[GENERAL\]', "[GENERAL]`r`nNoDebugInfo=1`r`nIntermediateCachePath=$env:TEMP\ndcache" | Set-Content "$nd\ReShade.ini"
+          foreach ($d in $nd, $warm, $game) {
+            $o = & "$d\iw3sp.exe" 2560 1440 28 DLSS5_Feed.fx 500 any
             Write-Host "CMP $d exit=$LASTEXITCODE $o"
           }
           $l = Get-Content "$game\ReShade.log" | Select-String "compiled"; $l | ForEach-Object { Write-Host "CMP $_" }
