@@ -10,26 +10,13 @@ jobs:
   messen:
     runs-on: windows-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        v: [ c, d, bd ]
     steps:
       - uses: actions/checkout@v4
-      - name: Quellen holen
-        shell: bash
-        run: |
-          git clone --depth 1 --branch v6.9.0 https://github.com/crosire/reshade.git rs
-          git clone --depth 1 --branch slim https://github.com/crosire/reshade-shaders.git rsfx
-          git clone --depth 1 --branch v2.0.0 https://github.com/jlrouzies-fr/DLSS5-Feeder.git feeder
-          for p in feeder-patches/*.patch; do git -C feeder apply "../$p" && echo "ok $p"; done
-          if [ "${{ matrix.v }}" = fastopt ]; then sed -i 's/\[loop\] /[fastopt] /' rs/source/effect_codegen_hlsl.cpp; grep -n fastopt rs/source/effect_codegen_hlsl.cpp; fi
-          case "${{ matrix.v }}" in c|d|bd) python tools/fxtime/varianten.py "${{ matrix.v }}";; *) cp feeder/shaders/DLSS5_Feed.fx variante.fx;; esac
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x86
       - name: Messen
         shell: cmd
         run: |
-          cl /nologo /utf-8 /O2 /MT /EHsc /std:c++20 /Zc:char8_t- /DRESHADE_69 /DNDEBUG /DNOMINMAX /I rs\source tools\fxtime\fxtime.cpp rs\source\effect_codegen_dxbc.cpp rs\source\effect_expression.cpp rs\source\effect_lexer.cpp rs\source\effect_parser_exp.cpp rs\source\effect_parser_stmt.cpp rs\source\effect_preprocessor.cpp rs\source\effect_symbol_table.cpp /Fe:fxtime.exe /link d3dcompiler.lib || exit /b 1
-          fxtime.exe variante.fx rsfx\Shaders DLSS5_MV_PROVIDER=5
+          cl /nologo /O2 /MT /EHsc /std:c++17 /DNOMINMAX tools\fxtime\loops.cpp /Fe:loops.exe /link d3dcompiler.lib || exit /b 1
+          loops.exe tools\fxtime\fit.hlsl F__PS_FitSolve
