@@ -41,9 +41,18 @@ int main(int argc, char **argv)
     for (auto &d : defs) pp.add_macro_definition(d[0], d[1]);
     if (!pp.append_file(argv[1])) { printf("PREPROCESS %s\n", pp.errors().c_str()); return 1; }
 
+#ifdef RESHADE_69   // ab 6.9 gehört der Codegenerator dem Parser
+    reshadefx::parser parser;
+    parser.set_codegen_dxbc(50, debug, opt);
+    const reshadefx::codegen *gen = nullptr;
+    const bool parsed = parser.parse(pp.output());
+    gen = parser.output();
+#else
     std::unique_ptr<reshadefx::codegen> gen(reshadefx::create_codegen_dxbc(50, debug, false, opt));
     reshadefx::parser parser;
-    if (!parser.parse(pp.output(), gen.get())) { printf("PARSE %s\n", parser.errors().c_str()); return 1; }
+    const bool parsed = parser.parse(pp.output(), gen.get());
+#endif
+    if (!parsed) { printf("PARSE %s\n", parser.errors().c_str()); return 1; }
 
     std::vector<std::tuple<double, std::string, size_t, int>> r;
     double total = 0;
