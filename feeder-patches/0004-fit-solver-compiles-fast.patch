@@ -1,0 +1,18 @@
+diff --git a/shaders/DLSS5_Feed.fx b/shaders/DLSS5_Feed.fx
+index d6bddce..83bcc24 100644
+--- a/shaders/DLSS5_Feed.fx
++++ b/shaders/DLSS5_Feed.fx
+@@ -2999,7 +2999,12 @@ void PS_FitSolve(float4 vpos : SV_Position, float2 uv : TEXCOORD,
+         int   n  = 0;
+         float se = 0.0;
+ 
+-        [loop] for (int s = 0; s < total; ++s)
++        // The number of samples, by way of a texture: B.w is always 0, so this is `total`, but the
++        // compiler cannot know. Where it does know, it plays all 920 rounds through in advance:
++        // ReShade 6.9 passes [loop] on as [loop] (6.8 made it [fastopt], which skips that), and
++        // this one loop took five minutes and most of a 32-bit game's address space.
++        const int last = tex2Dfetch(sDLSS5_FitB, int2(0, 0)).w > 0.5 ? 0 : total;
++        [loop] for (int s = 0; s < last; ++s)
+         {
+             const int2   cell = int2(s % DLSS5_FIT_W, s / DLSS5_FIT_W);
+             const float4 a = tex2Dfetch(sDLSS5_FitA, cell);

@@ -17,7 +17,7 @@ on:
   schedule:
     - cron: '17 4 * * 1'
   push:
-    branches: [ main ]
+    branches: [ main, feeder-opt ]   # feeder-opt: nur bauen, kein Release
     paths: [ 'feeder-patches/**', '.github/workflows/feeder.yml' ]
 
 permissions:
@@ -42,7 +42,8 @@ jobs:
           if [ -z "$ref" ]; then
             ref=$(gh release list --repo "$UPSTREAM" --limit 1 --json tagName --jq '.[0].tagName')
           fi
-          tag="feeder-${ref//\//-}"
+          # Eigene Anpassungen geändert → REVISION hochzählen, sonst hält das Tool den alten Build für aktuell
+          tag="feeder-${ref//\//-}-r$(tr -d '[:space:]' < feeder-patches/REVISION)"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1 && [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "${{ github.event_name }}" != "push" ]; then
@@ -131,7 +132,7 @@ jobs:
           echo "ZIP=$out.zip" >> "$GITHUB_ENV"
 
       - name: Vorab-Release anlegen
-        if: steps.ver.outputs.skip == '0'
+        if: steps.ver.outputs.skip == '0' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
