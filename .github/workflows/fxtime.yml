@@ -53,7 +53,7 @@ jobs:
           Set-Content "$game\ReShade.ini" "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[ADDON]`r`nAddonPath=.\`r`n[OVERLAY]`r`nTutorialProgress=4`r`n"
           Set-Content "$warm\ReShade.ini" "[GENERAL]`r`nEffectSearchPaths=$game\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[ADDON]`r`nAddonPath=.\`r`n[OVERLAY]`r`nTutorialProgress=4`r`n"
           foreach ($d in $warm, $game) {
-            $o = & "$d\iw3sp.exe" 2560 1440 28 DLSS5_Feed.fx 600 warp
+            $o = & "$d\iw3sp.exe" 2560 1440 28 DLSS5_Feed.fx 200 any
             Write-Host "CMP $d exit=$LASTEXITCODE $o"
           }
           $l = Get-Content "$game\ReShade.log" | Select-String "compiled"; $l | ForEach-Object { Write-Host "CMP $_" }

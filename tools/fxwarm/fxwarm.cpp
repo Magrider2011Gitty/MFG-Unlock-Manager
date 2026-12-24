@@ -7,7 +7,7 @@
 // ReShade (dxgi.dll), ReShade.ini, Preset und den Add-ons des Spiels: dann ist der Schlüssel des Zwischenspeichers
 // derselbe, und das Spiel findet den fertigen Effekt vor. Am Spielordner wird nichts verändert.
 //
-//   mfg-fxwarm <breite> <höhe> <dxgi-format> <effektdatei> <sekunden> [warp]
+//   mfg-fxwarm <breite> <höhe> <dxgi-format> <effektdatei> <sekunden> [any]
 // Ende: 0 = übersetzt (oder schon im Zwischenspeicher), 3 = Effekt fehlerhaft, 4 = Zeit abgelaufen, 5 = D3D11/ReShade nicht da
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -56,7 +56,7 @@ int main(int argc, char **argv)
     const DXGI_FORMAT fmt = (DXGI_FORMAT)std::atoi(argv[3]);
     const std::string fx = argv[4];
     const DWORD limit = (DWORD)std::atoi(argv[5]) * 1000;
-    const bool warp = argc > 6 && std::strcmp(argv[6], "warp") == 0;
+    const bool any = argc > 6 && std::strcmp(argv[6], "any") == 0;   // jede Grafikkarte (Test auf GitHub: Software-Adapter)
 
     wchar_t self[MAX_PATH] = L"";
     GetModuleFileNameW(nullptr, self, MAX_PATH);
@@ -76,15 +76,15 @@ int main(int argc, char **argv)
     if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), (void **)&factory))) return 5;
     // Die NVIDIA-Karte wählen: Hersteller- und Gerätenummer stecken im Schlüssel des Zwischenspeichers
     IDXGIAdapter1 *pick = nullptr;
-    if (!warp)
-        for (UINT i = 0;; ++i)
-        {
-            IDXGIAdapter1 *a = nullptr;
-            if (FAILED(factory->EnumAdapters1(i, &a))) break;
-            DXGI_ADAPTER_DESC1 d = {};
-            a->GetDesc1(&d);
-            if (pick == nullptr && d.VendorId == 0x10DE) pick = a; else a->Release();
-        }
+    for (UINT i = 0;; ++i)
+    {
+        IDXGIAdapter1 *a = nullptr;
+        if (FAILED(factory->EnumAdapters1(i, &a))) break;
+        DXGI_ADAPTER_DESC1 d = {};
+        a->GetDesc1(&d);
+        if (pick == nullptr && (any || d.VendorId == 0x10DE)) pick = a; else a->Release();
+    }
+    if (pick == nullptr) { printf("Keine NVIDIA-Grafikkarte gefunden.\n"); return 5; }
 
     DXGI_SWAP_CHAIN_DESC sd = {};
     sd.BufferDesc.Width = w;
@@ -99,8 +99,7 @@ int main(int argc, char **argv)
     ID3D11Device *dev = nullptr;
     ID3D11DeviceContext *ctx = nullptr;
     IDXGISwapChain *sc = nullptr;
-    HRESULT hr = D3D11CreateDevice(pick, pick != nullptr ? D3D_DRIVER_TYPE_UNKNOWN : warp ? D3D_DRIVER_TYPE_WARP : D3D_DRIVER_TYPE_HARDWARE,
-        nullptr, 0, levels, 2, D3D11_SDK_VERSION, &dev, nullptr, &ctx);
+    HRESULT hr = D3D11CreateDevice(pick, D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, levels, 2, D3D11_SDK_VERSION, &dev, nullptr, &ctx);
     if (FAILED(hr)) { printf("D3D11-Gerät: 0x%08lX\n", (unsigned long)hr); return 5; }
     IDXGIDevice *dd = nullptr;
     IDXGIAdapter *ad = nullptr;
