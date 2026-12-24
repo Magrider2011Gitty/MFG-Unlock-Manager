@@ -120,6 +120,7 @@ static class Tests
         Eq("Zurück auf Lumenite", "Lumenite_Kernel@lumenite_Kernel.fx,DLSS5_Feed@DLSS5_Feed.fx,DLSS5_Feed_Restore@DLSS5_Feed.fx", PresetEdit.Get(p, "Techniques"));
         PresetEdit.SetRestore(p, false);
         Eq("Restore aus", "Lumenite_Kernel@lumenite_Kernel.fx,DLSS5_Feed@DLSS5_Feed.fx", PresetEdit.Get(p, "Techniques"));
+        Check("Eigener Feeder-Build erkannt", PresetEdit.OwnShader("uniform bool DLSS5_OUTPUT_LATE") && !PresetEdit.OwnShader("DLSS5_MV_PROVIDER == 5") && !PresetEdit.OwnShader(null));
         Check("Restore-Taste entfernt, Feed-Taste bleibt", PresetEdit.Get(p, "KeyDLSS5_Feed_Restore@DLSS5_Feed.fx") == null && PresetEdit.Get(p, "KeyDLSS5_Feed@DLSS5_Feed.fx") == "118,0,0,0");
         List<string> empty = new List<string>();
         PresetEdit.Configure(empty, PresetEdit.BuiltIn, "x@x.fx");

@@ -1,0 +1,32 @@
+diff --git a/src/dlss5-feed.cpp b/src/dlss5-feed.cpp
+index b1c0e1d..3a5933e 100644
+--- a/src/dlss5-feed.cpp
++++ b/src/dlss5-feed.cpp
+@@ -1150,7 +1150,10 @@ static bool CfgReload()
+     {
+         char  key[64];
+         float val = 0.0f;
+-        if (sscanf_s(line, "%63[^=]=%f", key, static_cast<unsigned>(sizeof(key)), &val) != 2) continue;
++        // Leading blanks are skipped by the format, trailing ones cut here: "mode = 2" used to be
++        // read as the key "mode " and ignored without a word, leaving the default in force.
++        if (sscanf_s(line, " %63[^=]=%f", key, static_cast<unsigned>(sizeof(key)), &val) != 2) continue;
++        for (size_t n = strlen(key); n > 0 && (key[n - 1] == ' ' || key[n - 1] == '\t'); ) key[--n] = '\0';
+         const int iv = static_cast<int>(val);
+         if      (_stricmp(key, "enabled")        == 0) next.enabled        = iv;
+         else if (_stricmp(key, "mode")           == 0) next.mode           = iv;
+diff --git a/src/dlss5-feed32.cpp b/src/dlss5-feed32.cpp
+index 2c7b78d..64cb456 100644
+--- a/src/dlss5-feed32.cpp
++++ b/src/dlss5-feed32.cpp
+@@ -599,7 +599,10 @@ static bool CfgReload()   // true when a build-affecting value changed
+     {
+         char  key[64];
+         float val = 0.0f;
+-        if (sscanf_s(line, "%63[^=]=%f", key, static_cast<unsigned>(sizeof(key)), &val) != 2) continue;
++        // Leading blanks are skipped by the format, trailing ones cut here: "mode = 2" used to be
++        // read as the key "mode " and ignored without a word, leaving the default in force.
++        if (sscanf_s(line, " %63[^=]=%f", key, static_cast<unsigned>(sizeof(key)), &val) != 2) continue;
++        for (size_t n = strlen(key); n > 0 && (key[n - 1] == ' ' || key[n - 1] == '\t'); ) key[--n] = '\0';
+         const int iv = static_cast<int>(val);
+         if      (_stricmp(key, "enabled")        == 0) next.enabled        = iv;
+         else if (_stricmp(key, "mode")           == 0) next.mode           = iv;

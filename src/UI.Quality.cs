@@ -83,6 +83,45 @@ namespace MFGUnlockManager
             RefreshList(g.Root);
         }
 
+        // Lädt den eigenen Feeder-Build und richtet ihn in diesem Spiel ein (danach auf Wunsch gleich „Empfohlen einstellen“)
+        void UseOwnFeeder(GameEntry g, bool optimize)
+        {
+            NotRunning(g);
+            if (settings.Get("upd.repo").Length == 0) throw new Exception("Keine Update-Quelle (GitHub-Repo) eingetragen – der eigene Feeder-Build kommt von dort.");
+            string before = settings.Get("feed.source");
+            Log("=== Eigener Feeder-Build: " + g.Name + " ===");
+            RunBg("Eigener Feeder-Build", delegate
+            {
+                settings.Set("feed.source", "own");
+                try { Components.UpdateFeeder(settings, Log); }
+                catch { settings.Set("feed.source", before); settings.Save(); throw; }
+                settings.Save();
+                Ui(delegate
+                {
+                    Guard(delegate
+                    {
+                        FeederSetup(g);
+                        if (!FeedPanel.OwnBuild(g)) { Log("⚠ " + g.Name + ": Der eigene Feeder-Build wurde nicht eingerichtet."); return; }
+                        Log("✓ " + g.Name + ": Eigener Feeder-Build eingerichtet – ReShade übersetzt den Effekt beim nächsten Start einmal neu (rund eine halbe Minute statt mehrerer Minuten).");
+                        if (optimize) OptimizeFeeder(g);
+                    });
+                });
+            }, null);
+        }
+
+        // „Empfohlen einstellen“: bietet vorher den eigenen Feeder-Build an, wenn das Spiel ihn noch nicht hat
+        void RecommendFeeder(GameEntry g)
+        {
+            NotRunning(g);
+            if (!FeedPanel.OwnBuild(g) && settings.Get("upd.repo").Length > 0
+                && Msg(this, "Dieses Spiel nutzt noch das offizielle Feeder-Paket.\n\nDer eigene Build übersetzt den Effekt unter ReShade 6.9 rund zehnmal schneller und braucht dabei viel weniger Speicher.\n\nJetzt laden und einrichten?", "Eigener Feeder-Build", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            {
+                UseOwnFeeder(g, true);
+                return;
+            }
+            OptimizeFeeder(g);
+        }
+
         // Gemessene Tiefenrichtung (MFG Probe ab 0.3.0), -1 = unbekannt
         static int DepthDir(GameEntry g)
         {
@@ -107,7 +146,12 @@ namespace MFGUnlockManager
         {
             if (!g.FeedPresent || g.ExeDir == null) return;
             ToolStripMenuItem sub = new ToolStripMenuItem("DLSS 5: Bildqualität und Tasten");
-            sub.DropDownItems.Add("Empfohlen einstellen (weniger Nachziehen, F7 = an/aus)").Click += delegate { Guard(delegate { OptimizeFeeder(g); }); };
+            sub.DropDownItems.Add("Empfohlen einstellen (weniger Nachziehen, F7 = an/aus)").Click += delegate { Guard(delegate { RecommendFeeder(g); }); };
+            ToolStripMenuItem own = new ToolStripMenuItem("Eigener Feeder-Build (schneller Effektstart)");
+            own.Checked = FeedPanel.OwnBuild(g);
+            own.Enabled = settings.Get("upd.repo").Length > 0;
+            own.Click += delegate { Guard(delegate { UseOwnFeeder(g, false); }); };
+            sub.DropDownItems.Add(own);
             sub.DropDownItems.Add(new ToolStripSeparator());
             List<string> l = PresetLines(g);
             int p = PresetEdit.Provider(l);
@@ -182,7 +226,9 @@ namespace MFGUnlockManager
                 List<string> l = PresetLines(g);
                 List<string> r = new List<string>();
                 if (PresetEdit.RestoreBeforeFeed(l)) r.Add("  ✗ „Restore“ läuft VOR „DLSS 5 Feed“ – es mischt dann Details eines früheren Bildes ein (Nachziehen).");
-                if (FeedPanel.HostMode(g) && PresetEdit.RestoreOn(l)) r.Add("  ⚠ „Restore“ ist an – über den 64-Bit-Helfer kommt das DLSS-5-Bild ein Bild später, in Bewegung kann das doppeln.");
+                bool own = FeedPanel.OwnBuild(g);
+                r.Add(own ? "  ✓ Eigener Feeder-Build (schneller Effektstart)." : "  ⚠ Offizielles Feeder-Paket: ReShade 6.9 übersetzt den Effekt damit mehrere Minuten – der eigene Build braucht rund eine halbe.");
+                if (!own && FeedPanel.HostMode(g) && PresetEdit.RestoreOn(l)) r.Add("  ⚠ „Restore“ ist an – über den 64-Bit-Helfer kommt das DLSS-5-Bild ein Bild später, in Bewegung kann das doppeln.");
                 string ct = FeedPanel.CfgPath(g) != null && File.Exists(FeedPanel.CfgPath(g)) ? File.ReadAllText(FeedPanel.CfgPath(g)) : "";
                 if (LogParse.CfgHasIgnoredLines(ct)) r.Add("  ✗ dlss5-feed.cfg enthält Zeilen mit Leerzeichen um „=“ (Fehler älterer Tool-Versionen) – der Feeder ignoriert sie.");
                 int dd = DepthDir(g);

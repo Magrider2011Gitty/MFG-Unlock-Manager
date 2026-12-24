@@ -157,6 +157,16 @@ namespace MFGUnlockManager
         }
 
         // Hat die installierte DLSS5_Feed.fx den eingebauten Bewegungsschätzer (DLSS5_MV_PROVIDER=5)?
+        public static bool OwnBuild(GameEntry g)
+        {
+            try
+            {
+                string fx = Path.Combine(g.ExeDir, "reshade-shaders", "Shaders", "DLSS5_Feed.fx");
+                return File.Exists(fx) && PresetEdit.OwnShader(File.ReadAllText(fx));
+            }
+            catch { return false; }
+        }
+
         public static bool HasBuiltInMotion(GameEntry g)
         {
             try

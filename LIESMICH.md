@@ -130,6 +130,12 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.45 – Eigener Feeder-Build
+- Neuer eigener Feeder-Build (`feeder-v2.0.0-r2`): Der Effekt ist unter ReShade 6.9 nach rund 30 Sekunden übersetzt statt nach etwa 5 Minuten (gemessen mit einem 32-Bit-Testprogramm auf GitHub: 285 s → 27 s) und braucht dabei viel weniger Speicher.
+- „Restore“ nimmt im eigenen Build bei Spielen über den 64-Bit-Helfer die Details des passenden Bildes statt des nächsten. Noch nicht im Spiel getestet, deshalb lässt „Empfohlen einstellen“ es vorerst aus.
+- Einrichten: Rechtsklick auf „Diagnose“ › „DLSS 5: Bildqualität und Tasten“ › „Empfohlen einstellen“ (bietet den Build an) oder dort „Eigener Feeder-Build“.
+- Die Diagnose zeigt, welcher Feeder im Spiel steckt.
+
 ## Änderungen in 3.44 – Nachziehen, Teil 2
 - Behoben: Das Tool schrieb `dlss5-feed.cfg` mit Leerzeichen um „=“. Der Feeder ignoriert solche Zeilen – Panel-Taste, Anzeige-Art und DLSS-Modell aus dem Tool wirkten deshalb nicht.
 - „Empfohlen einstellen“ schaltet bei Spielen über den 64-Bit-Helfer „Restore“ aus (das DLSS-5-Bild kommt dort ein Bild später zurück) und wählt DLSS-Modell E.
