@@ -54,17 +54,15 @@ namespace MFGUnlockManager
             d.ForeColor = Theme.Text;
             d.Font = Theme.Body;
             ToolStripDropDownMenu menu = d as ToolStripDropDownMenu;
-            bool margin = false;
             foreach (ToolStripItem it in d.Items)
             {
                 ToolStripMenuItem mi = it as ToolStripMenuItem;
                 if (mi == null) continue;
-                if (mi.Image != null || mi.Checked) margin = true;
                 bool head = (mi.Tag as string) == HeadTag;
                 mi.Padding = head ? new Padding(0, 4, 0, 1) : new Padding(0, 4, 0, 4);
                 if (mi.HasDropDownItems) Apply(mi.DropDown);
             }
-            if (menu != null) { menu.ShowImageMargin = margin; menu.ShowCheckMargin = false; }
+            if (menu != null) { menu.ShowImageMargin = true; menu.ShowCheckMargin = false; }
             if (d.IsHandleCreated) RoundCorners(d);
             else d.HandleCreated += delegate { RoundCorners(d); };
         }

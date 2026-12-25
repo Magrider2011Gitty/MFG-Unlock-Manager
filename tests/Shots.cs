@@ -46,12 +46,17 @@ namespace MFGUnlockManager
                 I18n.En = lang == "en";
                 OnDiagMenu(btnDiag, new MouseEventArgs(MouseButtons.Right, 1, 1, 1, 0));
                 Wait(700);
-                ToolStripDropDown m = Application.OpenForms.Count >= 0 ? lastMenu : null;
-                ToolStripMenuItem q = m.Items.OfType<ToolStripMenuItem>().First(x => x.HasDropDownItems);
-                q.Select(); q.ShowDropDown();
-                q.DropDownItems[0].Select();
-                Wait(700);
-                Grab(Path.Combine(dir, "diagnose-" + lang + ".png"), Bounds);
+                ToolStripDropDown m = lastMenu;
+                int n = 0;
+                foreach (ToolStripMenuItem q in m.Items.OfType<ToolStripMenuItem>().Where(x => x.HasDropDownItems).ToList())
+                {
+                    if (++n == 2) continue;
+                    q.Select(); q.ShowDropDown();
+                    q.DropDownItems[0].Select();
+                    Wait(700);
+                    Grab(Path.Combine(dir, "diagnose-" + lang + n + ".png"), new Rectangle(0, 0, 1900, 830));
+                    q.HideDropDown();
+                }
                 m.Close();
             }
             I18n.En = false;

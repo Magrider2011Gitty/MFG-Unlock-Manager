@@ -1747,7 +1747,10 @@ namespace MFGUnlockManager
             TranslateItems(m.Items);
             MenuStyle.Apply(m);
             lastMenu = m;
-            m.Show(at, new Point(0, at.Height));
+            // Würde das Menü rechts aus dem Fenster ragen, schließt es rechtsbündig mit dem Knopf ab
+            int w = m.GetPreferredSize(Size.Empty).Width, x = 0;
+            if (PointToClient(at.PointToScreen(Point.Empty)).X + w > ClientSize.Width) x = at.Width - w;
+            m.Show(at, new Point(x, at.Height + 2));
         }
 
         static void TranslateItems(ToolStripItemCollection items)
