@@ -12,6 +12,23 @@ namespace MFGUnlockManager
         volatile string toolUpdate;          // neuere Tool-Version, die beim Start gefunden wurde
         volatile bool startupUpdateShown;
 
+        // Versionsnummer in der Kopfzeile, rechts neben dem Namen; gibt es eine neuere, steht sie gleich daneben
+        Rectangle verRect = new Rectangle(240, 14, 60, 20);
+
+        string VersionText()
+        {
+            string u = toolUpdate;
+            return "v" + Program.AppVersion + (u != null ? " → " + u : "");
+        }
+
+        void PlaceVersion()
+        {
+            verRect.X = 22 + TextRenderer.MeasureText("MFG Unlock Manager", Theme.Title).Width + 4;
+            verRect.Width = TextRenderer.MeasureText(VersionText(), Theme.SmallBold, Size.Empty, TextFormatFlags.NoPadding).Width + 20;
+            btnLang.Left = verRect.Right + 12;
+            header.Invalidate();
+        }
+
         // Kurz nach dem Start leise nachsehen, ob es eine neue Tool-Version gibt; dann den Update-Knopf hervorheben
         void StartupUpdateCheck()
         {
@@ -29,6 +46,7 @@ namespace MFGUnlockManager
                     Log("⬆ Neue Version " + a.Tag + " des MFG Unlock Managers verfügbar – oben auf „⬆ Update " + a.Tag + "“ klicken.");
                     Ui(delegate
                     {
+                        PlaceVersion();
                         btnCheck.Text = I18n.T("⬆ Update ") + a.Tag;
                         btnCheck.BackColor = Color.FromArgb(118, 185, 0);
                         btnCheck.ForeColor = Color.Black;

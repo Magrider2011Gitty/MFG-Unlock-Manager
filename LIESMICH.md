@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.46 – Versionsanzeige und Menüs
+- Die installierte Version steht oben neben dem Namen und im Fenstertitel. Gibt es eine neuere, wird die Anzeige gelb und nennt beide (z. B. „v3.46 → v3.47“). Ein Klick darauf sucht nach Updates.
+- Alle Menüs haben jetzt das Aussehen des Hauptfensters. Das Menü an „Diagnose“ (Rechtsklick) ist in Gruppen geordnet und hat Symbole.
+
 ## Änderungen in 3.45 – Eigener Feeder-Build
 - Neuer eigener Feeder-Build (`feeder-v2.0.0-r2`): Der Effekt ist unter ReShade 6.9 nach rund 30 Sekunden übersetzt statt nach etwa 5 Minuten (gemessen mit einem 32-Bit-Testprogramm auf GitHub: 285 s → 27 s) und braucht dabei viel weniger Speicher.
 - „Restore“ nimmt im eigenen Build bei Spielen über den 64-Bit-Helfer die Details des passenden Bildes statt des nächsten. Noch nicht im Spiel getestet, deshalb lässt „Empfohlen einstellen“ es vorerst aus.

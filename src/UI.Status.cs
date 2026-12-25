@@ -173,7 +173,7 @@ namespace MFGUnlockManager
                 };
                 sub.DropDownItems.Add(it);
             }
-            m.Items.Add(sub);
+            m.Items.Add(MenuStyle.Icon(sub, "\uE7F4", Theme.Muted));
         }
     }
 }

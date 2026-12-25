@@ -520,7 +520,7 @@ namespace MFGUnlockManager
             string lang = settings.Get("lang");
             if (lang.Length == 0) lang = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de" ? "de" : "en";
             I18n.En = lang == "en";
-            Text = "MFG Unlock Manager" + (Util.IsAdmin() ? "  [Administrator]" : "");
+            Text = "MFG Unlock Manager " + Program.AppVersion + (Util.IsAdmin() ? "  [Administrator]" : "");
             Font = Theme.Body;
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
@@ -640,9 +640,21 @@ namespace MFGUnlockManager
             header.Paint += PaintHeader;
             typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(header, true, null);
             Controls.Add(header);
+            header.MouseMove += delegate (object s, MouseEventArgs e)
+            {
+                bool over = verRect.Contains(e.Location);
+                if (over == (header.Cursor == Cursors.Hand)) return;
+                header.Cursor = over ? Cursors.Hand : Cursors.Default;
+                tip.SetToolTip(header, over ? I18n.T(toolUpdate != null ? "Neue Tool-Version – klicken zum Herunterladen und Neustarten." : "Installierte Tool-Version – klicken, um nach einer neuen zu suchen.") : null);
+            };
+            header.MouseClick += delegate (object s, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left && verRect.Contains(e.Location)) RunBg("Tool-Update", delegate { CheckSelfUpdate(true); }, null);
+            };
             btnLang = Btn(header, "Sprache: DE", 262, 13, 96, 22, OnLang, Theme.Input, Theme.Text);
             btnLang.Font = Theme.Small;
             SetTip(btnLang, "Deutsch / English");
+            PlaceVersion();
 
             // --- Werkzeugleiste über der Liste
             btnScan = Sec(this, "⟳  Scannen", 16, 82, 110, 28, delegate { StartScan(true); });
@@ -882,6 +894,8 @@ namespace MFGUnlockManager
             using (SolidBrush ab = new SolidBrush(Theme.Accent)) g.FillRectangle(ab, 0, 0, 5, header.Height);
             using (Pen p = new Pen(Theme.Border)) g.DrawLine(p, 0, header.Height - 1, header.Width, header.Height - 1);
             TextRenderer.DrawText(g, "MFG Unlock Manager", Theme.Title, new Point(22, 10), Theme.Text);
+            string vt = VersionText();
+            verRect.Width = Theme.Pill(g, vt, toolUpdate != null ? Theme.Amber : Theme.Accent, verRect.X, verRect.Y + 10, false, false);
             TextRenderer.DrawText(g, I18n.T("Multi Frame Generation für RTX 40  ·  " + gpuText + (driverText.Length > 0 ? "  ·  " + driverText + (DriverIssues(null).Count > 0 ? " ⚠" : "") : "") + (scanText.Length > 0 ? "  ·  " + scanText : "")), Theme.Small, new Point(24, 42), Theme.Muted);
 
             // --- Komponenten-Chips (untere Reihe): sofort sichtbar, welche Version bereitliegt
@@ -1726,12 +1740,17 @@ namespace MFGUnlockManager
             return MessageBox.Show(owner, I18n.T(text), I18n.T(caption), b, i);
         }
 
+        ContextMenuStrip lastMenu;
+
         void ShowMenu(ContextMenuStrip m, Control at)
         {
             TranslateItems(m.Items);
-            m.BackColor = Theme.Card;
-            m.ForeColor = Theme.Text;
-            m.Show(at, new Point(0, at.Height));
+            MenuStyle.Apply(m);
+            lastMenu = m;
+            // Würde das Menü rechts aus dem Fenster ragen, schließt es rechtsbündig mit dem Knopf ab
+            int w = m.GetPreferredSize(Size.Empty).Width, x = 0;
+            if (PointToClient(at.PointToScreen(Point.Empty)).X + w > ClientSize.Width) x = at.Width - w;
+            m.Show(at, new Point(x, at.Height + 2));
         }
 
         static void TranslateItems(ToolStripItemCollection items)
