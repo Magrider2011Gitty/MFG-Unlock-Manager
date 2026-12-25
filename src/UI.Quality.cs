@@ -215,7 +215,7 @@ namespace MFGUnlockManager
                 });
             };
             sub.DropDownItems.Add(me);
-            m.Items.Add(sub);
+            m.Items.Add(MenuStyle.Icon(sub, "\uE790", Theme.Accent));
         }
 
         void AppendQuality(StringBuilder sb, GameEntry g)

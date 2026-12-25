@@ -122,7 +122,7 @@ namespace MFGUnlockManager
             auto.Checked = settings.Get("good.auto") != "0";
             auto.Click += delegate { settings.Set("good.auto", auto.Checked ? "0" : "1"); settings.Save(); };
             sub.DropDownItems.Add(auto);
-            m.Items.Add(sub);
+            m.Items.Add(MenuStyle.Icon(sub, "\uE81C", Theme.Muted));
         }
     }
 }

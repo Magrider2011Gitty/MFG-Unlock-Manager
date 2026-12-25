@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.45";
+        public const string AppVersion = "3.46";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]

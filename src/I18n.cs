@@ -1273,6 +1273,11 @@ namespace MFGUnlockManager
             "Eigener Feeder-Build", "Own Feeder build",
             "Eigener Feeder-Build (schneller Effektstart)", "Own Feeder build (fast effect start)",
             "Offizielles Feeder-Paket: ReShade 6.9 übersetzt den Effekt damit mehrere Minuten – der eigene Build braucht rund eine halbe.", "Official Feeder package: ReShade 6.9 takes several minutes to compile its effect – our own build takes about half a minute.",
+            "Neue Tool-Version – klicken zum Herunterladen und Neustarten.", "New tool version – click to download and restart.",
+            "Installierte Tool-Version – klicken, um nach einer neuen zu suchen.", "Installed tool version – click to look for a newer one.",
+            "Prüfen", "Check",
+            "Dieses Spiel", "This game",
+            "Einblendung im Spiel", "In-game overlay",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

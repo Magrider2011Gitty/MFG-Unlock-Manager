@@ -304,49 +304,23 @@ namespace MFGUnlockManager
             GameEntry g = Selected();
             if (g == null) return;
             ContextMenuStrip m = new ContextMenuStrip();
-            m.Items.Add("Support-Paket (ZIP) erstellen …").Click += delegate { Guard(delegate { ExportSupportZip(g); }); };
-            m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("Spielprofil exportieren …").Click += delegate { Guard(delegate { ExportProfile(g); }); };
-            m.Items.Add("Spielprofil importieren …").Click += delegate { Guard(delegate { ImportProfile(g); }); };
-            m.Items.Add(new ToolStripSeparator());
-            bool probeIn = Probe.Installed(g);
-            if (probeIn)
-                m.Items.Add("MFG Probe hier aktualisieren").Click += delegate
-                {
-                    Guard(delegate
-                    {
-                        if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
-                        if (settings.Get("upd.repo").Length > 0) Probe.Update(settings, Log);
-                        if (Probe.Outdated(g, settings)) Probe.Refresh(g, settings, Log);
-                        else Log("MFG Probe in " + g.Name + " ist aktuell (" + settings.Get("probe.tag") + ").");
-                    });
-                };
-            if (probeIn)
-                m.Items.Add("MFG Probe aus diesem Spiel entfernen").Click += delegate { Guard(delegate { Log("MFG Probe entfernt (" + Probe.Remove(g, Log) + " Datei)."); RefreshGameState(g); UpdateDetail(); }); };
-            else if (g.HasReShade && Probe.Available(settings, g.Is32))
-                m.Items.Add("MFG Probe hier installieren (Live-Status + Vollbild-Einblendung)").Click += delegate
-                {
-                    Guard(delegate
-                    {
-                        Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
-                        Probe.Install(g, settings, man, Log, false);
-                        Util.WriteManifest(g.ExeDir, man);
-                        RefreshGameState(g); UpdateDetail();
-                    });
-                };
-            else if (g.HasReShade)
+            MenuStyle.Head(m, "Prüfen");
+            MenuStyle.Icon(m.Items.Add("Prüfung vor dem Start jetzt ausführen"), "\uE73E", Theme.Muted).Click += delegate
             {
-                ToolStripMenuItem pi = new ToolStripMenuItem(settings.Get("upd.repo").Length > 0 ? "MFG Probe laden (aus dem Tool-Release)" : "MFG Probe: erst Update-Quelle (GitHub-Repo) eintragen");
-                pi.Enabled = settings.Get("upd.repo").Length > 0;
-                pi.Click += delegate { Guard(delegate { if (!Probe.Update(settings, Log)) Log("MFG Probe: im Release von " + settings.Get("upd.repo") + " nicht gefunden."); }); };
-                m.Items.Add(pi);
-            }
-            m.Items.Add("Live-Ansicht öffnen (aktualisiert sich jede Sekunde)").Click += delegate { Guard(delegate { OpenLiveView(g); }); };
-            GoodMenu(m, g);
-            StatusMenu(m, g);
+                Guard(delegate
+                {
+                    List<PreCheck> c = Preflight(g);
+                    ShowText("Prüfung – " + g.Name, c.Count == 0 ? "Alles in Ordnung." : string.Join("\r\n", c.Select(x => (x.Error ? "✗ " : "⚠ ") + x.Text + (x.Fix != null ? "  [beim Start behebbar]" : "")).ToArray()));
+                });
+            };
+            MenuStyle.Icon(m.Items.Add("Live-Ansicht öffnen (aktualisiert sich jede Sekunde)"), "\uE7B3", Theme.Muted).Click += delegate { Guard(delegate { OpenLiveView(g); }); };
+            MenuStyle.Icon(m.Items.Add("Support-Paket (ZIP) erstellen …"), "\uE7B8", Theme.Muted).Click += delegate { Guard(delegate { ExportSupportZip(g); }); };
+            m.Items.Add(new ToolStripSeparator());
+            MenuStyle.Head(m, "Dieses Spiel");
             QualityMenu(m, g);
+            GoodMenu(m, g);
             if (g.FeedPresent && FeedPanel.Mode(g) >= 0 && FeedPanel.Mode(g) != 2)
-                m.Items.Add("Feeder auf vollen DLSS-Pfad stellen (Mode = Full DLSS path)").Click += delegate { Guard(delegate { FeedPanel.SetFullMode(g, Log); }); };
+                MenuStyle.Icon(m.Items.Add("Feeder auf vollen DLSS-Pfad stellen (Mode = Full DLSS path)"), "\uE90F", Theme.Muted).Click += delegate { Guard(delegate { FeedPanel.SetFullMode(g, Log); }); };
             if (g.Is32 && Laa.Applicable(g.Exe))
             {
                 bool laaOn = Laa.IsOn(g.Exe);
@@ -370,27 +344,57 @@ namespace MFGUnlockManager
                         Laa.Enable(g.Exe, Log);
                     });
                 };
-                m.Items.Add(laa);
+                m.Items.Add(MenuStyle.Icon(laa, "\uE950", Theme.Muted));
             }
+            MenuStyle.Icon(m.Items.Add("Spielprofil exportieren …"), "\uEDE1", Theme.Muted).Click += delegate { Guard(delegate { ExportProfile(g); }); };
+            MenuStyle.Icon(m.Items.Add("Spielprofil importieren …"), "\uE8B5", Theme.Muted).Click += delegate { Guard(delegate { ImportProfile(g); }); };
+            m.Items.Add(new ToolStripSeparator());
+            MenuStyle.Head(m, "Einblendung im Spiel");
+            StatusMenu(m, g);
             ToolStripMenuItem fpsItem = new ToolStripMenuItem("FPS-Anzeige im Spiel (über MFG Probe)");
             ProbeInfo live = null;
             try { live = Probe.ForGame(g); } catch { }
             fpsItem.Enabled = Probe.Alive(live);
             fpsItem.Click += delegate { Probe.ShowFps(live, settings.Get("probe.fps") != "1"); settings.Set("probe.fps", settings.Get("probe.fps") == "1" ? "0" : "1"); settings.Save(); };
-            m.Items.Add(fpsItem);
+            m.Items.Add(MenuStyle.Icon(fpsItem, "\uEC4A", Theme.Muted));
+            bool probeIn = Probe.Installed(g);
+            if (probeIn)
+                MenuStyle.Icon(m.Items.Add("MFG Probe hier aktualisieren"), "\uE72C", Theme.Muted).Click += delegate
+                {
+                    Guard(delegate
+                    {
+                        if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
+                        if (settings.Get("upd.repo").Length > 0) Probe.Update(settings, Log);
+                        if (Probe.Outdated(g, settings)) Probe.Refresh(g, settings, Log);
+                        else Log("MFG Probe in " + g.Name + " ist aktuell (" + settings.Get("probe.tag") + ").");
+                    });
+                };
+            if (probeIn)
+                MenuStyle.Icon(m.Items.Add("MFG Probe aus diesem Spiel entfernen"), "\uE74D", Theme.Muted).Click += delegate { Guard(delegate { Log("MFG Probe entfernt (" + Probe.Remove(g, Log) + " Datei)."); RefreshGameState(g); UpdateDetail(); }); };
+            else if (g.HasReShade && Probe.Available(settings, g.Is32))
+                MenuStyle.Icon(m.Items.Add("MFG Probe hier installieren (Live-Status + Vollbild-Einblendung)"), "\uE896", Theme.Muted).Click += delegate
+                {
+                    Guard(delegate
+                    {
+                        Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
+                        Probe.Install(g, settings, man, Log, false);
+                        Util.WriteManifest(g.ExeDir, man);
+                        RefreshGameState(g); UpdateDetail();
+                    });
+                };
+            else if (g.HasReShade)
+            {
+                ToolStripMenuItem pi = new ToolStripMenuItem(settings.Get("upd.repo").Length > 0 ? "MFG Probe laden (aus dem Tool-Release)" : "MFG Probe: erst Update-Quelle (GitHub-Repo) eintragen");
+                pi.Enabled = settings.Get("upd.repo").Length > 0;
+                pi.Click += delegate { Guard(delegate { if (!Probe.Update(settings, Log)) Log("MFG Probe: im Release von " + settings.Get("upd.repo") + " nicht gefunden."); }); };
+                m.Items.Add(MenuStyle.Icon(pi, "\uE896", Theme.Muted));
+            }
             m.Items.Add(new ToolStripSeparator());
+            MenuStyle.Head(m, "Windows");
             bool sig = SigOverrideOn();
             ToolStripMenuItem sigItem = new ToolStripMenuItem(sig ? "NVIDIA-Signaturprüfung wieder normal stellen" : "NVIDIA-Signaturprüfung für DLSS-DLLs lockern (RTX-40-DLSS-5) …");
             sigItem.Click += delegate { if (sig) SetSigOverride(false); else if (AskSigOverride()) SetSigOverride(true); };
-            m.Items.Add(sigItem);
-            m.Items.Add("Prüfung vor dem Start jetzt ausführen").Click += delegate
-            {
-                Guard(delegate
-                {
-                    List<PreCheck> c = Preflight(g);
-                    ShowText("Prüfung – " + g.Name, c.Count == 0 ? "Alles in Ordnung." : string.Join("\r\n", c.Select(x => (x.Error ? "✗ " : "⚠ ") + x.Text + (x.Fix != null ? "  [beim Start behebbar]" : "")).ToArray()));
-                });
-            };
+            m.Items.Add(MenuStyle.Icon(sigItem, "\uEA18", Theme.Muted));
             ShowMenu(m, btnDiag);
         }
 
