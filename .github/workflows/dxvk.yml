@@ -4,10 +4,11 @@ name: DXVK bauen
 on:
   workflow_dispatch:
   push:
-    branches: [ main, mfg-dxvk, dxvk-schicht ]   # mfg-dxvk: nur bauen und prüfen
-    paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', '.github/workflows/dxvk.yml' ]
+    branches: [ main, mfg-dxvk, dxvk-schicht, dxvk-ende ]   # mfg-dxvk: nur bauen und prüfen
+    paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', 'tools/vkexit/**', '.github/workflows/dxvk.yml' ]
 permissions:
   contents: write
+  actions: read
 jobs:
   bauen:
     runs-on: ubuntu-latest
@@ -42,7 +43,7 @@ jobs:
   pruefen:
     needs: bauen
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -71,10 +72,29 @@ jobs:
           }
           $tag = gh release list --limit 60 --json tagName --jq '[.[].tagName|select(startswith("mfg-reshade-"))][0]'; Write-Host "CMP $tag"
           gh release download $tag -D rsmfg
+          if ($true) {
+            # Gegen das ReShade prüfen, das aus demselben Stand gebaut wurde, nicht gegen ein älteres Release
+            # (oder, wenn dieser Stand keinen eigenen Lauf hat, aus dem letzten Lauf des Zweigs)
+            Start-Sleep 20
+            for ($i = 0; $i -lt 60; $i++) {
+              $r = gh run list --workflow reshade.yml --branch '${{ github.ref_name }}' --limit 1 --json databaseId,status,conclusion --jq '.[0]' | ConvertFrom-Json
+              if (!$r -or $r.status -eq 'completed') { break }; Start-Sleep 20
+            }
+            if ($r) { if ($r.conclusion -ne 'success') { throw 'ReShade mit MFG ist nicht gebaut' }
+              gh run download $r.databaseId --dir neu; Get-ChildItem neu -Recurse -File -Include *.dll, *.exe | Copy-Item -Destination rsmfg -Force; Write-Host "CMP ReShade aus Lauf $($r.databaseId)" }
+          }
       - uses: ilammy/msvc-dev-cmd@v1
         with: { arch: '${{ matrix.arch }}' }
       - shell: cmd
         run: cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\d3d9test\d3d9test.cpp /Fe:d3d9test.exe /link d3d9.lib user32.lib gdi32.lib advapi32.lib
+      - name: Test-Add-on bauen
+        shell: bash
+        run: |
+          . <(grep -E '^RESHADE=' reshade-mfg/VERSIONEN | tr -d '\r')
+          bash tools/quelle.sh reshade https://github.com/crosire/reshade.git "$RESHADE" rs
+          bash tools/quelle.sh vulkan-headers https://github.com/KhronosGroup/Vulkan-Headers.git main vkh
+      - shell: cmd
+        run: cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /LD /Irs\include /Ivkh\include tools\vkexit\vkexit.cpp /Fe:vkexit.addon${{ matrix.bits }} /link user32.lib
       - name: Prüfen
         shell: pwsh
         run: |

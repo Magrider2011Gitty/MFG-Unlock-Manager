@@ -34,7 +34,7 @@ Soll ((Lies "$d\iw3sp_d3d9.log") -notmatch 'MFG_ReShade.json') 'Ohne MFG_ReShade
 $d = Neu 'spiel'
 Copy-Item "rsmfg\mfg-reshade$Bits.dll" $d; Copy-Item "mfg-dxvk\MFG_ReShade$Bits.json" "$d\MFG_ReShade.json"
 Set-Content "$d\ReShadePreset.ini" "PreprocessorDefinitions=DLSS5_MV_PROVIDER=5,RESHADE_DEPTH_INPUT_IS_REVERSED=0`r`nTechniques=DLSS5_Feed@DLSS5_Feed.fx`r`n"
-$ini = "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[OVERLAY]`r`nTutorialProgress=4`r`n[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n"
+$ini = "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[OVERLAY]`r`nTutorialProgress=4`r`n[MFG_UNLOCK]`r`nFeeder=1`r`nProbe=1`r`nLanguage=de`r`n"
 $rx = "[RenoDX.DLSS5]`r`nConfigVersion=10`r`nNeuralUplift=1`r`nNRIntensity=0.85`r`n"
 if ($Bits -eq 32) {
   New-Item -ItemType Directory -Force "$d\host64" | Out-Null; Copy-Item rsmfg\mfg-host64.exe "$d\host64\dlss5-feed-host64.exe"
@@ -48,6 +48,13 @@ Soll ($dl -match 'MFG_ReShade.json from the game folder') 'DXVK meldet ReShade a
 Soll ($log -match 'vkCreateInstance' -and $log -match 'vkCreateSwapchainKHR') 'ReShade läuft als Vulkan-Schicht, ohne Eintrag in Windows'
 Soll ($log -match 'Registered add-on "DLSS 5 Feed" \(built-in\)') 'Feeder eingebaut'
 Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
+$pj = Get-ChildItem "$env:TEMP\MFGUnlockManager\probe" -Filter *.json -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+$pt = if ($pj) { Get-Content $pj.FullName -Raw } else { '' }
+Write-Host "CMP Probe: $(($pt -split ',"toggleKey')[0])"
+# DXVK füllt neue Bilder einmal mit 0, deshalb zählt das Verhältnis (wie im Tool)
+$eins = if ($pt -match '"depthClearOne":(\d+)') { [int]$Matches[1] } else { 0 }; $null_ = if ($pt -match '"depthClearZero":(\d+)') { [int]$Matches[1] } else { 0 }
+Soll ($eins -ge 20 -and $eins -ge 0.9 * ($eins + $null_)) 'Probe misst die Tiefenrichtung über Vulkan'
+Soll ($fl -notmatch 'EXCEPTION RECORDED') 'Kein Absturz im Feeder beim Beenden'
 Soll ($fl -match '\[panel\] shown') 'Menü öffnet mit F8'
 # Software-Vulkan kann keine Bilder mit anderen Programmen teilen; genau dort und erst dort muss der Feeder aufhören
 if ($Bits -eq 32) { Soll ($fl -match 'vkCreateDevice hook installed' -and $fl -match 'first frame fed' -and $fl -match 'external_memory_win32\s+unsupported by driver') 'Feeder erreicht den Austausch mit dem 64-Bit-Helfer (mehr geht ohne NVIDIA-Karte nicht)' }
@@ -75,6 +82,12 @@ $l5 = Lies "$d5\ReShade.log"
 Write-Host "CMP $(($l5 -split "`n")[0])"
 Soll ($o -match 'Ende 0' -and $l5 -match 'loaded from .C:\\mfgtest\\fremd\\mfg-reshade' -and $l5 -match 'DLSS 5 Feed" \(built-in\)' -and !(Test-Path "$d5\ReShade.log1")) 'Eigenes ReShade gewinnt, das fremde bleibt draußen'
 Soll ((Get-Item $kk).Property -contains "C:\fremd\ReShade$Bits.json") 'Der fremde Eintrag in Windows bleibt bestehen'
+
+# 5. Ein Add-on gibt sein Bild erst beim Ende des Geräts frei, wie der Feeder (Absturz beim Beenden in CoD4)
+$d6 = 'C:\mfgtest\ende'; Copy-Item $d $d6 -Recurse; Remove-Item "$d6\*.log*", "$d6\*.bmp"; Copy-Item "vkexit.addon$Bits" $d6
+$o = Starte $d6 '1280 720 - 3' '' $false
+$v = (Lies "$d6\vkexit.txt") -replace '\s+', ' '; Write-Host "CMP Ende: $v"
+Soll ($o -match 'Ende 0' -and $v -match 'angelegt freigegeben') 'Eigene Bilder lassen sich beim Beenden freigeben, ohne Absturz'
 
 Add-Type -AssemblyName System.Drawing
 Get-ChildItem C:\mfgtest\*\*.bmp | ForEach-Object {
