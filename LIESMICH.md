@@ -130,6 +130,14 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.49 – unabhängiger: eigenes DXVK und Quellcode-Sicherung
+- **„DXVK mit MFG“** ist ein eigener Build von DXVK 3.2.1 (DirectX 8/9 → Vulkan) als Alternative zu dgVoodoo2. Unsere Änderung: ReShade wird direkt aus dem Spielordner geladen, ohne Eintrag in Windows.
+- **Einschalten bei 32-Bit-Spielen:** „dgVoodoo ▾“ › „DXVK statt dgVoodoo2“. Derselbe Eintrag schaltet zurück; die vorherigen Dateien werden nur zur Seite gelegt (`*.mfgdxvk`).
+- **64-Bit-Spiele mit DirectX 9** richtet „DLSS 5 einrichten“ jetzt ebenfalls ein, über DXVK.
+- Spiel und Steam dabei nicht als Administrator starten: Vulkan lädt ReShade sonst nicht. Das Spiel läuft dann trotzdem, nur ohne DLSS 5. Die Diagnose weist darauf hin.
+- **Quellcode-Sicherung:** ReShade, DLSS5-Feeder, DXVK und die nötigen Zusätze liegen als Kopie in diesem Repo (Release „quellen“). Verschwindet ein Original, bauen wir daraus weiter.
+- Gesperrt für Spiele mit Anti-Cheat. Nur für Einzelspieler-Spiele. DXVK: zlib-Lizenz (Philip Rebohle u. a.), inoffizieller Build – Fehler bitte hier melden, nicht dort.
+
 ## Änderungen in 3.48 – ReShade mit MFG: alles in einer Datei
 - **„ReShade mit MFG“** ist ein eigener Build von ReShade 6.9.1. DLSS5-Feeder, dessen Effekt, die MFG Probe und ein eigenes Menü sind fest eingebaut. Im Spielordner liegt dann nur noch eine ReShade-DLL (bei 32-Bit-Spielen zusätzlich der Ordner `host64`).
 - **Eigenes Menü im Spiel: F8.** DLSS 5 an/aus, Status, Stärke, Stil; unter „Alle Einstellungen“ der Rest. Deutsch und Englisch. Pos1 öffnet weiterhin das ReShade-Menü, das Panel des Helfers liegt auf Umschalt+F8.

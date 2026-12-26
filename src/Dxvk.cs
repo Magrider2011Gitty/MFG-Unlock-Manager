@@ -193,6 +193,12 @@ namespace MFGUnlockManager
         }
 
         // ------------------------------------------------------------ Diagnose
+        static string ReadAll(string f)
+        {
+            using (FileStream fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (StreamReader r = new StreamReader(fs)) return r.ReadToEnd();
+        }
+
         public static void Describe(StringBuilder sb, GameEntry g)
         {
             if (!Active(g)) return;
@@ -202,11 +208,12 @@ namespace MFGUnlockManager
             else
             {
                 string t = "";
-                try { using (FileStream fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (StreamReader r = new StreamReader(fs)) t = r.ReadToEnd(); } catch { }
+                try { t = ReadAll(log); } catch { }
                 foreach (string l in t.Split('\n').Where(x => x.Contains("DXVK: v") || x.Contains("Found device:") || x.StartsWith("err:")).Distinct().Take(12)) sb.AppendLine("  " + l.Trim());
                 bool layer = t.Contains("MFG_ReShade.json from the game folder");
-                // ReShade.log entsteht beim selben Start; ist es deutlich älter, wurde ReShade nicht geladen
-                bool loaded = File.Exists(rs) && File.GetLastWriteTime(rs) > File.GetCreationTime(log).AddMinutes(-1) && File.GetLastWriteTime(rs) > File.GetLastWriteTime(log).AddHours(-6);
+                // ReShade.log wird bei jedem Start neu geschrieben; über DXVK steht dort der Vulkan-Aufruf
+                bool loaded = false;
+                try { loaded = File.Exists(rs) && File.GetLastWriteTime(rs) > File.GetLastWriteTime(log).AddHours(-6) && ReadAll(rs).Contains("vkCreateInstance"); } catch { }
                 if (layer && !loaded) sb.AppendLine("  ✗ DXVK läuft, aber ReShade wurde nicht geladen. Häufigste Ursache: Steam oder das Spiel läuft als Administrator – bitte normal starten.");
                 else if (layer) sb.AppendLine("  ✓ ReShade wird aus dem Spielordner geladen.");
             }
