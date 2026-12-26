@@ -50,6 +50,7 @@ Soll ($log -match 'Registered add-on "DLSS 5 Feed" \(built-in\)') 'Feeder eingeb
 Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
 $pj = Get-ChildItem "$env:TEMP\MFGUnlockManager\probe" -Filter *.json -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 $pt = if ($pj) { Get-Content $pj.FullName -Raw } else { '' }
+Write-Host "CMP Probe: $(($pt -split ',"toggleKey')[0])"
 Soll ($pt -match '"depthClearOne":[1-9]' -and $pt -match '"depthClearZero":0\b') 'Probe misst die Tiefenrichtung über Vulkan'
 Soll ($fl -notmatch 'EXCEPTION RECORDED') 'Kein Absturz im Feeder beim Beenden'
 Soll ($fl -match '\[panel\] shown') 'Menü öffnet mit F8'
