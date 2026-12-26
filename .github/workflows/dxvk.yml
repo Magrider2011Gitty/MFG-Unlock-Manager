@@ -74,8 +74,10 @@ jobs:
           gh release download $tag -D rsmfg
           if ('${{ github.ref_name }}' -ne 'main') {
             # Arbeitszweig: gegen das ReShade prüfen, das aus demselben Stand gebaut wurde
+            # (oder, wenn dieser Stand keinen eigenen Lauf hat, aus dem letzten Lauf des Zweigs)
+            Start-Sleep 20
             for ($i = 0; $i -lt 60; $i++) {
-              $r = gh run list --workflow reshade.yml --commit '${{ github.sha }}' --json databaseId,status,conclusion --jq '.[0]' | ConvertFrom-Json
+              $r = gh run list --workflow reshade.yml --branch '${{ github.ref_name }}' --limit 1 --json databaseId,status,conclusion --jq '.[0]' | ConvertFrom-Json
               if (!$r -or $r.status -eq 'completed') { break }; Start-Sleep 20
             }
             if ($r) { if ($r.conclusion -ne 'success') { throw 'ReShade mit MFG ist nicht gebaut' }

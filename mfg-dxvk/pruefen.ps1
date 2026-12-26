@@ -51,7 +51,9 @@ Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
 $pj = Get-ChildItem "$env:TEMP\MFGUnlockManager\probe" -Filter *.json -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 $pt = if ($pj) { Get-Content $pj.FullName -Raw } else { '' }
 Write-Host "CMP Probe: $(($pt -split ',"toggleKey')[0])"
-Soll ($pt -match '"depthClearOne":[1-9]' -and $pt -match '"depthClearZero":0\b') 'Probe misst die Tiefenrichtung über Vulkan'
+# DXVK füllt neue Bilder einmal mit 0, deshalb zählt das Verhältnis (wie im Tool)
+$eins = if ($pt -match '"depthClearOne":(\d+)') { [int]$Matches[1] } else { 0 }; $null_ = if ($pt -match '"depthClearZero":(\d+)') { [int]$Matches[1] } else { 0 }
+Soll ($eins -ge 20 -and $eins -ge 0.9 * ($eins + $null_)) 'Probe misst die Tiefenrichtung über Vulkan'
 Soll ($fl -notmatch 'EXCEPTION RECORDED') 'Kein Absturz im Feeder beim Beenden'
 Soll ($fl -match '\[panel\] shown') 'Menü öffnet mit F8'
 # Software-Vulkan kann keine Bilder mit anderen Programmen teilen; genau dort und erst dort muss der Feeder aufhören
