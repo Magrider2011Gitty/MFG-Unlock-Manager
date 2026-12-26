@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.51 – DXVK: sauber beenden, Tiefenrichtung messen
+- DLSS 5 lief erstmals über „DXVK mit MFG“ (Call of Duty 4, RTX 4090). Beim Beenden griff der 32-Bit-Feeder dabei noch auf eine Vulkan-Warteschlange zu, die ReShade schon entfernt hatte. Behoben in „ReShade mit MFG“ r2 und im eigenen Feeder r3.
+- Die MFG Probe 0.3.1 misst die Tiefenrichtung auch unter Vulkan.
+
 ## Änderungen in 3.50 – DXVK verträgt sich mit einem ReShade in Windows
 - Ist in Windows schon ein ReShade für Vulkan eingetragen (zum Beispiel vom DLSS5-Autopilot), kam es bei „DXVK mit MFG“ zuerst dran, und Feeder, Probe und Menü fehlten im Spiel. DXVK r2 übergeht es jetzt, nur in diesem Spiel. Der Eintrag in Windows bleibt unverändert.
 - Die Diagnose nennt ein solches fremdes ReShade mit Pfad.

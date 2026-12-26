@@ -30,7 +30,7 @@ using namespace reshade::api;
 extern "C" __declspec(dllexport) const char *NAME = "MFG Probe";
 extern "C" __declspec(dllexport) const char *DESCRIPTION = "Status, Live-Einblendungen und Umschalttaste für den MFG Unlock Manager.";
 
-static const char *PROBE_VERSION = "0.3.0";
+static const char *PROBE_VERSION = "0.3.1";
 
 // ------------------------------------------------------------------ Zustand
 namespace
@@ -495,6 +495,14 @@ static bool on_clear_depth(command_list *, resource_view, const float *depth, co
     return false;
 }
 
+// Vulkan (auch über DXVK) löscht die Tiefe meist beim Beginn eines Render-Durchgangs statt mit einem eigenen Befehl
+static bool on_begin_render_pass(command_list *cmd, uint32_t, const render_pass_render_target_desc *, const render_pass_depth_stencil_desc *ds, render_pass_flags)
+{
+    if (ds != nullptr && ds->view.handle != 0 && ds->depth_load_op == render_pass_load_op::clear)
+        on_clear_depth(cmd, ds->view, &ds->clear_depth, nullptr, 0, nullptr);
+    return false;
+}
+
 // ------------------------------------------------------------------ Einstieg
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID)
 {
@@ -520,6 +528,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID)
         reshade::register_event<reshade::addon_event::reshade_overlay>(on_overlay);
         reshade::register_event<reshade::addon_event::init_resource>(on_init_resource);
         reshade::register_event<reshade::addon_event::clear_depth_stencil_view>(on_clear_depth);
+        reshade::register_event<reshade::addon_event::begin_render_pass>(on_begin_render_pass);
         break;
     }
     case DLL_PROCESS_DETACH:

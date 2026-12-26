@@ -4,10 +4,11 @@ name: DXVK bauen
 on:
   workflow_dispatch:
   push:
-    branches: [ main, mfg-dxvk, dxvk-schicht ]   # mfg-dxvk: nur bauen und prüfen
+    branches: [ main, mfg-dxvk, dxvk-schicht, dxvk-ende ]   # mfg-dxvk: nur bauen und prüfen
     paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', '.github/workflows/dxvk.yml' ]
 permissions:
   contents: write
+  actions: read
 jobs:
   bauen:
     runs-on: ubuntu-latest
@@ -42,7 +43,7 @@ jobs:
   pruefen:
     needs: bauen
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -71,6 +72,15 @@ jobs:
           }
           $tag = gh release list --limit 60 --json tagName --jq '[.[].tagName|select(startswith("mfg-reshade-"))][0]'; Write-Host "CMP $tag"
           gh release download $tag -D rsmfg
+          if ('${{ github.ref_name }}' -ne 'main') {
+            # Arbeitszweig: gegen das ReShade prüfen, das aus demselben Stand gebaut wurde
+            for ($i = 0; $i -lt 60; $i++) {
+              $r = gh run list --workflow reshade.yml --commit '${{ github.sha }}' --json databaseId,status,conclusion --jq '.[0]' | ConvertFrom-Json
+              if (!$r -or $r.status -eq 'completed') { break }; Start-Sleep 20
+            }
+            if ($r) { if ($r.conclusion -ne 'success') { throw 'ReShade mit MFG ist nicht gebaut' }
+              gh run download $r.databaseId --dir neu; Get-ChildItem neu -Recurse -File -Include *.dll, *.exe | Copy-Item -Destination rsmfg -Force; Write-Host "CMP ReShade aus Lauf $($r.databaseId)" }
+          }
       - uses: ilammy/msvc-dev-cmd@v1
         with: { arch: '${{ matrix.arch }}' }
       - shell: cmd

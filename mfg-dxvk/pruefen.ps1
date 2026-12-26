@@ -34,7 +34,7 @@ Soll ((Lies "$d\iw3sp_d3d9.log") -notmatch 'MFG_ReShade.json') 'Ohne MFG_ReShade
 $d = Neu 'spiel'
 Copy-Item "rsmfg\mfg-reshade$Bits.dll" $d; Copy-Item "mfg-dxvk\MFG_ReShade$Bits.json" "$d\MFG_ReShade.json"
 Set-Content "$d\ReShadePreset.ini" "PreprocessorDefinitions=DLSS5_MV_PROVIDER=5,RESHADE_DEPTH_INPUT_IS_REVERSED=0`r`nTechniques=DLSS5_Feed@DLSS5_Feed.fx`r`n"
-$ini = "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[OVERLAY]`r`nTutorialProgress=4`r`n[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n"
+$ini = "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[OVERLAY]`r`nTutorialProgress=4`r`n[MFG_UNLOCK]`r`nFeeder=1`r`nProbe=1`r`nLanguage=de`r`n"
 $rx = "[RenoDX.DLSS5]`r`nConfigVersion=10`r`nNeuralUplift=1`r`nNRIntensity=0.85`r`n"
 if ($Bits -eq 32) {
   New-Item -ItemType Directory -Force "$d\host64" | Out-Null; Copy-Item rsmfg\mfg-host64.exe "$d\host64\dlss5-feed-host64.exe"
@@ -48,6 +48,10 @@ Soll ($dl -match 'MFG_ReShade.json from the game folder') 'DXVK meldet ReShade a
 Soll ($log -match 'vkCreateInstance' -and $log -match 'vkCreateSwapchainKHR') 'ReShade läuft als Vulkan-Schicht, ohne Eintrag in Windows'
 Soll ($log -match 'Registered add-on "DLSS 5 Feed" \(built-in\)') 'Feeder eingebaut'
 Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
+$pj = Get-ChildItem "$env:TEMP\MFGUnlockManager\probe" -Filter *.json -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+$pt = if ($pj) { Get-Content $pj.FullName -Raw } else { '' }
+Soll ($pt -match '"depthClearOne":[1-9]' -and $pt -match '"depthClearZero":0\b') 'Probe misst die Tiefenrichtung über Vulkan'
+Soll ($fl -notmatch 'EXCEPTION RECORDED') 'Kein Absturz im Feeder beim Beenden'
 Soll ($fl -match '\[panel\] shown') 'Menü öffnet mit F8'
 # Software-Vulkan kann keine Bilder mit anderen Programmen teilen; genau dort und erst dort muss der Feeder aufhören
 if ($Bits -eq 32) { Soll ($fl -match 'vkCreateDevice hook installed' -and $fl -match 'first frame fed' -and $fl -match 'external_memory_win32\s+unsupported by driver') 'Feeder erreicht den Austausch mit dem 64-Bit-Helfer (mehr geht ohne NVIDIA-Karte nicht)' }

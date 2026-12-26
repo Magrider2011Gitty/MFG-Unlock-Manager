@@ -4,7 +4,7 @@ name: ReShade mit MFG
 on:
   workflow_dispatch:
   push:
-    branches: [ main, mfg-reshade, mfg-dxvk ]   # Arbeitszweige: nur bauen und prüfen
+    branches: [ main, mfg-reshade, mfg-dxvk, dxvk-ende ]   # Arbeitszweige: nur bauen und prüfen
     paths: [ 'reshade-mfg/**', 'feeder-patches/**', 'probe/**', 'tools/fxwarm/**', 'tools/quelle.sh', '.github/workflows/reshade.yml' ]
 permissions:
   contents: write
