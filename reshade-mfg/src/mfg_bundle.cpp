@@ -4,12 +4,14 @@
 // wieder, und jedes Laden beginnt mit frischen Variablen. Fest eingebaut gibt es nur EIN Laden pro Spielstart.
 // Deshalb werden sie einmal gestartet und danach nur noch an- und abgemeldet; ihre Aufräumarbeit hängt ohnehin an
 // den Ereignissen „Gerät zerstört“ und „Laufzeit zerstört“.
+#include "reshade.hpp"
 #include "addon_manager.hpp"
 #include "dll_log.hpp"
 #include "dll_resources.hpp"
 #include "ini_file.hpp"
 #include "mfg_bundle.hpp"
 #include <algorithm>
+#include <cstring>
 #include <cwctype>
 #include <Windows.h>
 
