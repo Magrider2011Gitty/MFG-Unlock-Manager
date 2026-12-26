@@ -1103,6 +1103,10 @@ namespace MFGUnlockManager
                         ScanGame(g, false);
                     }
                     ScanCache.Save(found);
+                    // Frisch gescannte Einträge kennen „läuft gerade“ noch nicht – deshalb hier die Prozesse selbst prüfen
+                    string running = "\n" + string.Join("\n", Native.RunningProcesses().Keys.ToArray()).ToLowerInvariant();
+                    foreach (GameEntry g in found)
+                        if (!running.Contains("\n" + g.Root.TrimEnd('\\').ToLowerInvariant() + "\\")) AutoDepth(g);
                     if (reused > 0) Log(reused + " Spiel(e) aus dem Scan-Cache übernommen, " + (found.Count - reused) + " neu durchsucht. „⟳ Scannen“ durchsucht alles neu.");
                     Log("Fertig: " + found.Count(x => x.HasFg) + " Spiele mit DLSS Frame Generation, " + found.Count(x => x.AddonInstalled) + " mit MFG.");
                     Ui(delegate { games = found; scanText = ""; RefreshList(keep); if (ViewMode != 0) AnalyzeForFeeder(); });

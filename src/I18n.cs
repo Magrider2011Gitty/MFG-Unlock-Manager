@@ -1278,6 +1278,10 @@ namespace MFGUnlockManager
             "Prüfen", "Check",
             "Dieses Spiel", "This game",
             "Einblendung im Spiel", "In-game overlay",
+            ": Tiefenrichtung nach Messung korrigiert (", ": depth direction corrected from measurement (",
+            ") – gilt ab dem nächsten Start, der Effekt wird dabei einmal neu übersetzt.", ") – takes effect on the next start, which recompiles the effect once.",
+            "Tiefenrichtung in ", "Depth direction in ",
+            " konnte nicht korrigiert werden: ", " could not be corrected: ",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

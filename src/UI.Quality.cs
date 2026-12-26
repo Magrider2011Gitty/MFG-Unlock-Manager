@@ -57,6 +57,7 @@ namespace MFGUnlockManager
             {
                 List<string> l = PresetLines(g);
                 if (host) PresetEdit.SetRestore(l, false);
+                settings.Set("depth.manual:" + g.Root, ""); settings.Save();
                 int dir = DepthDir(g);
                 if (dir >= 0 && dir != DepthSetting(g, l))
                 {
@@ -120,6 +121,24 @@ namespace MFGUnlockManager
                 return;
             }
             OptimizeFeeder(g);
+        }
+
+        // Die Richtung lässt sich erst messen, wenn das Spiel mit der Probe lief – also meist nach „Empfohlen einstellen“.
+        // Deshalb nach jedem Spielende und Scan nachziehen, außer jemand hat die Richtung von Hand gewählt.
+        void AutoDepth(GameEntry g)
+        {
+            try
+            {
+                if (g.Running || !g.FeedPresent || g.ExeDir == null || settings.Get("depth.manual:" + g.Root) == "1") return;
+                int dir = DepthDir(g);
+                if (dir < 0) return;
+                List<string> l = PresetLines(g);
+                if (PresetEdit.Provider(l) < 0 || DepthSetting(g, l) == dir) return;
+                PresetEdit.Define(l, "RESHADE_DEPTH_INPUT_IS_REVERSED", dir.ToString());
+                SavePreset(g, l);
+                Log("✓ " + g.Name + ": Tiefenrichtung nach Messung korrigiert (" + (dir == 1 ? "umgekehrt" : "üblich") + ") – gilt ab dem nächsten Start, der Effekt wird dabei einmal neu übersetzt.");
+            }
+            catch (Exception ex) { Log("Tiefenrichtung in " + g.Name + " konnte nicht korrigiert werden: " + ex.Message); }
         }
 
         // Gemessene Tiefenrichtung (MFG Probe ab 0.3.0), -1 = unbekannt
@@ -191,6 +210,7 @@ namespace MFGUnlockManager
                     NotRunning(g);
                     List<string> x = PresetLines(g);
                     PresetEdit.Define(x, "RESHADE_DEPTH_INPUT_IS_REVERSED", normal ? null : "0");
+                    settings.Set("depth.manual:" + g.Root, "1"); settings.Save();   // nicht mehr automatisch ändern
                     SavePreset(g, x);
                     Log(g.Name + ": Tiefenrichtung " + (normal ? "auf ReShade-Standard" : "umgedreht (RESHADE_DEPTH_INPUT_IS_REVERSED=0)") + ".");
                 });

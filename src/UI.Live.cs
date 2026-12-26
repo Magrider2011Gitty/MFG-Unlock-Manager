@@ -87,7 +87,7 @@ namespace MFGUnlockManager
                             if (!run && g.Running)
                             {
                                 GameEntry ge = g;
-                                ThreadPool.QueueUserWorkItem(delegate { AutoGood(ge); });
+                                ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(3000); AutoDepth(ge); AutoGood(ge); });
                             }
                             g.Running = run;
                             g.LoadState = load;

@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.47 – Tiefenrichtung automatisch
+- Die Tiefenrichtung lässt sich erst messen, nachdem das Spiel einmal mit der MFG Probe lief. Das Tool trägt sie jetzt nach dem Spielende und beim Scan selbst ein; „Empfohlen einstellen“ muss dafür nicht noch einmal geklickt werden.
+- Wer die Richtung im Menü von Hand umstellt, behält seine Wahl, bis er wieder „Empfohlen einstellen“ klickt.
+
 ## Änderungen in 3.46 – Versionsanzeige und Menüs
 - Die installierte Version steht oben neben dem Namen und im Fenstertitel. Gibt es eine neuere, wird die Anzeige gelb und nennt beide (z. B. „v3.46 → v3.47“). Ein Klick darauf sucht nach Updates.
 - Alle Menüs haben jetzt das Aussehen des Hauptfensters. Das Menü an „Diagnose“ (Rechtsklick) ist in Gruppen geordnet und hat Symbole.

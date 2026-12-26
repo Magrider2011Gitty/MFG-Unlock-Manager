@@ -93,6 +93,7 @@ namespace MFGUnlockManager
             if (g.Running) throw new Exception("Das Spiel läuft bereits.");
             if (g.Exe == null || !File.Exists(g.Exe)) throw new Exception("Keine Spiel-EXE bekannt – bitte über „Ändern…“ wählen.");
             if (g.AntiCheat != null && (g.AddonInstalled || g.OptiInstalled || g.FeedPresent || g.BridgePresent) && !ConfirmAntiCheat(g)) return;
+            AutoDepth(g);
             if (!RunPreflight(g)) return;
             string via = direct ? null : LaunchMethod(g);
             if (via != null && settings.Get("exe:" + g.Root).Length > 0 && GameExes(g).Count > 1)
