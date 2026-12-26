@@ -130,6 +130,11 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.50 – DXVK verträgt sich mit einem ReShade in Windows
+- Ist in Windows schon ein ReShade für Vulkan eingetragen (zum Beispiel vom DLSS5-Autopilot), kam es bei „DXVK mit MFG“ zuerst dran, und Feeder, Probe und Menü fehlten im Spiel. DXVK r2 übergeht es jetzt, nur in diesem Spiel. Der Eintrag in Windows bleibt unverändert.
+- Die Diagnose nennt ein solches fremdes ReShade mit Pfad.
+- „Funktionierender Stand“ wird beim Feeder nur noch gemerkt, wenn DLSS 5 im letzten Lauf wirklich gerechnet hat. Vorher konnte das Log eines früheren Laufs genügen.
+
 ## Änderungen in 3.49 – unabhängiger: eigenes DXVK und Quellcode-Sicherung
 - **„DXVK mit MFG“** ist ein eigener Build von DXVK 3.2.1 (DirectX 8/9 → Vulkan) als Alternative zu dgVoodoo2. Unsere Änderung: ReShade wird direkt aus dem Spielordner geladen, ohne Eintrag in Windows.
 - **Einschalten bei 32-Bit-Spielen:** „dgVoodoo ▾“ › „DXVK statt dgVoodoo2“. Derselbe Eintrag schaltet zurück; die vorherigen Dateien werden nur zur Seite gelegt (`*.mfgdxvk`).

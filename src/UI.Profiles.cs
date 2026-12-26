@@ -30,6 +30,13 @@ namespace MFGUnlockManager
             catch { return false; }
         }
 
+        // Stammt das Log des Helfers aus dem letzten Lauf? Ein älteres sagt nichts darüber, ob DLSS 5 diesmal lief.
+        static bool HostLogFresh(GameEntry g)
+        {
+            string f = Path.Combine(g.ExeDir ?? "", "host64", "ReShade.log");
+            return File.Exists(f) && File.GetLastWriteTime(f) >= g.RunStart.AddSeconds(g.RunStart > DateTime.MinValue ? -10 : 0);
+        }
+
         // Nach dem Beenden: lief es? Dann Stand merken (Hintergrund-Thread)
         void AutoGood(GameEntry g)
         {
@@ -39,7 +46,7 @@ namespace MFGUnlockManager
                 Thread.Sleep(3000);   // Logs fertig schreiben lassen
                 List<string> why = new List<string>();
                 if (g.SawMfg) why.Add("MFG " + g.MultText);
-                if (g.SawNr || FeederHostEngaged(g)) why.Add("DLSS 5");
+                if (g.SawNr || (HostLogFresh(g) && FeederHostEngaged(g))) why.Add("DLSS 5");
                 if (why.Count == 0) return;
                 Profiles.Capture(g, string.Join(" + ", why.ToArray()) + " lief", Log);
             }

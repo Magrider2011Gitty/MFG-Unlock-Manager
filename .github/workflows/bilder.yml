@@ -3,7 +3,7 @@ name: Bilder
 on:
   workflow_dispatch:
   push:
-    branches: [ menu-stil, mfg-reshade, mfg-dxvk ]
+    branches: [ menu-stil, mfg-reshade, mfg-dxvk, dxvk-schicht ]
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
             [ -n "$id" ] && gh run download "$id" --dir dl && find dl -type f -exec cp {} bundle/ ';' && rm -rf dl
           done; ls -l bundle
           mkdir dxvk
-          for b in main mfg-dxvk; do
+          for b in main mfg-dxvk dxvk-schicht; do
             # Der Bau zählt, auch wenn eine Prüfung im selben Lauf noch offen ist
             for id in $(gh run list --workflow dxvk.yml --branch $b --limit 5 --json databaseId --jq '.[].databaseId'); do
               gh run download "$id" --name dxvk --dir dl2 2>/dev/null && cp dl2/*.dll dxvk/ && rm -rf dl2 && break

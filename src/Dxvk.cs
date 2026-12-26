@@ -193,6 +193,12 @@ namespace MFGUnlockManager
         }
 
         // ------------------------------------------------------------ Diagnose
+        // Hat statt unserem ein fremdes ReShade (Vulkan-Schicht in Windows) das Spiel übernommen? Liefert dessen Pfad.
+        public static string ForeignReShade(GameEntry g, string rsText)
+        {
+            return Active(g) ? LogParse.ForeignReShade(rsText, g.ExeDir) : null;
+        }
+
         static string ReadAll(string f)
         {
             using (FileStream fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
@@ -213,8 +219,10 @@ namespace MFGUnlockManager
                 bool layer = t.Contains("MFG_ReShade.json from the game folder");
                 // ReShade.log wird bei jedem Start neu geschrieben; über DXVK steht dort der Vulkan-Aufruf
                 bool loaded = false;
-                try { loaded = File.Exists(rs) && File.GetLastWriteTime(rs) > File.GetLastWriteTime(log).AddHours(-6) && ReadAll(rs).Contains("vkCreateInstance"); } catch { }
-                if (layer && !loaded) sb.AppendLine("  ✗ DXVK läuft, aber ReShade wurde nicht geladen. Häufigste Ursache: Steam oder das Spiel läuft als Administrator – bitte normal starten.");
+                string foreign = null;
+                try { loaded = File.Exists(rs) && File.GetLastWriteTime(rs) > File.GetLastWriteTime(log).AddHours(-6) && ReadAll(rs).Contains("vkCreateInstance"); if (loaded) foreign = ForeignReShade(g, ReadAll(rs)); } catch { }
+                if (foreign != null) sb.AppendLine("  ✗ Ein anderes, in Windows eingetragenes ReShade war schneller: " + foreign + " – darin fehlen Feeder, Probe und Menü. Bitte bei „Komponenten“ auf „Update“ klicken; ab Revision 2 übergeht DXVK mit MFG es im Spiel.");
+                else if (layer && !loaded) sb.AppendLine("  ✗ DXVK läuft, aber ReShade wurde nicht geladen. Häufigste Ursache: Steam oder das Spiel läuft als Administrator – bitte normal starten.");
                 else if (layer) sb.AppendLine("  ✓ ReShade wird aus dem Spielordner geladen.");
             }
             if (RunsAsAdmin(g.Exe)) sb.AppendLine("  ✗ Die EXE ist auf „als Administrator ausführen“ gestellt – dann lädt Vulkan kein ReShade aus dem Spielordner.");

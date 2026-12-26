@@ -60,6 +60,22 @@ $o = Starte $d3 '1280 720 - 3' '' $true
 Write-Host "CMP Als Administrator: ReShade $(if (Test-Path "$d3\ReShade.log") { 'geladen' } else { 'nicht geladen' })"
 Soll ($o -match 'Ende 0') 'Als Administrator läuft das Spiel weiter'
 
+# 4. In Windows ist schon ein anderes ReShade für Vulkan eingetragen (z. B. vom DLSS5-Autopilot)
+New-Item -ItemType Directory -Force C:\fremd | Out-Null
+Copy-Item "rsmfg\mfg-reshade$Bits.dll" "C:\fremd\ReShade$Bits.dll"
+(Get-Content "mfg-dxvk\MFG_ReShade$Bits.json" -Raw) -replace 'mfg-reshade', 'ReShade' -replace 'mfg_reshade', 'reshade' | Set-Content "C:\fremd\ReShade$Bits.json"
+$kk = if ($Bits -eq 32) { 'HKLM:\Software\WOW6432Node\Khronos\Vulkan\ImplicitLayers' } else { 'HKLM:\Software\Khronos\Vulkan\ImplicitLayers' }
+New-Item $kk -Force | Out-Null; New-ItemProperty $kk -Name "C:\fremd\ReShade$Bits.json" -Value 0 -PropertyType DWord -Force | Out-Null
+$d4 = 'C:\mfgtest\ohneeigenes'; Copy-Item $d $d4 -Recurse; Remove-Item "$d4\*.log*", "$d4\*.bmp", "$d4\MFG_ReShade.json", "$d4\mfg-reshade*.dll"
+$o = Starte $d4 '1280 720 - 3' '' $false
+Soll ((Lies "$d4\ReShade.log") -match 'loaded from .C:\\fremd') 'Gegenprobe: Das fremde ReShade lädt, solange kein eigenes im Ordner liegt'
+$d5 = 'C:\mfgtest\fremd'; Copy-Item $d $d5 -Recurse; Remove-Item "$d5\*.log*", "$d5\*.bmp"
+$o = Starte $d5 '1440 960 DLSS5_Feed.fx 300' '' $false
+$l5 = Lies "$d5\ReShade.log"
+Write-Host "CMP $(($l5 -split "`n")[0])"
+Soll ($o -match 'Ende 0' -and $l5 -match 'loaded from .C:\\mfgtest\\fremd\\mfg-reshade' -and $l5 -match 'DLSS 5 Feed" \(built-in\)' -and !(Test-Path "$d5\ReShade.log1")) 'Eigenes ReShade gewinnt, das fremde bleibt draußen'
+Soll ((Get-Item $kk).Property -contains "C:\fremd\ReShade$Bits.json") 'Der fremde Eintrag in Windows bleibt bestehen'
+
 Add-Type -AssemblyName System.Drawing
 Get-ChildItem C:\mfgtest\*\*.bmp | ForEach-Object {
   $b = [Drawing.Image]::FromFile($_.FullName); $p = $_.FullName -replace 'bmp$', 'png'; $b.Save($p, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()
