@@ -4,6 +4,20 @@
 #include <process.h>
 #include <imgui.h>
 #include <reshade.hpp>
+#include <MinHook.h>
+
+// ReShade schaltet Teile von windows.h ab (NOMENUS, NOKEYSTATES), die der Feeder braucht
+#ifndef MK_LBUTTON
+#define MK_LBUTTON 0x0001
+#define MK_RBUTTON 0x0002
+#define MK_SHIFT   0x0004
+#define MK_CONTROL 0x0008
+#define MK_MBUTTON 0x0010
+#endif
+#ifndef SC_CLOSE
+#define SC_CLOSE 0xF060
+#endif
+#define ImDrawFlags_RoundCornersLeft ImDrawFlags_RoundLeft   // älterer Name (Probe)
 
 extern HMODULE g_module_handle;
 

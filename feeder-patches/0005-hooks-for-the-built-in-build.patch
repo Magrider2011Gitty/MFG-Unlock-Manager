@@ -1,8 +1,20 @@
 diff --git a/src/dlss5-feed32.cpp b/src/dlss5-feed32.cpp
-index 293edb3..90b01be 100644
+index 293edb3..de24067 100644
 --- a/src/dlss5-feed32.cpp
 +++ b/src/dlss5-feed32.cpp
-@@ -6880,6 +6880,9 @@ static void UnregisterReShadeCallbacks()
+@@ -2410,7 +2410,11 @@ static void OnOverlay(reshade::api::effect_runtime *rt)
+     const ImVec2 arrow[] = { { x, y }, { x, y + 17.0f }, { x + 4.5f, y + 13.0f }, { x + 7.5f, y + 19.5f },
+                              { x + 10.5f, y + 18.0f }, { x + 7.5f, y + 11.5f }, { x + 13.0f, y + 11.5f } };
+     dl->AddConvexPolyFilled(arrow, 7, IM_COL32(255, 255, 255, 255));
++#ifdef BUILTIN_ADDON   // ReShade's own Dear ImGui is newer than the add-on API's: flags come last
++    dl->AddPolyline(arrow, 7, IM_COL32(0, 0, 0, 255), 1.5f, ImDrawFlags_Closed);
++#else
+     dl->AddPolyline(arrow, 7, IM_COL32(0, 0, 0, 255), ImDrawFlags_Closed, 1.5f);
++#endif
+ }
+ 
+ // One bounded transfer. The pipe is opened FILE_FLAG_OVERLAPPED, so every read and write in
+@@ -6880,6 +6884,9 @@ static void UnregisterReShadeCallbacks()
  // this point after the next instance's add-on scan and before its runtime is created.
  static void FeedOnVkDeviceGeneration()
  {

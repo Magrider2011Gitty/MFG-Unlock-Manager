@@ -227,7 +227,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
             const bool   hot = ImGui::IsItemHovered(ImGuiHoveredFlags_None) && have;
             const ImVec2 q(p.x + cw, p.y + h);
             dl->AddRectFilled(p, q, on ? IM_COL32(40, 50, 32, 255) : c_card, S(8.0f));
-            dl->AddRect(p, q, on || hot ? c_accent : c_border, S(8.0f), ImDrawFlags_None, 1.2f * s);
+            dl->AddRect(p, q, on || hot ? c_accent : c_border, S(8.0f), 1.2f * s, ImDrawFlags_None);
             const char *title = on ? MfgT("DLSS 5 ist an", "DLSS 5 is on") : MfgT("DLSS 5 ist aus", "DLSS 5 is off");
             const char *sub = !have ? MfgT("Der Effekt wird noch übersetzt …", "The effect is still compiling …")
                             : !on ? MfgT("Du siehst das normale Spielbild", "You see the game's normal picture")

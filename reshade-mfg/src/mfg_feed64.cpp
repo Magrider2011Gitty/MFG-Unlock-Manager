@@ -1,7 +1,4 @@
 #include "mfg_builtin.hpp"
-#include <MinHook.h>
-#undef MH_Uninitialize
-#define MH_Uninitialize() MH_OK
 #include <d3d11_4.h>
 #include <d3d12.h>
 #include <dxgi1_4.h>
