@@ -1,0 +1,102 @@
+# Baut unser DXVK (doitsujin/dxvk, zlib-Lizenz): DirectX 8/9 → Vulkan. Eigene Änderung: ReShade wird direkt aus dem
+# Spielordner geladen, ohne Eintrag in Windows. Geprüft mit Software-Vulkan, danach als Release abgelegt.
+name: DXVK bauen
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, mfg-dxvk ]   # mfg-dxvk: nur bauen und prüfen
+    paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', '.github/workflows/dxvk.yml' ]
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    container: archlinux/archlinux:base-devel
+    env:
+      QUELLEN_ZUERST: ${{ github.ref != 'refs/heads/main' && 'sicherung' || '' }}
+    steps:
+      - run: pacman -Syu --needed --noconfirm git meson mingw-w64-gcc glslang hwdata
+      - uses: actions/checkout@v4
+      - name: Bauen
+        shell: bash
+        run: |
+          set -euo pipefail
+          . <(grep -E '^(DXVK|REV)=' mfg-dxvk/VERSIONEN)
+          git config --global --add safe.directory '*'
+          bash tools/quelle.sh dxvk https://github.com/doitsujin/dxvk.git "$DXVK" dx
+          cp dx/LICENSE LICENSE-DXVK.txt
+          rm -rf dx/.git; git -C dx init -q
+          for p in mfg-dxvk/patches/*.patch; do git -C dx apply --verbose "../$p"; done
+          git -C dx -c user.name=mfg -c user.email=mfg@localhost commit -q --allow-empty -m "$DXVK"
+          git -C dx -c user.name=mfg -c user.email=mfg@localhost tag -a "$DXVK-mfg$REV" -m "$DXVK"
+          mkdir fertig
+          for a in "win32 32" "win64 64"; do set -- $a
+            meson setup --cross-file "dx/build-$1.txt" --buildtype release --strip -Db_ndebug=if-release -Denable_dxgi=false -Denable_d3d10=false -Denable_d3d11=false --prefix "$PWD/aus$2" --bindir bin --libdir bin "b$2" dx
+            meson install -C "b$2" --skip-subprojects
+            cp "aus$2/bin/d3d9.dll" "fertig/d3d9-$2.dll"; cp "aus$2/bin/d3d8.dll" "fertig/d3d8-$2.dll"
+          done
+          cp LICENSE-DXVK.txt fertig/; ls -l fertig
+      - uses: actions/upload-artifact@v4
+        with: { name: dxvk, path: fertig }
+
+  pruefen:
+    needs: bauen
+    runs-on: windows-2022
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { bits: 32, arch: x86 }
+          - { bits: 64, arch: x64 }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dxvk, path: dxvk }
+      - name: Software-Vulkan und „ReShade mit MFG“ holen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download -R pal1000/mesa-dist-win -p 'mesa3d-*-release-msvc.7z' -O mesa.7z; 7z x mesa.7z -omesa -y | Out-Null
+          Invoke-WebRequest https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-runtime-components.zip -OutFile vk.zip; Expand-Archive vk.zip vk
+          $l64 = (Get-ChildItem vk -Recurse -Filter vulkan-1.dll | Where-Object FullName -Match '\\x64\\')[0].FullName; $l32 = (Get-ChildItem vk -Recurse -Filter vulkan-1.dll | Where-Object FullName -Match '\\x86\\')[0].FullName
+          Copy-Item $l64 C:\Windows\System32\vulkan-1.dll -Force; Copy-Item $l32 C:\Windows\SysWOW64\vulkan-1.dll -Force
+          Write-Host "CMP Loader $((Get-Item $l64).VersionInfo.FileVersion)"
+          New-Item -ItemType Directory C:\mesa | Out-Null; Copy-Item mesa\x64 C:\mesa\x64 -Recurse; Copy-Item mesa\x86 C:\mesa\x86 -Recurse
+          foreach ($p in @('SOFTWARE\Khronos\Vulkan\Drivers','x64'), @('SOFTWARE\WOW6432Node\Khronos\Vulkan\Drivers','x86')) {
+            $j = (Get-ChildItem "C:\mesa\$($p[1])" -Recurse -Filter 'lvp_icd*.json')[0].FullName
+            New-Item "HKLM:\$($p[0])" -Force | Out-Null; New-ItemProperty "HKLM:\$($p[0])" -Name $j -Value 0 -PropertyType DWord -Force | Out-Null; Write-Host "CMP $j"
+          }
+          $tag = gh release list --limit 60 --json tagName --jq '[.[].tagName|select(startswith("mfg-reshade-"))][0]'; Write-Host "CMP $tag"
+          gh release download $tag -D rsmfg
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: '${{ matrix.arch }}' }
+      - shell: cmd
+        run: cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\d3d9test\d3d9test.cpp /Fe:d3d9test.exe /link d3d9.lib user32.lib gdi32.lib advapi32.lib
+      - name: Prüfen
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue | Out-Null
+          .\mfg-dxvk\pruefen.ps1 -Bits ${{ matrix.bits }}
+
+  release:
+    needs: pruefen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dxvk, path: fertig }
+      - name: Release anlegen
+        run: |
+          set -euo pipefail
+          . <(grep -E '^(DXVK|REV)=' mfg-dxvk/VERSIONEN)
+          tag="mfg-dxvk-$DXVK-r$REV"
+          { echo "Inoffizieller Build von DXVK $DXVK (https://github.com/doitsujin/dxvk, zlib-Lizenz). Geändert: ReShade kann ohne Eintrag in Windows aus dem Spielordner geladen werden (mfg-dxvk/patches)."
+            echo; echo "Nur für Einzelspieler-Spiele. Fehler bitte hier melden, nicht beim DXVK-Projekt. Eingerichtet wird es vom MFG Unlock Manager."; } > notes.md
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" fertig/* mfg-dxvk/MFG_ReShade32.json mfg-dxvk/MFG_ReShade64.json --prerelease --target "$GITHUB_SHA" --title "DXVK mit MFG $DXVK r$REV" --notes-file notes.md
