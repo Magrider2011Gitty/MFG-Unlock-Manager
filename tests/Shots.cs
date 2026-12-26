@@ -24,6 +24,76 @@ namespace MFGUnlockManager
 
         static void Wait(int ms) { DateTime t = DateTime.Now.AddMilliseconds(ms); while (DateTime.Now < t) { Application.DoEvents(); Thread.Sleep(10); } }
 
+        static int bad;
+        static void Must(bool ok, string text) { Console.WriteLine((ok ? "OK   " : "FALSCH ") + text); if (!ok) { bad++; Environment.ExitCode = 1; } }
+
+        static Dictionary<string, string> Snap(string root)
+        {
+            Dictionary<string, string> r = new Dictionary<string, string>();
+            using (System.Security.Cryptography.SHA1 h = System.Security.Cryptography.SHA1.Create())
+                foreach (string f in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
+                    if (!f.EndsWith(".ini") && !f.EndsWith(".cfg") && !f.EndsWith(".mfgbak") && !f.EndsWith(".manifest")) r[f] = Convert.ToBase64String(h.ComputeHash(File.ReadAllBytes(f)));
+            return r;
+        }
+        static bool Equal(Dictionary<string, string> a, Dictionary<string, string> b) { return a.Count == b.Count && a.All(x => b.ContainsKey(x.Key) && b[x.Key] == x.Value); }
+
+        // „ReShade mit MFG“ einschalten, daran arbeiten, zurückschalten – danach muss jede Datei wieder dieselbe sein
+        void BundleTest(GameEntry g)
+        {
+            string src = Environment.GetEnvironmentVariable("MFG_BUNDLE_DIR"), d = g.ExeDir;
+            if (string.IsNullOrEmpty(src)) return;
+            Directory.CreateDirectory(Bundle.Folder);
+            foreach (string f in Directory.GetFiles(src)) File.Copy(f, Path.Combine(Bundle.Folder, Path.GetFileName(f)), true);
+            settings.Set("mrs.tag", "mfg-reshade-test"); settings.Set("feed.tag", "x"); settings.Save();
+            Action<string> log = s => Console.WriteLine("     " + s);
+            string shaders = Path.Combine(d, "reshade-shaders", "Shaders"), host = Path.Combine(d, "host64");
+            Directory.CreateDirectory(shaders); Directory.CreateDirectory(host);
+            Must(File.Exists(settings.Get("rs.dll32")), "normales ReShade geladen");
+            File.Copy(settings.Get("rs.dll32"), Path.Combine(d, "dxgi.dll"), true);
+            File.WriteAllText(Path.Combine(d, "dlss5-feed.addon32"), "feeder"); File.WriteAllText(Path.Combine(d, "mfg-probe.addon32"), "probe");
+            File.WriteAllText(Path.Combine(shaders, "DLSS5_Feed.fx"), "DLSS5_MV_PROVIDER == 5"); File.WriteAllText(Path.Combine(shaders, "ReShade.fxh"), "h");
+            File.WriteAllText(Path.Combine(host, "dlss5-feed-host64.exe"), "host"); File.WriteAllText(Path.Combine(host, "renodx-dlss5.addon64"), "r");
+            File.WriteAllText(Path.Combine(d, "dlss5-feed.cfg"), "mode=2\ncast_key=119\ncast_mods=0\npreset=5\n");
+            File.WriteAllText(Path.Combine(d, "ReShade.ini"), "[GENERAL]\r\nPresetPath=.\\ReShadePreset.ini\r\n");
+            File.WriteAllText(Path.Combine(d, "ReShadePreset.ini"), "PreprocessorDefinitions=DLSS5_MV_PROVIDER=5\r\nTechniques=DLSS5_Feed@DLSS5_Feed.fx\r\n");
+            RefreshGameState(g);
+            Must(g.HasReShade && g.FeedPresent && !Bundle.Active(g), "Ausgangslage erkannt");
+            Dictionary<string, string> before = Snap(d);
+
+            Bundle.Enable(g, log);
+            RefreshGameState(g);
+            Must(Bundle.Active(g) && Bundle.FeederOn(d) && g.HasReShade && g.FeedPresent && Probe.Installed(g) && FeedPanel.HasBuiltInMotion(g), "eingeschaltet und überall erkannt");
+            Must(Directory.GetFiles(d, "*.addon32").Length == 0 && !File.Exists(Path.Combine(shaders, "DLSS5_Feed.fx")), "keine Einzeldateien mehr aktiv");
+            Must(new FileInfo(Path.Combine(host, "dlss5-feed-host64.exe")).Length > 1000, "passender Helfer liegt in host64");
+            Must(!Bundle.Outdated(g) && !g.Outdated.Contains(Bundle.Name) && !g.Outdated.Contains("Feeder"), "gilt als aktuell");
+            Dictionary<string, string> cfg = FeedPanel.Read(FeedPanel.CfgPath(g));
+            Must(cfg["panel_key"] == "119" && cfg["panel_mods"] == "0" && cfg["cast_mods"] == "4" && cfg["preset"] == "5", "F8 = Menü, Umschalt+F8 = Panel, übrige Einstellungen bleiben");
+            OptimizeFeeder(g);
+            cfg = FeedPanel.Read(FeedPanel.CfgPath(g));
+            Must(cfg["cast_mods"] == "4" && cfg["panel_key"] == "119", "„Empfohlen einstellen“ belegt F8 nicht doppelt");
+            bool normal = false;
+            Bundle.Around(g, log, delegate { normal = !Bundle.Active(g) && File.Exists(Path.Combine(d, "dlss5-feed.addon32")); });
+            Must(normal && Bundle.Active(g), "Arbeiten laufen auf den normalen Dateien, danach wieder an");
+            File.AppendAllText(Path.Combine(host, "dlss5-feed-host64.exe"), "x");
+            Must(Bundle.Outdated(g), "abweichender Helfer wird bemerkt");
+            Bundle.Refresh(g, settings, log);
+            Must(!Bundle.Outdated(g), "und aktualisiert");
+            string diag = Diagnose(g);
+            Must(diag.Contains("ReShade mit MFG: Feeder, Probe und Menü in einer Datei"), "Diagnose nennt den Build");
+
+            Bundle.Disable(g, log);
+            RefreshGameState(g);
+            Must(!Bundle.Active(g) && g.FeedPresent, "zurückgeschaltet");
+            Must(Equal(before, Snap(d)), "jede Datei ist wieder die ursprüngliche");
+            g.AntiCheat = "Test"; bool blocked = false;
+            try { Bundle.Enable(g, log); } catch { blocked = true; }
+            g.AntiCheat = null;
+            Must(blocked && !Bundle.Active(g), "bei Anti-Cheat gesperrt");
+            Bundle.Enable(g, log);
+            RefreshGameState(g); RefreshList(g.Root);
+            Console.WriteLine(bad == 0 ? "ERG Umschalten: alles in Ordnung" : "ERG Umschalten: " + bad + " Fehler");
+        }
+
         internal void Shots(string dir)
         {
             Location = Point.Empty;
@@ -41,6 +111,7 @@ namespace MFGUnlockManager
             foreach (ListViewItem it in lv.Items) it.Selected = true;
             Wait(500);
             Console.WriteLine("Spiel gewählt: " + (Selected() != null));
+            BundleTest(g);
             foreach (string lang in new[] { "de", "en" })
             {
                 I18n.En = lang == "en";

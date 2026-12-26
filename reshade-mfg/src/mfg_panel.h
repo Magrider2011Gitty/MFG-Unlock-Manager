@@ -192,7 +192,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, S(6.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, S(6.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, S(16.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, S(12.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, S(10.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(S(8.0f), S(4.0f)));
     ImGui::PushStyleColor(ImGuiCol_WindowBg,         IM_COL32(18, 20, 24, 248));
     ImGui::PushStyleColor(ImGuiCol_ChildBg,          IM_COL32(0, 0, 0, 0));
@@ -210,6 +210,10 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
     ImGui::PushStyleColor(ImGuiCol_Header,           IM_COL32(40, 50, 32, 255));
     ImGui::PushStyleColor(ImGuiCol_HeaderHovered,    IM_COL32(60, 86, 20, 255));
     ImGui::PushStyleColor(ImGuiCol_NavCursor,        c_accent);
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarBg,      IM_COL32(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab,    IM_COL32(56, 62, 74, 255));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, IM_COL32(80, 87, 102, 255));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive,  c_accent);
     const float cw = w - S(40.0f);
     bool apply = false;
 
@@ -421,7 +425,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         }
     }
     ImGui::End();
-    ImGui::PopStyleColor(16);
+    ImGui::PopStyleColor(20);
     ImGui::PopStyleVar(10);
     ImGui::PopFont();
 }

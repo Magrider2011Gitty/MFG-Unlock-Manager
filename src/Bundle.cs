@@ -16,7 +16,7 @@ namespace MFGUnlockManager
         const string Host = "dlss5-feed-host64.exe", HelperAddon = "dlss5-feed-helper.addon64";
         static readonly string[] Parts = { "dlss5-feed.addon32", "dlss5-feed.addon64", "dlss5-feed.addon", Probe.Addon32, Probe.Addon64 };
 
-        static string Folder { get { return Path.Combine(Components.Dir, "mfg-reshade"); } }
+        internal static string Folder { get { return Path.Combine(Components.Dir, "mfg-reshade"); } }
         static string Dll(bool is32) { return Path.Combine(Folder, is32 ? "mfg-reshade32.dll" : "mfg-reshade64.dll"); }
         static string HostFile { get { return Path.Combine(Folder, "mfg-host64.exe"); } }
         public static bool Ready { get { return File.Exists(Dll(true)) && File.Exists(Dll(false)) && File.Exists(HostFile); } }

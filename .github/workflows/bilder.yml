@@ -3,18 +3,29 @@ name: Bilder
 on:
   workflow_dispatch:
   push:
-    branches: [ menu-stil ]
+    branches: [ menu-stil, mfg-reshade ]
 permissions:
   contents: read
+  actions: read
 jobs:
   bilder:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Letzten Build von „ReShade mit MFG“ holen (für den Umschalt-Test)
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir bundle
+          for b in main mfg-reshade; do
+            id=$(gh run list --workflow reshade.yml --branch $b --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$id" ] && gh run download "$id" --dir dl && find dl -type f -exec cp {} bundle/ ';' && rm -rf dl
+          done; ls -l bundle
       - name: Bauen und Bilder machen
         shell: pwsh
         run: |
+          if (Get-ChildItem bundle) { $env:MFG_BUNDLE_DIR = "$PWD\bundle" }
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $csc /nologo /target:exe /platform:x64 /codepage:65001 /out:shots.exe /main:MFGUnlockManager.ShotsMain /win32manifest:src\app.manifest /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll src\*.cs tests\Shots.cs
           if ($LASTEXITCODE) { exit 1 }

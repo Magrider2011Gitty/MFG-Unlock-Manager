@@ -33,7 +33,9 @@ Soll (($log -replace '.*renodx-dlss5x\.addon64.*', '') -notmatch '\| ERROR \|') 
 Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
 if ($Bits -eq 32) {
   Soll ($fl -match 'host spawned') '64-Bit-Helfer wird gestartet'
-  Soll ($fl -match 'host connected in') '64-Bit-Helfer verbindet sich'
+  $hl = if (Test-Path "$t\dlss5-feed-host.log") { Get-Content "$t\dlss5-feed-host.log" -Raw } else { '' }
+  # Ohne NVIDIA-Karte kommt er nur bis hier; auf dem Server ist das der erwartete Ausgang
+  Soll ($hl -match 'commit mfg-r|dlss5-feed-host64' -and $hl -match 'not an NVIDIA GPU') '64-Bit-Helfer läuft an (und lehnt ohne NVIDIA-Karte ab)'
   Start-Sleep 3; Soll (-not (Get-Process dlss5-feed-host64 -ErrorAction SilentlyContinue)) 'Helfer beendet sich mit dem Spiel'
   if (Test-Path "$t\dlss5-feed-host.log") { Get-Content "$t\dlss5-feed-host.log" | Select-Object -Last 25 | ForEach-Object { Write-Host "HOST $_" } }
 }
