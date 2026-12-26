@@ -80,6 +80,12 @@ Write-Host "CMP $(($l5 -split "`n")[0])"
 Soll ($o -match 'Ende 0' -and $l5 -match 'loaded from .C:\\mfgtest\\fremd\\mfg-reshade' -and $l5 -match 'DLSS 5 Feed" \(built-in\)' -and !(Test-Path "$d5\ReShade.log1")) 'Eigenes ReShade gewinnt, das fremde bleibt draußen'
 Soll ((Get-Item $kk).Property -contains "C:\fremd\ReShade$Bits.json") 'Der fremde Eintrag in Windows bleibt bestehen'
 
+# 5. Ein Add-on gibt sein Bild erst beim Ende des Geräts frei, wie der Feeder (Absturz beim Beenden in CoD4)
+$d6 = 'C:\mfgtest\ende'; Copy-Item $d $d6 -Recurse; Remove-Item "$d6\*.log*", "$d6\*.bmp"; Copy-Item "vkexit.addon$Bits" $d6
+$o = Starte $d6 '1280 720 - 3' '' $false
+$v = (Lies "$d6\vkexit.txt") -replace '\s+', ' '; Write-Host "CMP Ende: $v"
+Soll ($o -match 'Ende 0' -and $v -match 'angelegt freigegeben') 'Eigene Bilder lassen sich beim Beenden freigeben, ohne Absturz'
+
 Add-Type -AssemblyName System.Drawing
 Get-ChildItem C:\mfgtest\*\*.bmp | ForEach-Object {
   $b = [Drawing.Image]::FromFile($_.FullName); $p = $_.FullName -replace 'bmp$', 'png'; $b.Save($p, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()

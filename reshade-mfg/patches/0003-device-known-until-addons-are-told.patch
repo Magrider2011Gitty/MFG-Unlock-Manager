@@ -1,0 +1,26 @@
+diff --git a/source/vulkan/vulkan_hooks_device.cpp b/source/vulkan/vulkan_hooks_device.cpp
+index 046b4df..f22e2f3 100644
+--- a/source/vulkan/vulkan_hooks_device.cpp
++++ b/source/vulkan/vulkan_hooks_device.cpp
+@@ -758,8 +758,9 @@ void     VKAPI_CALL vkDestroyDevice(VkDevice device, const VkAllocationCallbacks
+ 	if (device == VK_NULL_HANDLE)
+ 		return;
+ 
+-	// Remove from device dispatch table since this device is being destroyed
+-	reshade::vulkan::device_impl *const device_impl = g_vulkan_devices.erase(dispatch_key_from_handle(device));
++	// MFG Unlock Manager: keep the device in the dispatch table until the add-ons have been told, so that an add-on can still
++	// destroy its own Vulkan objects in its "destroy_device" callback (those calls come through the hooks below)
++	reshade::vulkan::device_impl *const device_impl = g_vulkan_devices.at(dispatch_key_from_handle(device));
+ 	RESHADE_VULKAN_GET_DEVICE_DISPATCH_PTR(DestroyDevice, device_impl);
+ 
+ 	// Destroy all queues associated with this device
+@@ -783,6 +784,9 @@ void     VKAPI_CALL vkDestroyDevice(VkDevice device, const VkAllocationCallbacks
+ 	reshade::unload_addons();
+ #endif
+ 
++	// Remove from device dispatch table since this device is being destroyed
++	g_vulkan_devices.erase(dispatch_key_from_handle(device));
++
+ 	// Finally destroy the device
+ 	delete device_impl;
+ 

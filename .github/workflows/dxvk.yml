@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, mfg-dxvk, dxvk-schicht, dxvk-ende ]   # mfg-dxvk: nur bauen und prüfen
-    paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', '.github/workflows/dxvk.yml' ]
+    paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', 'tools/vkexit/**', '.github/workflows/dxvk.yml' ]
 permissions:
   contents: write
   actions: read
@@ -85,6 +85,14 @@ jobs:
         with: { arch: '${{ matrix.arch }}' }
       - shell: cmd
         run: cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\d3d9test\d3d9test.cpp /Fe:d3d9test.exe /link d3d9.lib user32.lib gdi32.lib advapi32.lib
+      - name: Test-Add-on bauen
+        shell: bash
+        run: |
+          . <(grep -E '^RESHADE=' reshade-mfg/VERSIONEN | tr -d '\r')
+          bash tools/quelle.sh reshade https://github.com/crosire/reshade.git "$RESHADE" rs
+          bash tools/quelle.sh vulkan-headers https://github.com/KhronosGroup/Vulkan-Headers.git main vkh
+      - shell: cmd
+        run: cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /LD /Irs\include /Ivkh\include tools\vkexit\vkexit.cpp /Fe:vkexit.addon${{ matrix.bits }} /link user32.lib
       - name: Prüfen
         shell: pwsh
         run: |

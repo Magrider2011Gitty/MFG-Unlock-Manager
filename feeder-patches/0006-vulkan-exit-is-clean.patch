@@ -1,0 +1,43 @@
+diff --git a/src/dlss5-feed.cpp b/src/dlss5-feed.cpp
+index 3a5933e..97dbbcb 100644
+--- a/src/dlss5-feed.cpp
++++ b/src/dlss5-feed.cpp
+@@ -8992,6 +8992,13 @@ static void OnDestroyDevice(reshade::api::device *dev)
+         // ReShade destroys its queue wrappers BEFORE emitting destroy_device.
+         // Vulkan requires the application to have retired work before this point.
+         g.rs_queue = nullptr;
++#ifndef BUILTIN_ADDON
++        // Official ReShade has also dropped the device from its own table by now, and its vkDestroyImage
++        // and vkDestroyBuffer hooks look it up there without a check: calling them is a null read on
++        // every exit. The device takes these handles with it; the memory is still freed as usual.
++        for (int i = 0; i < SLOT_COUNT; ++i) { g.vk_img[i] = VK_NULL_HANDLE; g.vk_in_buf[i] = VK_NULL_HANDLE; }
++        g.vk_home_buf = VK_NULL_HANDLE;
++#endif
+         ShutdownSession();
+         // #62: disable the vulkan-1 detours and wait for anything already inside them to
+         // leave, HERE -- where waiting is legal. DllMain runs under the loader lock and
+diff --git a/src/dlss5-feed32.cpp b/src/dlss5-feed32.cpp
+index de24067..dd50e18 100644
+--- a/src/dlss5-feed32.cpp
++++ b/src/dlss5-feed32.cpp
+@@ -6248,6 +6248,20 @@ static void OnDestroyDevice(reshade::api::device *dev)
+     if (!ours) return;
+ 
+     Log("[feed32] game device destroyed; shutting down");
++    // ReShade deletes its queue wrappers BEFORE emitting destroy_device on Vulkan, so HostClose
++    // must not wait on ours any more (the 64-bit add-on already does this). The application
++    // has to have retired all work by now; Vulkan requires it for vkDestroyDevice.
++    if (g.is_vulkan)
++    {
++        g.rs_queue = nullptr;
++#ifndef BUILTIN_ADDON
++        // Official ReShade has also dropped the device from its own table by now, and its vkDestroyImage
++        // and vkDestroyBuffer hooks look it up there without a check: calling them is a null read on
++        // every exit. The device takes these handles with it; the memory is still freed as usual.
++        for (int i = 0; i < FEED_SLOTS; ++i) g.vk_img[i] = VK_NULL_HANDLE;
++        g.vk_panel = VK_NULL_HANDLE;
++#endif
++    }
+     HostClose();     // drain + end the host while the fences are still alive
+     ReleaseShared();
+     g.vk = {};
