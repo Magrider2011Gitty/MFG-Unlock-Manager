@@ -71,3 +71,27 @@ jobs:
           .\reshade-mfg\pruefen.ps1 -Bits ${{ matrix.bits }}
       - uses: actions/upload-artifact@v4
         with: { name: 'mfg-reshade${{ matrix.bits }}', path: fertig }
+
+  release:
+    needs: bauen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: fertig, merge-multiple: true }
+      - name: Release anlegen
+        run: |
+          set -euo pipefail
+          . <(grep -E '^(RESHADE|FEEDER|REV)=' reshade-mfg/VERSIONEN | tr -d '\r')
+          tag="mfg-reshade-$RESHADE-r$REV"
+          curl -sSfL -o LICENSE-ReShade.md "https://raw.githubusercontent.com/crosire/reshade/$RESHADE/LICENSE.md"
+          curl -sSfL -o LICENSE-DLSS5-Feeder.txt "https://raw.githubusercontent.com/jlrouzies-fr/DLSS5-Feeder/$FEEDER/LICENSE"
+          { echo "Inoffizieller Build von ReShade $RESHADE (https://github.com/crosire/reshade, BSD-3-Clause, Copyright Patrick Mours) mit fest eingebautem DLSS5-Feeder $FEEDER (https://github.com/jlrouzies-fr/DLSS5-Feeder, MIT), MFG Probe und eigenem Menü im Spiel (F8)."
+            echo; echo "Nur für Einzelspieler-Spiele. Fehler bitte hier melden, nicht bei crosire oder jlrouzies-fr."
+            echo; echo "Eingerichtet wird es vom MFG Unlock Manager. Gebaut aus reshade-mfg/ in diesem Repo."; } > notes.md
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" fertig/mfg-reshade32.dll fertig/mfg-reshade64.dll fertig/mfg-host64.exe LICENSE-ReShade.md LICENSE-DLSS5-Feeder.txt \
+            --prerelease --target "$GITHUB_SHA" --title "ReShade mit MFG $RESHADE r$REV" --notes-file notes.md

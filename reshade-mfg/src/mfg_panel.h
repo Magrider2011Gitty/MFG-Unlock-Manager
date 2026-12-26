@@ -86,10 +86,10 @@ static const char *MfgLabel(const char *en)
     return en;
 }
 
+static const char *const kMfgRows[] = { "Intensity", "Style", "Preset", "Detail strength", "Colour strength" };   // in dieser Reihenfolge
 static bool MfgSimpleRow(int i)
 {
-    static const char *const rows[] = { "Intensity", "Style", "Preset", "Detail strength", "Colour strength" };
-    for (const char *r : rows) if (strcmp(kBridge[i].label, r) == 0) return BridgeKey(i) != nullptr;
+    for (const char *r : kMfgRows) if (strcmp(kBridge[i].label, r) == 0) return BridgeKey(i) != nullptr;
     return false;
 }
 static bool MfgRowShown(int i, bool all)
@@ -209,6 +209,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
     ImGui::PushStyleColor(ImGuiCol_PopupBg,          IM_COL32(27, 30, 36, 252));
     ImGui::PushStyleColor(ImGuiCol_Header,           IM_COL32(40, 50, 32, 255));
     ImGui::PushStyleColor(ImGuiCol_HeaderHovered,    IM_COL32(60, 86, 20, 255));
+    ImGui::PushStyleColor(ImGuiCol_NavCursor,        c_accent);
     const float cw = w - S(40.0f);
     bool apply = false;
 
@@ -330,8 +331,8 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         }
         else
         {
-            for (int i = 0; i < kBridgeCount; ++i)
-                if (MfgRowShown(i, false)) commit |= MfgRow(i, rw, muted, mixed && !g_br_rowlive[i]);
+            for (const char *r : kMfgRows) for (int i = 0; i < kBridgeCount; ++i)
+                if (strcmp(kBridge[i].label, r) == 0 && MfgRowShown(i, false)) commit |= MfgRow(i, rw, muted, mixed && !g_br_rowlive[i]);
             ImGui::Dummy(ImVec2(1.0f, S(2.0f)));
             if (ImGui::Button(g_mfg_all ? MfgT("Weniger anzeigen##mfgall", "Show less##mfgall") : MfgT("Alle Einstellungen##mfgall", "All settings##mfgall"), ImVec2(rw, S(32.0f)))) g_mfg_all = !g_mfg_all;
             if (g_mfg_all)
@@ -409,7 +410,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
             sprintf_s(line, MfgT("%s oder Esc schließt · Pos1: ReShade", "%s or Esc closes · Home: ReShade"), key);
             const ImVec2 p = ImGui::GetCursorScreenPos();
             dl->AddText(p, c_muted, line, nullptr);
-            dl->AddText(nullptr, fs * 0.85f, ImVec2(p.x, p.y + fs + S(4.0f)), c_gray, MfgT("Basiert auf ReShade (crosire) und DLSS5-Feeder (J.-L. Rouzies)", "Based on ReShade (crosire) and DLSS5-Feeder (J.-L. Rouzies)"), nullptr, 0.0f, nullptr);
+            dl->AddText(nullptr, fs * 0.85f, ImVec2(p.x, p.y + fs + S(4.0f)), IM_COL32(105, 111, 122, 255), MfgT("Basiert auf ReShade (crosire) und DLSS5-Feeder (J.-L. Rouzies)", "Based on ReShade (crosire) and DLSS5-Feeder (J.-L. Rouzies)"), nullptr, 0.0f, nullptr);
             ImGui::Dummy(ImVec2(cw, fs * 2.0f));
         }
 
@@ -420,7 +421,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         }
     }
     ImGui::End();
-    ImGui::PopStyleColor(15);
+    ImGui::PopStyleColor(16);
     ImGui::PopStyleVar(10);
     ImGui::PopFont();
 }

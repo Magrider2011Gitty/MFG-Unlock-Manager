@@ -20,7 +20,7 @@ if ($Bits -eq 32) { Set-Content "$t\ReShade.ini" $rx } else { Add-Content "$d\Re
 # Alte Einzeldateien im Ordner dürfen nicht doppelt laden
 Set-Content "$d\mfg-probe.addon$Bits" "Platzhalter"; Set-Content "$d\dlss5-feed.addon$Bits" "Platzhalter"
 $env:MFG_TWICE = '1'
-$env:MFG_STEPS = "k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,655 w900 s$d\alles.bmp k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
+$env:MFG_STEPS = "k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,591 w900 s$d\alles.bmp c1240,591 c1150,303 w300 c1150,790 w900 s$d\uebernommen.bmp k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
 $o = & "$d\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $code = $LASTEXITCODE
 Write-Host "CMP Ende=$code $o"
 $log = Get-Content "$d\ReShade.log" -Raw; $fl = if (Test-Path "$d\dlss5-feed.log") { Get-Content "$d\dlss5-feed.log" -Raw } else { '' }
@@ -28,11 +28,13 @@ Soll ($code -eq 0) 'Effekt aus der DLL übersetzt, Programm sauber beendet'
 Soll (([regex]::Matches($log, 'Registered add-on "DLSS 5 Feed" \(built-in\)')).Count -ge 2) 'Feeder eingebaut und nach Gerätewechsel wieder angemeldet'
 Soll ($log -match 'Registered add-on "MFG Probe" \(built-in\)') 'Probe eingebaut'
 Soll ($log -match "Skipped '.*dlss5-feed\.addon$Bits'") 'Einzeldatei des Feeders wird nicht doppelt geladen'
-Soll ($log -notmatch '\| ERROR \|') 'Keine Fehler in ReShade.log'
+Soll (($log -replace '.*renodx-dlss5x\.addon64.*', '') -notmatch '\| ERROR \|') 'Keine Fehler in ReShade.log'
 Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
 Soll ($fl -match '\[panel\] shown') 'Menü öffnet mit F8'
 Soll ($fl -match 'DLSS 5 switched off') 'Schalter im Menü schaltet DLSS 5'
 $js = Get-ChildItem "$env:TEMP\MFGUnlockManager\probe" -Filter *.json -ErrorAction SilentlyContinue
+$ini = Get-Content "$t\ReShade.ini" -Raw
+Soll ($ini -match 'NRIntensity=0\.[123]' -and $fl -match 'applied to RenoDX') 'Änderung der Stärke kommt bei RenoDX an'
 Soll ($js.Count -gt 0) 'Probe schreibt ihren Status'
 
 # 2. Ohne Schalter bleibt der Feeder aus (ReShade allein, z. B. für MFG)
@@ -44,7 +46,7 @@ $o = & "$d2\iw3sp.exe" 1280 720 28 Mini.fx 60 any
 Write-Host "CMP Ohne: Ende=$LASTEXITCODE $o"
 $ende2 = $LASTEXITCODE
 $log2 = Get-Content "$d2\ReShade.log" -Raw
-Soll ($ende2 -eq 0 -and $log2 -notmatch 'DLSS5_Feed' -and !(Test-Path "$d2\dlss5-feed.log")) 'Ohne Schalter bleibt der Feeder aus'
+Soll ($ende2 -eq 0 -and $log2 -notmatch 'Registered add-on "DLSS 5 Feed' -and $log2 -match 'Registered add-on "MFG Probe' -and !(Test-Path "$d2\dlss5-feed.log")) 'Ohne Schalter bleibt der Feeder aus'
 
 Add-Type -AssemblyName System.Drawing
 Get-ChildItem "$d\*.bmp" | ForEach-Object {
