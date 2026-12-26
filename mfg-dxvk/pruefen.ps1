@@ -5,10 +5,10 @@ $ErrorActionPreference = 'Stop'; $fehler = @()
 $x = if ($Bits -eq 32) { 'x86' } else { 'x64' }
 function Soll($bed, $text) { if ($bed) { Write-Host "CMP ✓ $text" } else { Write-Host "CMP ✗ $text"; $script:fehler += $text } }
 function Starte($d, $argumente, $schritte, $admin) {
-  Set-Content "$d\start.cmd" "@echo off`r`ncd /d $d`r`nset MFG_STEPS=$schritte`r`niw3sp.exe $argumente > aus.txt 2>&1`r`necho fertig> fertig.txt" -Encoding oem
+  Set-Content "$d\start.cmd" "@echo off`r`ncd /d $d`r`nset MFG_STEPS=$schritte`r`n$(if (!$admin) { "set MFG_NORMAL=1`r`n" })iw3sp.exe $argumente > aus.txt 2>&1`r`necho fertig> fertig.txt" -Encoding oem
   Remove-Item "$d\fertig.txt" -ErrorAction SilentlyContinue
   & icacls $d /grant '*S-1-1-0:(OI)(CI)F' /T /Q | Out-Null
-  if ($admin) { cmd /c "$d\start.cmd" } else { runas /trustlevel:0x20000 "cmd /c $d\start.cmd" | Out-Null }
+  $p = Start-Process cmd "/c $d\start.cmd" -PassThru
   for ($i = 0; $i -lt 420 -and !(Test-Path "$d\fertig.txt"); $i++) { Start-Sleep 1 }
   if (!(Test-Path "$d\fertig.txt")) { Get-Process iw3sp -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
   $o = if (Test-Path "$d\aus.txt") { Get-Content "$d\aus.txt" -Raw } else { '(keine Ausgabe)' }
@@ -25,7 +25,8 @@ function Lies($f) { if (Test-Path $f) { Get-Content $f -Raw } else { '' } }
 # 1. DXVK allein
 $d = Neu 'allein'
 $o = Starte $d '1280 720 - 3' "r w300 n w300 s$d\bild.bmp" $false
-Soll ($o -match 'Ende 0' -and $o -match 'llvmpipe') 'DXVK allein: DirectX 9 läuft über Vulkan, Reset und neues Gerät klappen'
+$dl0 = Lies "$d\iw3sp_d3d9.log"
+Soll ($o -match 'Ende 0' -and $dl0 -match 'llvmpipe') 'DXVK allein: DirectX 9 läuft über Vulkan, Reset und neues Gerät klappen'
 Soll ($o -match 'Integritaet 0x2000') 'Test läuft ohne Adminrechte'
 Soll ((Lies "$d\iw3sp_d3d9.log") -notmatch 'MFG_ReShade.json') 'Ohne MFG_ReShade.json ändert sich nichts'
 

@@ -93,9 +93,28 @@ static void frame()
 
 static void run(DWORD ms) { for (const ULONGLONG e = GetTickCount64() + ms; GetTickCount64() < e;) frame(); }
 
+// Startet sich selbst ohne Adminrechte neu (mittlere Integrität, wie ein normal gestartetes Spiel)
+static int as_normal_user()
+{
+    SetEnvironmentVariableA("MFG_NORMAL", nullptr);
+    HANDLE tok = nullptr, low = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &tok) || !CreateRestrictedToken(tok, DISABLE_MAX_PRIVILEGE, 0, nullptr, 0, nullptr, 0, nullptr, &low)) { printf("Token: %lu\n", GetLastError()); return 7; }
+    SID_IDENTIFIER_AUTHORITY auth = SECURITY_MANDATORY_LABEL_AUTHORITY; PSID sid = nullptr;
+    AllocateAndInitializeSid(&auth, 1, SECURITY_MANDATORY_MEDIUM_RID, 0, 0, 0, 0, 0, 0, 0, &sid);
+    TOKEN_MANDATORY_LABEL l = {}; l.Label.Attributes = SE_GROUP_INTEGRITY; l.Label.Sid = sid;
+    if (!SetTokenInformation(low, TokenIntegrityLevel, &l, sizeof(l) + GetLengthSid(sid))) { printf("Integritaet: %lu\n", GetLastError()); return 7; }
+    STARTUPINFOW si = {}; si.cb = sizeof(si); si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE); si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE); si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    PROCESS_INFORMATION pi = {}; std::wstring cl = GetCommandLineW();
+    if (!CreateProcessAsUserW(low, nullptr, &cl[0], nullptr, nullptr, TRUE, 0, nullptr, nullptr, &si, &pi)) { printf("Start: %lu\n", GetLastError()); return 7; }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 7; GetExitCodeProcess(pi.hProcess, &code); return (int)code;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 5) return 2;
+    if (GetEnvironmentVariableA("MFG_NORMAL", nullptr, 0) > 0) return as_normal_user();
     g_w = (UINT)std::atoi(argv[1]); g_h = (UINT)std::atoi(argv[2]);
     const std::string fx = argv[3]; const DWORD limit = (DWORD)std::atoi(argv[4]) * 1000;
     char self[MAX_PATH] = ""; GetModuleFileNameA(nullptr, self, MAX_PATH);
