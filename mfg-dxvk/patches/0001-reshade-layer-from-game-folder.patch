@@ -1,0 +1,62 @@
+diff --git a/src/vulkan/vulkan_loader.cpp b/src/vulkan/vulkan_loader.cpp
+index a9d8ffb..1bbab55 100644
+--- a/src/vulkan/vulkan_loader.cpp
++++ b/src/vulkan/vulkan_loader.cpp
+@@ -1,3 +1,5 @@
++#include <array>
++#include <string>
+ #include <tuple>
+ 
+ #include "vulkan_loader.h"
+@@ -9,7 +11,51 @@
+ 
+ namespace dxvk::vk {
+ 
++#ifdef _WIN32
++  // MFG Unlock Manager: ReShade as a Vulkan layer straight from the game folder, without a registry entry.
++  // If MFG_ReShade.json lies next to this DLL, the Vulkan loader is told to look for layers there as well.
++  // (The loader ignores the variable in a process running as administrator.)
++  static void addLocalLayerPath() {
++    HMODULE self = nullptr;
++
++    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
++        reinterpret_cast<LPCWSTR>(&addLocalLayerPath), &self))
++      return;
++
++    std::array<WCHAR, 32768> buffer;
++    DWORD length = GetModuleFileNameW(self, buffer.data(), DWORD(buffer.size()));
++
++    if (!length || length >= buffer.size())
++      return;
++
++    std::wstring folder(buffer.data(), length);
++    folder.resize(folder.find_last_of(L'\\') + 1);
++
++    if (GetFileAttributesW((folder + L"MFG_ReShade.json").c_str()) == INVALID_FILE_ATTRIBUTES)
++      return;
++
++    std::wstring paths = folder;
++    length = GetEnvironmentVariableW(L"VK_ADD_IMPLICIT_LAYER_PATH", buffer.data(), DWORD(buffer.size()));
++
++    if (length && length < buffer.size()) {
++      std::wstring current(buffer.data(), length);
++
++      if (current.find(folder) != std::wstring::npos)
++        return;
++
++      paths += L";" + current;
++    }
++
++    SetEnvironmentVariableW(L"VK_ADD_IMPLICIT_LAYER_PATH", paths.c_str());
++    Logger::info("Vulkan: Using MFG_ReShade.json from the game folder");
++  }
++#endif
++
+   static std::pair<HMODULE, PFN_vkGetInstanceProcAddr> loadVulkanLibrary() {
++#ifdef _WIN32
++    addLocalLayerPath();
++#endif
++
+     static const std::array dllNames = {
+ #ifdef _WIN32
+       "winevulkan.dll",

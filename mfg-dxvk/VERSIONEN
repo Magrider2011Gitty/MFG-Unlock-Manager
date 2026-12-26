@@ -1,0 +1,3 @@
+# Aus welcher Fassung unser DXVK gebaut wird. Nach jeder Änderung REV erhöhen.
+DXVK=v3.2.1
+REV=1
