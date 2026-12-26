@@ -1,0 +1,56 @@
+# Machbarkeit: ReShade (BSD-3-Clause, crosire) selbst bauen, mit eigenen Anpassungen. Kein Release.
+name: Eigenes ReShade
+on:
+  workflow_dispatch:
+  push:
+    branches: [ eigenes-reshade ]
+permissions:
+  contents: read
+jobs:
+  bauen:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { bits: 32, arch: x86, out: Win32 }
+          - { bits: 64, arch: x64, out: x64 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Quellen holen
+        shell: bash
+        run: |
+          git clone --branch v6.9.1 --recurse-submodules --shallow-submodules https://github.com/crosire/reshade.git rs
+          sed -i 's/attributes += "\[loop\] ";/attributes += "[fastopt] ";/' rs/source/effect_codegen_hlsl.cpp
+          git -C rs diff --stat; git -C rs diff | grep '^[+-]'
+          git clone --depth 1 --branch slim https://github.com/crosire/reshade-shaders.git rsfx
+          git clone --depth 1 --branch v2.0.0 https://github.com/jlrouzies-fr/DLSS5-Feeder.git feeder
+          curl -sSfL -o mfg-probe.addon${{ matrix.bits }} https://github.com/${{ github.repository }}/releases/latest/download/mfg-probe.addon${{ matrix.bits }}
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.x' }
+      - uses: microsoft/setup-msbuild@v2
+      - name: ReShade bauen
+        shell: pwsh
+        run: |
+          $t = Get-Date
+          msbuild rs\ReShade.sln /m /v:minimal /p:Configuration=Release "/p:Platform=${{ matrix.bits }}-bit"
+          if ($LASTEXITCODE) { exit 1 }
+          Write-Host "CMP Bauzeit $([int]((Get-Date) - $t).TotalSeconds) s"
+          Get-ChildItem rs\bin -Recurse -Filter ReShade*.dll | ForEach-Object { Write-Host "CMP $($_.FullName) $($_.Length) $($_.VersionInfo.FileVersion)" }
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: '${{ matrix.arch }}' }
+      - name: Testprogramm
+        shell: cmd
+        run: cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:mfg-fxwarm.exe /link d3d11.lib dxgi.lib user32.lib
+      - name: Unveränderten Feeder-Effekt laden
+        shell: pwsh
+        run: |
+          $d = "$PWD\game"; New-Item -ItemType Directory -Force "$d\reshade-shaders\Shaders" | Out-Null
+          Copy-Item rsfx\Shaders\*.fxh, feeder\shaders\DLSS5_Feed.fx "$d\reshade-shaders\Shaders"
+          Copy-Item mfg-fxwarm.exe "$d\iw3sp.exe"; Copy-Item "mfg-probe.addon${{ matrix.bits }}" $d
+          Copy-Item (Get-ChildItem rs\bin -Recurse -Filter "ReShade${{ matrix.bits }}.dll")[0].FullName "$d\dxgi.dll"
+          Set-Content "$d\ReShadePreset.ini" "PreprocessorDefinitions=DLSS5_MV_PROVIDER=5`r`nTechniques=`r`n"
+          Set-Content "$d\ReShade.ini" "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[ADDON]`r`nAddonPath=.\`r`n[OVERLAY]`r`nTutorialProgress=4`r`n"
+          $o = & "$d\iw3sp.exe" 2560 1440 28 DLSS5_Feed.fx 500 any; Write-Host "CMP exit=$LASTEXITCODE $o"
+          Get-Content "$d\ReShade.log" | Select-String "compiled|add-on|Initializing" | ForEach-Object { Write-Host "CMP $_" }
