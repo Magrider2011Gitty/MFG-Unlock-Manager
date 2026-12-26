@@ -20,8 +20,8 @@ if ($Bits -eq 32) { Set-Content "$t\ReShade.ini" $rx } else { Add-Content "$d\Re
 # Alte Einzeldateien im Ordner dürfen nicht doppelt laden
 Set-Content "$d\mfg-probe.addon$Bits" "Platzhalter"; Set-Content "$d\dlss5-feed.addon$Bits" "Platzhalter"
 $env:MFG_TWICE = '1'
-$env:MFG_STEPS = "k119 w600 s$d\menue.bmp c1100,130 w500 s$d\aus.bmp k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
-$o = & "$d\iw3sp.exe" 1280 1000 28 DLSS5_Feed.fx 300 any; $code = $LASTEXITCODE
+$env:MFG_STEPS = "k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,655 w900 s$d\alles.bmp k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
+$o = & "$d\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $code = $LASTEXITCODE
 Write-Host "CMP Ende=$code $o"
 $log = Get-Content "$d\ReShade.log" -Raw; $fl = if (Test-Path "$d\dlss5-feed.log") { Get-Content "$d\dlss5-feed.log" -Raw } else { '' }
 Soll ($code -eq 0) 'Effekt aus der DLL übersetzt, Programm sauber beendet'
@@ -41,8 +41,10 @@ $d2 = Neu 'ohne' ''
 New-Item -ItemType Directory -Force "$d2\reshade-shaders\Shaders" | Out-Null
 Set-Content "$d2\reshade-shaders\Shaders\Mini.fx" 'float4 P(float4 p:SV_Position):SV_Target{return p.x;} void V(uint i:SV_VertexID,out float4 p:SV_Position){p=float4(i==2?3:-1,i==1?-3:1,0,1);} technique T{pass{VertexShader=V;PixelShader=P;}}'
 $o = & "$d2\iw3sp.exe" 1280 720 28 Mini.fx 60 any
+Write-Host "CMP Ohne: Ende=$LASTEXITCODE $o"
+$ende2 = $LASTEXITCODE
 $log2 = Get-Content "$d2\ReShade.log" -Raw
-Soll ($LASTEXITCODE -eq 0 -and $log2 -notmatch 'DLSS5_Feed' -and !(Test-Path "$d2\dlss5-feed.log")) 'Ohne Schalter bleibt der Feeder aus'
+Soll ($ende2 -eq 0 -and $log2 -notmatch 'DLSS5_Feed' -and !(Test-Path "$d2\dlss5-feed.log")) 'Ohne Schalter bleibt der Feeder aus'
 
 Add-Type -AssemblyName System.Drawing
 Get-ChildItem "$d\*.bmp" | ForEach-Object {

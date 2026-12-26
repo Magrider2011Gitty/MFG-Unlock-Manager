@@ -58,7 +58,7 @@ jobs:
         if: matrix.bits == 64
         shell: cmd
         working-directory: rs/mfg/feeder
-        run: call host\build-host.bat && copy host\dlss5-feed-host64.exe ..\..\..\fertig\mfg-host64.exe
+        run: call host\build-host.bat && copy /y "%GITHUB_WORKSPACE%\rs\mfg\feeder\host\dlss5-feed-host64.exe" "%GITHUB_WORKSPACE%\fertig\mfg-host64.exe"
       - uses: ilammy/msvc-dev-cmd@v1
         with: { arch: '${{ matrix.arch }}' }
       - name: Testprogramm bauen
@@ -66,6 +66,8 @@ jobs:
         run: cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:mfg-fxwarm.exe /link d3d11.lib dxgi.lib user32.lib gdi32.lib
       - name: Prüfen
         shell: pwsh
-        run: .\reshade-mfg\pruefen.ps1 -Bits ${{ matrix.bits }}
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue | Out-Null
+          .\reshade-mfg\pruefen.ps1 -Bits ${{ matrix.bits }}
       - uses: actions/upload-artifact@v4
         with: { name: 'mfg-reshade${{ matrix.bits }}', path: fertig }

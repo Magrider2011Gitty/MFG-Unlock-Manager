@@ -21,6 +21,38 @@ static const char *MfgT(const char *de, const char *en)
     return g_mfg_lang == 1 ? en : de;
 }
 
+// Windows-Schrift statt der Pixelschrift von ReShade. ReShade baut seine Schriftsammlung bei Änderungen neu auf,
+// deshalb jedes Mal nachsehen, ob unsere noch darin ist. Fehlt die Datei, bleibt es bei ReShades Schrift.
+static ImFont *MfgFont(bool bold)
+{
+    static ImFont *fonts[2];
+    static std::string data[2];
+    static bool tried[2];
+    ImFontAtlas *atlas = ImGui::GetIO().Fonts;
+    if (fonts[bold] != nullptr)
+        for (ImFont *f : atlas->Fonts) if (f == fonts[bold]) return f;
+    fonts[bold] = nullptr;
+    if (!tried[bold])
+    {
+        tried[bold] = true;
+        char path[MAX_PATH] = "";
+        GetWindowsDirectoryA(path, MAX_PATH - 32);
+        strcat_s(path, bold ? "\\Fonts\\seguisb.ttf" : "\\Fonts\\segoeui.ttf");
+        FILE *f = nullptr;
+        if (fopen_s(&f, path, "rb") == 0 && f != nullptr)
+        {
+            char buf[65536];
+            for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;) data[bold].append(buf, n);
+            fclose(f);
+        }
+    }
+    if (data[bold].empty()) return nullptr;
+    ImFontConfig cfg;
+    cfg.FontDataOwnedByAtlas = false;
+    fonts[bold] = atlas->AddFontFromMemoryTTF(&data[bold][0], static_cast<int>(data[bold].size()), 16.0f, &cfg);
+    return fonts[bold];
+}
+
 // Beschriftungen der Einstellungen, die das Feeder-Menü auf Englisch mitbringt
 static const char *MfgLabel(const char *en)
 {
@@ -139,8 +171,9 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
     {
         const ImGuiStyle &st = ImGui::GetStyle();
         const float mult = st.FontSizeBase > 0.0f ? ImGui::GetFontSize() / st.FontSizeBase : 1.0f;
-        ImGui::PushFont(nullptr, 15.0f * s / (mult > 0.0f ? mult : 1.0f));
+        ImGui::PushFont(MfgFont(false), 16.0f * s / (mult > 0.0f ? mult : 1.0f));
     }
+    ImFont *const bold = MfgFont(true);
     const float u = 1.0f - g_panel_t, ease = 1.0f - u * u * u;
     const float x = right ? disp.x - w * ease : -w * (1.0f - ease);
 
@@ -190,7 +223,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         // ---- Kopf
         {
             const ImVec2 p = ImGui::GetCursorScreenPos();
-            dl->AddText(nullptr, fs * 1.6f, p, c_text, "DLSS 5", nullptr, 0.0f, nullptr);
+            dl->AddText(bold, fs * 1.6f, p, c_text, "DLSS 5", nullptr, 0.0f, nullptr);
             dl->AddText(ImVec2(p.x, p.y + fs * 1.6f + S(3.0f)), c_muted, "MFG Unlock Manager", nullptr);
             const float bs = S(28.0f);
             ImGui::SetCursorScreenPos(ImVec2(p.x + cw - bs, p.y));
@@ -215,6 +248,18 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         const bool have = tech.handle != 0, on = have && rt->get_technique_state(tech);
         const bool running  = g_panel_env.running == nullptr || g_panel_env.running();
         const bool starting = g_panel_env.starting != nullptr && g_panel_env.starting();
+        // Der Helfer: fehlt er ganz, oder meldet er sich seit einer Weile nicht?
+        static ULONGLONG looked = 0, waiting = 0;
+        static bool      host_there = true;
+        const ULONGLONG  tick = GetTickCount64();
+        if (g_panel_env.helper && tick - looked > 2000)
+        {
+            looked = tick;
+            char hp[MAX_PATH];
+            sprintf_s(hp, "%sdlss5-feed-host64.exe", g_panel_env.tool_dir);
+            host_there = GetFileAttributesA(hp) != INVALID_FILE_ATTRIBUTES;
+        }
+        if (!on || running) waiting = 0; else if (waiting == 0) waiting = tick;
         {
             const ImVec2 p = ImGui::GetCursorScreenPos();
             const float  h = S(64.0f);
@@ -233,9 +278,11 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
                             : !on ? MfgT("Du siehst das normale Spielbild", "You see the game's normal picture")
                             : g_br_backend == BR_BACKEND_NONE ? MfgT("RenoDX DLSS5 fehlt", "RenoDX DLSS5 is missing")
                             : running ? MfgT("läuft", "running")
+                            : !host_there ? MfgT("Der 64-Bit-Helfer fehlt", "The 64-bit helper is missing")
+                            : waiting != 0 && tick - waiting > 30000 ? MfgT("Der Helfer antwortet nicht (dlss5-feed.log)", "The helper does not answer (dlss5-feed.log)")
                             : starting ? MfgT("Der Helfer startet …", "The helper is starting …") : MfgT("Der Helfer startet neu …", "The helper is restarting …");
-            dl->AddText(nullptr, fs * 1.2f, ImVec2(p.x + S(16.0f), p.y + S(12.0f)), c_text, title, nullptr, 0.0f, nullptr);
-            dl->AddText(ImVec2(p.x + S(16.0f), p.y + S(16.0f) + fs * 1.2f), on && running && g_br_backend != BR_BACKEND_NONE ? c_accent : !on && have ? c_muted : c_amber, sub, nullptr);
+            dl->AddText(bold, fs * 1.15f, ImVec2(p.x + S(16.0f), p.y + S(11.0f)), c_text, title, nullptr, 0.0f, nullptr);
+            dl->AddText(ImVec2(p.x + S(16.0f), p.y + S(14.0f) + fs * 1.15f), on && running && g_br_backend != BR_BACKEND_NONE ? c_accent : !on && have ? c_muted : c_amber, sub, nullptr);
             // Schieber
             const float  tw = S(46.0f), th = S(24.0f), r = th * 0.5f;
             const ImVec2 t(q.x - S(16.0f) - tw, p.y + (h - th) * 0.5f);
@@ -269,7 +316,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         }
 
         // ---- Regler
-        const float foot = S(34.0f) + ImGui::GetFrameHeight() + fs * 5.2f + S(46.0f);
+        const float foot = S(34.0f) + ImGui::GetFrameHeight() + fs * 5.0f + S(46.0f);
         const bool  mixed = !BridgeLive() && BridgeAnyLive();
         bool        commit = false;
         ImGui::BeginChild("##mfgrows", ImVec2(0.0f, ImGui::GetContentRegionAvail().y - foot), 0, 0);
