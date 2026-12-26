@@ -201,7 +201,7 @@ namespace MFGUnlockManager
         {
             List<string> r = new List<string>();
             if (exeDir == null) return r;
-            foreach (string n in new[] { "dxgi.dll", "d3d12.dll", "d3d11.dll", "d3d10.dll", "d3d9.dll", "opengl32.dll", "dinput8.dll", "ReShade64.dll" })
+            foreach (string n in new[] { "dxgi.dll", "d3d12.dll", "d3d11.dll", "d3d10.dll", "d3d9.dll", "opengl32.dll", "dinput8.dll", "ReShade64.dll", "mfg-reshade32.dll", "mfg-reshade64.dll" })
             {
                 string p = Path.Combine(exeDir, n);
                 if (IsReShadeFile(p)) r.Add(p);

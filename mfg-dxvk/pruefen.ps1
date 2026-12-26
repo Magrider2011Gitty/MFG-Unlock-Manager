@@ -49,7 +49,8 @@ Soll ($log -match 'vkCreateInstance' -and $log -match 'vkCreateSwapchainKHR') 'R
 Soll ($log -match 'Registered add-on "DLSS 5 Feed" \(built-in\)') 'Feeder eingebaut'
 Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
 Soll ($fl -match '\[panel\] shown') 'Menü öffnet mit F8'
-if ($Bits -eq 32) { Soll ((Lies "$d\host64\dlss5-feed-host.log") -match 'dlss5-feed-host64|commit mfg-r') '64-Bit-Helfer läuft an' }
+# Software-Vulkan kann keine Bilder mit anderen Programmen teilen; genau dort und erst dort muss der Feeder aufhören
+if ($Bits -eq 32) { Soll ($fl -match 'vkCreateDevice hook installed' -and $fl -match 'first frame fed' -and $fl -match 'external_memory_win32\s+unsupported by driver') 'Feeder erreicht den Austausch mit dem 64-Bit-Helfer (mehr geht ohne NVIDIA-Karte nicht)' }
 $reg = foreach ($k in 'HKCU:\Software\Khronos\Vulkan\ImplicitLayers', 'HKLM:\Software\Khronos\Vulkan\ImplicitLayers', 'HKLM:\Software\WOW6432Node\Khronos\Vulkan\ImplicitLayers') { if (Test-Path $k) { (Get-Item $k).Property } }
 Soll (-not ($reg -match 'ReShade')) 'Kein Eintrag in der Registry'
 

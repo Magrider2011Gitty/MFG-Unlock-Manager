@@ -106,12 +106,12 @@ namespace MFGUnlockManager
             btnRsGame.Text = rsOursF ? (g.Outdated.Contains("ReShade") ? "Update ▾" : "ReShade ▾") : "Nur ReShade";
             if (g.WrongProxy != null) { SetCheck(0, 0, "ReShade als " + g.WrongProxy + " – wird von diesem Spiel nie geladen"); btnRsGame.Visible = true; btnRsGame.Text = "Proxy korrigieren"; }
             bool needDgv = Legacy.NeedsDgVoodoo(g), hasDgv = Legacy.HasDgVoodoo(g.ExeDir);
-            bool apiBad = needDgv && !g.Is32;   // 64-Bit-DX9 → DXVK, nicht automatisiert
+            bool dxvk = Dxvk.Active(g), apiBad = needDgv && !g.Is32 && !Dxvk.Suits(g);   // 64-Bit-DX9 läuft über DXVK
             SetCheck(1, apiBad && !g.FeedPresent ? 0 : (g.Api == "?" || !g.Analyzed ? 2 : (needDgv && !hasDgv ? 2 : 1)),
                 "Grafik-API: " + (g.Analyzed ? g.Api : "…") + (g.Is32 ? " · 32-Bit (Helfer host64)" : " · 64-Bit")
-                + (needDgv ? (hasDgv ? " · dgVoodoo2 → D3D11 ✓" : g.Is32 ? " · dgVoodoo2 wird eingerichtet" : " – DXVK nötig") : ""));
-            btnDgv.Visible = g.Is32 && (needDgv || hasDgv);
-            btnDgv.Text = hasDgv ? "dgVoodoo ▾" : "dgVoodoo2";
+                + (needDgv ? (dxvk ? " · DXVK → Vulkan ✓" : hasDgv ? " · dgVoodoo2 → D3D11 ✓" : g.Is32 ? " · dgVoodoo2 wird eingerichtet" : " · DXVK wird eingerichtet") : ""));
+            btnDgv.Visible = g.Is32 ? needDgv || hasDgv : dxvk || (Dxvk.Suits(g) && g.FeedPresent);
+            btnDgv.Text = dxvk || !g.Is32 ? "DXVK ▾" : hasDgv ? "dgVoodoo ▾" : "dgVoodoo2";
             SetCheck(2, g.FeedPresent ? 1 : 0, g.FeedPresent ? "Feeder " + (g.FeedTag.Length > 0 ? g.FeedTag : "(manuell)") + " · DLSS5_Feed.fx" : "Feeder-Addon noch nicht installiert");
             if (g.Is32)
             {
@@ -241,6 +241,15 @@ namespace MFGUnlockManager
         {
             GameEntry g = Selected();
             if (g == null || g.ExeDir == null) return;
+            if (Dxvk.Active(g) || !g.Is32)
+            {
+                ContextMenuStrip x = new ContextMenuStrip();
+                x.Items.Add(DxvkItem(g));
+                x.Items.Add("DXVK-Einstellungen öffnen (dxvk.conf)").Click += delegate { Guard(delegate { Process.Start("notepad.exe", "\"" + Path.Combine(g.ExeDir, Dxvk.Conf) + "\""); }); };
+                x.Items[1].Enabled = Dxvk.Active(g);
+                ShowMenu(x, btnDgv);
+                return;
+            }
             if (!Legacy.HasDgVoodoo(g.ExeDir))
             {
                 Guard(delegate
@@ -272,6 +281,8 @@ namespace MFGUnlockManager
             };
             m.Items.Add("Empfohlene Einstellungen wiederherstellen").Click += delegate { Guard(delegate { Legacy.ConfigureDgVoodoo(conf); Log("dgVoodoo.conf: empfohlene Feeder-Einstellungen gesetzt."); }); };
             m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(DxvkItem(g));
+            m.Items.Add(new ToolStripSeparator());
             m.Items.Add("dgVoodoo2 entfernen").Click += delegate
             {
                 Guard(delegate
@@ -297,6 +308,7 @@ namespace MFGUnlockManager
             Components.SetupFeeder(g, settings, games.ToList(), Log, null);
             ScanGame(g, true);
             RefreshList(g.Root);
+            if (Dxvk.Suits(g) && !Dxvk.Active(g)) { SetDxvk(g, true); return; }
             Log("✓ Feeder eingerichtet. Spiel starten und im ReShade-Menü (Pos1) den Bewegungsvektor-Effekt und direkt darunter „DLSS 5 Feed“ aktivieren.");
         }
 

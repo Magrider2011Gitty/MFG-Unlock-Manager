@@ -177,6 +177,7 @@ namespace MFGUnlockManager
         public static void Disable(GameEntry g, Action<string> log)
         {
             if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
+            Dxvk.Disable(g, log);
             string f = FileIn(g.ExeDir);
             if (f == null) return;
             if (!File.Exists(f + Std)) throw new Exception("Die ursprüngliche " + Path.GetFileName(f) + " fehlt (" + Path.GetFileName(f) + Std + ") – bitte „ReShade installieren“ nutzen.");
@@ -191,11 +192,12 @@ namespace MFGUnlockManager
         public static bool Around(GameEntry g, Action<string> log, Action work)
         {
             if (!Active(g)) return false;
+            bool dxvk = Dxvk.Active(g);
             Disable(g, delegate { });
             try { work(); }
             finally
             {
-                try { Enable(g, delegate { }); log(g.Name + ": „ReShade mit MFG“ wieder eingeschaltet."); }
+                try { Enable(g, delegate { }); if (dxvk) Dxvk.Enable(g, delegate { }); log(g.Name + ": „ReShade mit MFG“" + (dxvk ? " und DXVK" : "") + " wieder eingeschaltet."); }
                 catch (Exception ex) { log("⚠ " + g.Name + ": „ReShade mit MFG“ konnte nicht wieder eingeschaltet werden: " + ex.Message); }
             }
             return true;

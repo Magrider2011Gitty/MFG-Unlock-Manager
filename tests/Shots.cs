@@ -1,4 +1,4 @@
-// Macht Bilder vom Fenster und den Menüs, damit man das Aussehen ohne Windows-PC prüfen kann (nur GitHub Actions).
+﻿// Macht Bilder vom Fenster und den Menüs, damit man das Aussehen ohne Windows-PC prüfen kann (nur GitHub Actions).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -85,6 +85,8 @@ namespace MFGUnlockManager
             RefreshGameState(g);
             Must(!Bundle.Active(g) && g.FeedPresent, "zurückgeschaltet");
             Must(Equal(before, Snap(d)), "jede Datei ist wieder die ursprüngliche");
+            DxvkTest(g, log);
+            RefreshGameState(g);
             g.AntiCheat = "Test"; bool blocked = false;
             try { Bundle.Enable(g, log); } catch { blocked = true; }
             g.AntiCheat = null;
@@ -92,6 +94,53 @@ namespace MFGUnlockManager
             Bundle.Enable(g, log);
             RefreshGameState(g); RefreshList(g.Root);
             Console.WriteLine(bad == 0 ? "ERG Umschalten: alles in Ordnung" : "ERG Umschalten: " + bad + " Fehler");
+        }
+
+        // Auf DXVK umschalten und zurück; auch hier muss danach jede Datei wieder dieselbe sein
+        void DxvkTest(GameEntry g, Action<string> log)
+        {
+            string src = Environment.GetEnvironmentVariable("MFG_DXVK_DIR"), d = g.ExeDir, api = g.Api;
+            if (string.IsNullOrEmpty(src)) { Must(false, "DXVK-Build für den Test fehlt"); return; }
+            Directory.CreateDirectory(Dxvk.Folder);
+            foreach (string f in Directory.GetFiles(src)) File.Copy(f, Path.Combine(Dxvk.Folder, Path.GetFileName(f)), true);
+            settings.Set("mdx.tag", "mfg-dxvk-test"); settings.Save();
+            g.Api = "DX9";
+            Must(Dxvk.Ready && Dxvk.Suits(g) && !Dxvk.Active(g), "DXVK bereit");
+            Dictionary<string, string> before = Snap(d);
+            bool no = false; try { Dxvk.Enable(g, log); } catch { no = true; }
+            Must(no && Equal(before, Snap(d)), "ohne „ReShade mit MFG“ abgelehnt, nichts verändert");
+            Bundle.Enable(g, log);
+            Dictionary<string, string> bundle = Snap(d);
+            File.WriteAllText(Path.Combine(d, "d3d9.dll"), "fremd"); no = false; try { Dxvk.Enable(g, log); } catch { no = true; }
+            File.Delete(Path.Combine(d, "d3d9.dll"));
+            Must(no && Equal(bundle, Snap(d)), "fremde d3d9.dll bleibt unangetastet");
+            Dxvk.Enable(g, log);
+            RefreshGameState(g);
+            Must(Dxvk.Active(g) && Bundle.Active(g) && Bundle.FeederOn(d) && g.HasReShade && g.FeedPresent && g.WrongProxy == null && Legacy.HasDgVoodoo(d), "DXVK an, ReShade und Feeder weiter erkannt");
+            Must(File.Exists(Path.Combine(d, "mfg-reshade32.dll")) && !File.Exists(Path.Combine(d, "dxgi.dll")) && File.ReadAllText(Path.Combine(d, Dxvk.Layer)).Contains("mfg-reshade32.dll"), "ReShade liegt als Vulkan-Schicht bereit");
+            Must(!g.Outdated.Contains(Dxvk.Name) && !g.Outdated.Contains(Bundle.Name), "gilt als aktuell");
+            Must(Diagnose(g).Contains("DXVK mit MFG (DirectX 9"), "Diagnose nennt DXVK");
+            bool normal = false;
+            Bundle.Around(g, log, delegate { normal = !Dxvk.Active(g) && !Bundle.Active(g) && File.Exists(Path.Combine(d, "dxgi.dll")); });
+            Must(normal && Dxvk.Active(g) && Bundle.Active(g), "Arbeiten an der Einrichtung schalten beides aus und wieder an");
+            File.AppendAllText(Path.Combine(d, "d3d9.dll"), "x");
+            Must(Dxvk.Outdated(g), "abweichendes DXVK wird bemerkt"); Dxvk.Refresh(g, settings, log); Must(!Dxvk.Outdated(g), "und aktualisiert");
+            Dxvk.Disable(g, log);
+            Must(!Dxvk.Active(g) && Bundle.Active(g) && Equal(bundle, Snap(d)), "zurück: jede Datei ist wieder die vorherige");
+            Dxvk.Enable(g, log); Bundle.Disable(g, log);
+            Must(!Dxvk.Active(g) && !Bundle.Active(g) && Equal(before, Snap(d)), "„ReShade mit MFG“ ausschalten nimmt DXVK mit zurück");
+            Bundle.Enable(g, log); g.AntiCheat = "Test"; no = false; try { Dxvk.Enable(g, log); } catch { no = true; } g.AntiCheat = null;
+            Must(no && !Dxvk.Active(g), "DXVK bei Anti-Cheat gesperrt");
+            Bundle.Disable(g, log);
+            // 64-Bit: ReShade liegt als d3d9.dll und macht Platz
+            g.Is32 = false; string p = Path.Combine(d, "d3d9.dll"), x = Path.Combine(d, "dxgi.dll"), keep = Path.Combine(Path.GetDirectoryName(d), "keep.dll");
+            File.Move(x, keep); File.Copy(settings.Get("rs.dll"), p);
+            Dictionary<string, string> b64 = Snap(d);
+            Bundle.Enable(g, log); Dxvk.Enable(g, log);
+            Must(Dxvk.Active(g) && Bundle.Active(g) && Components.IsPe64(p) && File.Exists(Path.Combine(d, "mfg-reshade64.dll")), "64-Bit-Spiel: DXVK übernimmt d3d9.dll von ReShade");
+            Bundle.Disable(g, log);
+            Must(Equal(b64, Snap(d)), "64-Bit-Spiel: alles wieder wie vorher");
+            File.Delete(p); File.Move(keep, x); g.Is32 = true; g.Api = api;
         }
 
         internal void Shots(string dir)
