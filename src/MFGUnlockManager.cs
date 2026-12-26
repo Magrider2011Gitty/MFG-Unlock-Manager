@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.48";
+        public const string AppVersion = "3.49";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -379,7 +379,7 @@ namespace MFGUnlockManager
         {
             List<string> hits = new List<string>();
             if (string.IsNullOrEmpty(exeDir)) return hits;
-            foreach (string n in new[] { "dxgi.dll", "d3d12.dll", "d3d11.dll", "d3d10.dll", "d3d9.dll", "opengl32.dll", "dinput8.dll", "ReShade64.dll" })
+            foreach (string n in new[] { "dxgi.dll", "d3d12.dll", "d3d11.dll", "d3d10.dll", "d3d9.dll", "opengl32.dll", "dinput8.dll", "ReShade64.dll", "mfg-reshade32.dll", "mfg-reshade64.dll" })
             {
                 string p = Path.Combine(exeDir, n);
                 if (!File.Exists(p)) continue;

@@ -3,7 +3,7 @@ name: Bilder
 on:
   workflow_dispatch:
   push:
-    branches: [ menu-stil, mfg-reshade ]
+    branches: [ menu-stil, mfg-reshade, mfg-dxvk ]
 permissions:
   contents: read
   actions: read
@@ -18,14 +18,22 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir bundle
-          for b in main mfg-reshade; do
+          for b in main mfg-reshade mfg-dxvk; do
             id=$(gh run list --workflow reshade.yml --branch $b --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
             [ -n "$id" ] && gh run download "$id" --dir dl && find dl -type f -exec cp {} bundle/ ';' && rm -rf dl
           done; ls -l bundle
+          mkdir dxvk
+          for b in main mfg-dxvk; do
+            # Der Bau zählt, auch wenn eine Prüfung im selben Lauf noch offen ist
+            for id in $(gh run list --workflow dxvk.yml --branch $b --limit 5 --json databaseId --jq '.[].databaseId'); do
+              gh run download "$id" --name dxvk --dir dl2 2>/dev/null && cp dl2/*.dll dxvk/ && rm -rf dl2 && break
+            done
+          done; cp mfg-dxvk/*.json dxvk/; ls -l dxvk
       - name: Bauen und Bilder machen
         shell: pwsh
         run: |
           if (Get-ChildItem bundle) { $env:MFG_BUNDLE_DIR = "$PWD\bundle" }
+          $env:MFG_DXVK_DIR = "$PWD\dxvk"
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $csc /nologo /target:exe /platform:x64 /codepage:65001 /out:shots.exe /main:MFGUnlockManager.ShotsMain /win32manifest:src\app.manifest /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll src\*.cs tests\Shots.cs
           if ($LASTEXITCODE) { exit 1 }

@@ -10,6 +10,7 @@ wird er übersprungen (Warnung im Build), der Build läuft trotzdem.
 | `0002-cfg-spaces.patch` | `dlss5-feed.cfg` darf Leerzeichen um das „=“ haben. Vorher wurden solche Zeilen stillschweigend ignoriert. |
 | `0003-restore-matches-late-output.patch` | Über den 64-Bit-Helfer kommt das DLSS-5-Bild ein Bild später zurück. „Restore“ legt jetzt die Details des dazu passenden Bildes darüber, nicht die des nächsten (Nachziehen). |
 | `0004-fit-solver-compiles-fast.patch` | ReShade 6.9 brauchte für den Effekt rund 5 Minuten und fast den ganzen Speicher eines 32-Bit-Spiels. Schuld war eine einzige Schleife, deren 920 Runden der HLSL-Compiler vorab durchspielte. Die Rechnung bleibt gleich. |
+| `0005` | Anschlüsse für den fest eingebauten Feeder in „ReShade mit MFG“ (eigenes Menü, F8). |
 
 Nach jeder Änderung an den Patches die Zahl in `REVISION` erhöhen: Daran erkennt das Tool den neuen Build.
 

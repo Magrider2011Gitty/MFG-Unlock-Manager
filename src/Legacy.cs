@@ -32,6 +32,7 @@ namespace MFGUnlockManager
         public static bool HasDgVoodoo(string exeDir)
         {
             if (exeDir == null) return false;
+            if (Dxvk.Active(exeDir)) return true;   // „DXVK mit MFG“ übernimmt dieselbe Aufgabe
             return new[] { "d3d9.dll", "d3d8.dll", "ddraw.dll" }.Any(n => IsDgVoodoo(Path.Combine(exeDir, n)));
         }
 
@@ -79,7 +80,7 @@ namespace MFGUnlockManager
         public static void InstallDgVoodoo(GameEntry g, Settings st, Dictionary<string, string> man, Action<string> say, Action<string> log, bool dry)
         {
             if (!dry) Bundle.Suspend(g, log);
-            if (!g.Is32) throw new Exception("64-Bit-DirectX-9-Spiel: Hier empfiehlt die Feeder-Doku DXVK (DX9 → Vulkan) statt dgVoodoo2 – das richtet das Tool nicht automatisch ein.");
+            if (!g.Is32) throw new Exception("64-Bit-DirectX-9-Spiel: dgVoodoo2 gibt es hier nicht – bitte „DLSS 5 einrichten“ nutzen, das nimmt „DXVK mit MFG“.");
             if (!Directory.Exists(st.Get("dgv.root")))
             {
                 if (dry) say("dgVoodoo2 herunterladen (" + DgvRepo + ")");

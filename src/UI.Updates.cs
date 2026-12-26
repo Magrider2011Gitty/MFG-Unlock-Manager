@@ -65,6 +65,7 @@ namespace MFGUnlockManager
             {
                 try
                 {
+                    if (!g.Running && Dxvk.Outdated(g)) Dxvk.Refresh(g, settings, Log);
                     if (!g.Running && Bundle.Outdated(g)) { Bundle.Refresh(g, settings, Log); continue; }
                     if (g.Running || g.ExeDir == null || !Probe.Installed(g) || !Probe.Outdated(g, settings)) continue;
                     Probe.Refresh(g, settings, Log);

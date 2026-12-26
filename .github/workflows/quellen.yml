@@ -1,0 +1,39 @@
+# Sichert den Quellcode aller offenen Bausteine in diesem Repo (Release „quellen“), samt Lizenzen und Untermodulen.
+# Verschwindet ein Projekt, bauen unsere Workflows daraus weiter (tools/quelle.sh). Neue Fassungen kommen dazu, alte bleiben.
+name: Quellen sichern
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 3 * * 2'
+  push:
+    branches: [ main, mfg-dxvk ]
+    paths: [ '.github/workflows/quellen.yml', 'reshade-mfg/VERSIONEN', 'mfg-dxvk/VERSIONEN' ]
+permissions:
+  contents: write
+jobs:
+  sichern:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sichern
+        run: |
+          set -euo pipefail
+          . <(grep -E '^(RESHADE|FEEDER)=' reshade-mfg/VERSIONEN); . <(grep -E '^DXVK=' mfg-dxvk/VERSIONEN)
+          gh release view quellen >/dev/null 2>&1 || gh release create quellen --prerelease --target "$GITHUB_SHA" --title "Quellcode-Sicherung" \
+            --notes "Unveränderte Kopien des Quellcodes der offenen Projekte, aus denen wir bauen, mit ihren Lizenzen. Rechte und Urheber: siehe LICENSE im jeweiligen Archiv."
+          da=$(gh release view quellen --json assets --jq '.assets[].name')
+          sichere() {   # name url ref [immer]
+            local f="$1-$3.tar.gz"
+            if grep -qxF "$f" <<<"$da" && [ -z "${4:-}" ]; then echo "schon da: $f"; return; fi
+            rm -rf q; git clone -q --depth 1 --branch "$3" --recurse-submodules --shallow-submodules "$2" q
+            git -C q log -1 --format='%H %ad' > q/STAND.txt; echo "$2 $3" >> q/STAND.txt
+            find q -name .git -prune -exec rm -rf {} +
+            tar -czf "$f" -C q .; ls -l "$f"; gh release upload quellen "$f" --clobber
+          }
+          sichere reshade "https://github.com/crosire/reshade.git" "$RESHADE"
+          sichere feeder "https://github.com/jlrouzies-fr/DLSS5-Feeder.git" "$FEEDER"
+          sichere dxvk "https://github.com/doitsujin/dxvk.git" "$DXVK"
+          sichere reshade-shaders "https://github.com/crosire/reshade-shaders.git" slim
+          sichere vulkan-headers "https://github.com/KhronosGroup/Vulkan-Headers.git" main

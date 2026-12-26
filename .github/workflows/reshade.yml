@@ -4,10 +4,12 @@ name: ReShade mit MFG
 on:
   workflow_dispatch:
   push:
-    branches: [ main, mfg-reshade ]   # mfg-reshade: nur bauen und prüfen
-    paths: [ 'reshade-mfg/**', 'feeder-patches/**', 'probe/**', 'tools/fxwarm/**', '.github/workflows/reshade.yml' ]
+    branches: [ main, mfg-reshade, mfg-dxvk ]   # Arbeitszweige: nur bauen und prüfen
+    paths: [ 'reshade-mfg/**', 'feeder-patches/**', 'probe/**', 'tools/fxwarm/**', 'tools/quelle.sh', '.github/workflows/reshade.yml' ]
 permissions:
   contents: write
+env:
+  QUELLEN_ZUERST: ${{ github.ref != 'refs/heads/main' && 'sicherung' || '' }}
 jobs:
   bauen:
     runs-on: windows-2022
@@ -27,20 +29,22 @@ jobs:
         run: |
           set -euo pipefail
           . <(grep -E '^(RESHADE|FEEDER|REV)=' reshade-mfg/VERSIONEN | tr -d '\r')
-          git clone -q --branch "$RESHADE" --recurse-submodules --shallow-submodules https://github.com/crosire/reshade.git rs
+          bash tools/quelle.sh reshade https://github.com/crosire/reshade.git "$RESHADE" rs
+          # Versionsnummer festlegen: aus der Sicherung gibt es keine Git-Tags, das Bauskript zählt nur noch die letzte Stelle hoch
+          echo "#define VERSION_FULL $(sed 's/^v//' <<<"$RESHADE").0" > rs/res/version.h
           for p in reshade-mfg/patches/*.patch; do git -C rs apply "../$p"; echo "ok $p"; done
           mkdir rs/mfg; cp reshade-mfg/src/* rs/mfg/
           mkdir rs/mfg/probe; cp probe/src/probe.cpp rs/mfg/probe/
-          git clone -q --branch "$FEEDER" https://github.com/jlrouzies-fr/DLSS5-Feeder.git rs/mfg/feeder
+          bash tools/quelle.sh feeder https://github.com/jlrouzies-fr/DLSS5-Feeder.git "$FEEDER" rs/mfg/feeder
           for p in feeder-patches/*.patch; do git -C rs/mfg/feeder apply "$PWD/$p"; echo "ok $p"; done
-          git clone -q --depth 1 --branch slim https://github.com/crosire/reshade-shaders.git rsfx
+          bash tools/quelle.sh reshade-shaders https://github.com/crosire/reshade-shaders.git slim rsfx
           cp rsfx/Shaders/ReShade.fxh rs/mfg/
           git clone -q --filter=blob:none --no-checkout --depth 1 https://github.com/NVIDIA/DLSS.git dlss
           git -C dlss sparse-checkout set --no-cone '/include/**' '/lib/**'; git -C dlss checkout -q
           cd rs/mfg/feeder; mkdir -p external/ngx/libs external/vulkan/vulkan external/vulkan/vk_video
           find ../../../dlss -name 'nvsdk_ngx*.h' -exec cp {} external/ngx/ ';'
           cp ../../../dlss/lib/Windows_x86_64/x64/nvsdk_ngx_{s,d}.lib external/ngx/libs/
-          git clone -q --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git "$RUNNER_TEMP/vkh"
+          bash "$GITHUB_WORKSPACE/tools/quelle.sh" vulkan-headers https://github.com/KhronosGroup/Vulkan-Headers.git main "$RUNNER_TEMP/vkh"
           cp "$RUNNER_TEMP/vkh"/include/vulkan/*.h external/vulkan/vulkan/; cp "$RUNNER_TEMP/vkh"/include/vk_video/*.h external/vulkan/vk_video/
           echo "MfgFeedId=mfg-r$REV" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5

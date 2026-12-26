@@ -120,6 +120,46 @@ namespace MFGUnlockManager
             return i;
         }
 
+        // Schaltet auf „DXVK mit MFG“ um oder zurück. „ReShade mit MFG“ gehört dazu und wird bei Bedarf mit eingeschaltet.
+        void SetDxvk(GameEntry g, bool on)
+        {
+            NotRunning(g);
+            RunBg(Dxvk.Name, delegate
+            {
+                if (on)
+                {
+                    if (!Dxvk.Ready || settings.Get("mdx.tag").Length == 0) Dxvk.Update(settings, Log);
+                    bool had = Bundle.Active(g);
+                    if (!had)
+                    {
+                        if (!Bundle.Ready || settings.Get("mrs.tag").Length == 0) Bundle.Update(settings, Log);
+                        Bundle.Enable(g, Log);
+                    }
+                    try { Dxvk.Enable(g, Log); }
+                    catch { if (!had) Bundle.Disable(g, Log); throw; }
+                }
+                else Dxvk.Disable(g, Log);
+                Ui(delegate { ScanGame(g, false); RefreshList(g.Root); });
+            }, null);
+        }
+
+        ToolStripMenuItem DxvkItem(GameEntry g)
+        {
+            bool on = Dxvk.Active(g);
+            ToolStripMenuItem i = new ToolStripMenuItem(g.Is32 ? "DXVK statt dgVoodoo2 (Vulkan, zum Ausprobieren)" : "DXVK (DirectX 9 über Vulkan)");
+            i.Checked = on;
+            i.Enabled = !g.Running && (on || (Dxvk.Suits(g) && g.HasReShade && g.AntiCheat == null && settings.Get("upd.repo").Length > 0));
+            i.Click += delegate
+            {
+                Guard(delegate
+                {
+                    if (!on && Msg(this, "„DXVK mit MFG“ ist unser eigener DXVK-Build. Er übersetzt DirectX 9 nach Vulkan" + (g.Is32 ? " und ersetzt dafür dgVoodoo2" : "") + ". „ReShade mit MFG“ wird mit eingeschaltet, falls es noch aus ist.\n\nDie jetzigen Dateien werden nur zur Seite gelegt; ein Klick im selben Menü holt sie zurück. Nur für Einzelspieler-Spiele.\n\nJetzt laden und einschalten?", Dxvk.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                    SetDxvk(g, !on);
+                });
+            };
+            return i;
+        }
+
         // „Empfohlen einstellen“: bietet vorher „ReShade mit MFG“ an, wenn das Spiel es noch nicht hat
         void RecommendFeeder(GameEntry g)
         {

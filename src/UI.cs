@@ -149,7 +149,7 @@ namespace MFGUnlockManager
             if (g == null) return StatusInfo.Of(null);
             StatusInfo s = new StatusInfo();
             if (!g.Analyzed) { s.State = St.NoFg; s.Short = "wird analysiert …"; s.Title = "WIRD ANALYSIERT …"; s.Detail = "Grafik-API und Bausteine werden geprüft."; s.Color = Theme.Gray; return s; }
-            if (Legacy.NeedsDgVoodoo(g) && !g.Is32 && !g.FeedPresent) { s.State = St.Incomplete; s.Short = "64-Bit-DX9 · DXVK nötig"; s.Title = "64-BIT-DIRECTX-9-SPIEL"; s.Detail = "Hier empfiehlt die Feeder-Doku DXVK (DX9 → Vulkan) statt dgVoodoo2 – das richtet das Tool nicht automatisch ein."; s.Color = Theme.Amber; return s; }
+            if (Legacy.NeedsDgVoodoo(g) && !g.Is32 && !g.FeedPresent) { s.State = St.Ready; s.Short = "64-Bit-DX9 · über DXVK"; s.Title = "BEREIT FÜR DLSS 5 (DIRECTX 9, 64-BIT)"; s.Detail = "DXVK übersetzt DirectX 9 nach Vulkan, dort arbeiten ReShade und der Feeder. „DLSS 5 einrichten“ legt alles automatisch an. Neu und noch wenig erprobt."; s.Color = Theme.Blue; return s; }
             if (g.Is32 && !g.FeedPresent)
             {
                 bool dgv = Legacy.NeedsDgVoodoo(g);
@@ -188,6 +188,7 @@ namespace MFGUnlockManager
                 if (g.Consumer == null) miss.Add("Consumer");
                 if (!g.HasDlssnr) miss.Add("nvngx_dlssnr");
                 if (!g.HasDlssBeside) miss.Add("nvngx_dlss");
+                if (Legacy.NeedsDgVoodoo(g) && !Legacy.HasDgVoodoo(g.ExeDir)) miss.Add("DXVK");
             }
             if (miss.Count > 0) { s.State = St.Incomplete; s.Short = "Feeder · fehlt: " + string.Join(", ", miss.ToArray()); s.Title = "FEEDER UNVOLLSTÄNDIG"; s.Detail = "Es fehlt noch: " + string.Join(", ", miss.ToArray()) + "."; s.Color = Theme.Amber; return s; }
             if (g.Running)
@@ -1238,6 +1239,7 @@ namespace MFGUnlockManager
                 g.NrHotkey = g.NrToggleVk > 0 ? Components.KeyName(g.NrToggleVk) : "Einfg";
             }
             if (Bundle.Outdated(g)) od.Add(Bundle.Name);
+            if (Dxvk.Outdated(g)) od.Add(Dxvk.Name);
             if (!Bundle.Active(g) && g.FeedTag.Length > 0 && settings.Get("feed.tag").Length > 0 && g.FeedTag != settings.Get("feed.tag")) od.Add("Feeder");
             if (g.BridgeTag.Length > 0 && settings.Get("bridge.tag").Length > 0 && g.BridgeTag != settings.Get("bridge.tag")) od.Add("Bridge");
             string rv;

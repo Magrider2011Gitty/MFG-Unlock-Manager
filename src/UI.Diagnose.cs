@@ -109,7 +109,7 @@ namespace MFGUnlockManager
                 + (p.Fps > 0 ? "  ·  " + p.Fps.ToString("0") + " FPS (schlechtestes Bild " + p.WorstMs.ToString("0.0") + " ms)" : ""));
             string short_ = p.Api == "d3d9" ? "DX9" : p.Api == "d3d10" ? "DX10" : p.Api == "d3d11" ? "DX11" : p.Api == "d3d12" ? "DX12" : p.Api == "vulkan" ? "Vulkan" : p.Api == "opengl" ? "OpenGL" : "";
             if (short_.Length > 0 && g.Api.Length > 0 && g.Api.IndexOf(short_, StringComparison.OrdinalIgnoreCase) < 0)
-                sb.AppendLine("  Hinweis: Scan vermutete " + g.Api + ", ReShade läuft tatsächlich auf " + p.ApiText + (Legacy.HasDgVoodoo(g.ExeDir) ? " (über dgVoodoo – so gewollt)." : "."));
+                sb.AppendLine("  Hinweis: Scan vermutete " + g.Api + ", ReShade läuft tatsächlich auf " + p.ApiText + (Dxvk.Active(g) ? " (über DXVK – so gewollt)." : Legacy.HasDgVoodoo(g.ExeDir) ? " (über dgVoodoo – so gewollt)." : "."));
             if (p.DepthMaxSamples == 0) sb.AppendLine("  ⚠ Kein Tiefenpuffer gesehen – Effekte mit Tiefe (DLSS 5 Feed, Lumenite) bekommen keine Tiefe.");
             else if (p.DepthMsaa > 0) sb.AppendLine("  ✗ Tiefenpuffer mit MSAA (" + p.DepthMaxSamples + "x) – im Spiel Kantenglättung/MSAA ausschalten, sonst sieht ReShade keine Tiefe.");
             else sb.AppendLine("  ✓ Tiefenpuffer vorhanden (ohne MSAA).");
@@ -142,7 +142,7 @@ namespace MFGUnlockManager
             sb.AppendLine();
             sb.AppendLine("Proxy-DLLs neben der EXE:");
             bool anyProxy = false;
-            foreach (string n in new[] { "dxgi.dll", "d3d12.dll", "d3d11.dll", "d3d10.dll", "d3d9.dll", "opengl32.dll", "winmm.dll", "version.dll", "dbghelp.dll", "wininet.dll", "winhttp.dll", "dinput8.dll", "ReShade64.dll" })
+            foreach (string n in new[] { "dxgi.dll", "d3d12.dll", "d3d11.dll", "d3d10.dll", "d3d9.dll", "opengl32.dll", "winmm.dll", "version.dll", "dbghelp.dll", "wininet.dll", "winhttp.dll", "dinput8.dll", "ReShade64.dll", "mfg-reshade32.dll", "mfg-reshade64.dll" })
             {
                 string p = Path.Combine(dir, n);
                 if (!File.Exists(p)) continue;
@@ -156,6 +156,7 @@ namespace MFGUnlockManager
                 sb.AppendLine("  ✗ ReShade liegt als " + g.WrongProxy + " im Ordner. Das Spiel nutzt DirectX 12/Vulkan und lädt diese Datei nie – deshalb erscheint im Spiel nichts."
                     + " Abhilfe: in der Checkliste „Proxy korrigieren“ (benennt sie in dxgi.dll um). Im Spiel DirectX 12 wählen; für Vulkan das offizielle ReShade-Setup mit „Vulkan“ nutzen.");
             sb.AppendLine();
+            Dxvk.Describe(sb, g);
             AppendProbe(sb, g);
             AppendGood(sb, g);
             AppendQuality(sb, g);
