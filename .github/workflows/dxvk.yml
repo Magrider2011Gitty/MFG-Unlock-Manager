@@ -4,7 +4,7 @@ name: DXVK bauen
 on:
   workflow_dispatch:
   push:
-    branches: [ main, mfg-dxvk ]   # mfg-dxvk: nur bauen und prüfen
+    branches: [ main, mfg-dxvk, dxvk-schicht ]   # mfg-dxvk: nur bauen und prüfen
     paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', '.github/workflows/dxvk.yml' ]
 permissions:
   contents: write

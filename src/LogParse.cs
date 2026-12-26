@@ -68,6 +68,15 @@ namespace MFGUnlockManager
             return !Regex.IsMatch(rsText ?? "", @"(Successfully compiled|Failed to compile)\s+'?""?[^'""\r\n]*?" + Regex.Escape(fx), RegexOptions.IgnoreCase);
         }
 
+        // Pfad des ReShade, das im Spiel lief, wenn es nicht aus dem Spielordner kam (sonst null)
+        public static string ForeignReShade(string rsText, string exeDir)
+        {
+            Match m = Regex.Match(rsText ?? "", @"Initializing crosire's ReShade[^\r\n]*? loaded from '([^'\r\n]+)'");
+            if (!m.Success || string.IsNullOrEmpty(exeDir)) return null;
+            string p = m.Groups[1].Value;
+            return p.StartsWith(exeDir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) ? null : p;
+        }
+
         public static NrVerdict Verdict(string hostRsText)
         {
             Match v = Regex.Matches(hostRsText ?? "", @"NR-VERDICT v\d+ state=(\w+) stage=(\S+)[^\r\n]*?evals=(\d+)").Cast<Match>().LastOrDefault();

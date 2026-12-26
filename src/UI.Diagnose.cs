@@ -192,7 +192,7 @@ namespace MFGUnlockManager
                 }
                 foreach (string line in CompileFindings(g, rsText)) sb.AppendLine(line);
                 if (FeedCompiling(g)) sb.AppendLine("  ⏳ DLSS5_Feed.fx wird noch übersetzt – bis dahin läuft DLSS 5 NICHT, das Bild ist das normale Spielbild. Spiel offen lassen (nur beim ersten Mal nötig).");
-                else if (g.FeedPresent && !g.Running && LogParse.CompilePending(rsText, "DLSS5_Feed.fx")) sb.AppendLine("  ⚠ Das Spiel wurde beendet, bevor DLSS5_Feed.fx fertig übersetzt war – DLSS 5 lief in diesem Durchgang nicht.");
+                else if (g.FeedPresent && !g.Running && Dxvk.ForeignReShade(g, rsText) == null && LogParse.CompilePending(rsText, "DLSS5_Feed.fx")) sb.AppendLine("  ⚠ Das Spiel wurde beendet, bevor DLSS5_Feed.fx fertig übersetzt war – DLSS 5 lief in diesem Durchgang nicht.");
                 if (mfgErr) sb.AppendLine("  ✗ Das MFG-Addon konnte nicht geladen werden (Zeilen unten).");
                 else if (mfg) sb.AppendLine("  ✓ Das MFG-Addon wurde von ReShade geladen.");
                 else if (!g.AddonInstalled) sb.AppendLine("  – MFG-Addon ist in diesem Spiel nicht eingerichtet (für DLSS 5 nicht nötig).");

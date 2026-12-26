@@ -1,4 +1,4 @@
-// MFG Unlock Manager – automatische Tests der Log-Auswertung (src\LogParse.cs)
+﻿// MFG Unlock Manager – automatische Tests der Log-Auswertung (src\LogParse.cs)
 // Läuft bei jedem Build auf GitHub (build.yml) vor dem Release; schlägt ein Test fehl, entsteht kein Release.
 // Die Logs in tests\fixtures stammen aus echten Testläufen (Benutzername entfernt) bzw. sind aus echten Meldungen nachgebaut.
 // Neuer Fall: Log nach fixtures legen und unten einen Check ergänzen.
@@ -53,6 +53,10 @@ static class Tests
         Check("Noch am Übersetzen erkannt (4 min ohne Ergebnis)", LogParse.CompilePending(F("cod4_reshade_compiling.log"), "DLSS5_Feed.fx"));
         Check("Fertig übersetzt: nicht mehr ausstehend", !LogParse.CompilePending(F("cod4_reshade_cached.log"), "DLSS5_Feed.fx"));
         Check("Fehlgeschlagen: nicht mehr ausstehend", !LogParse.CompilePending(F("cod4_reshade_oom.log"), "DLSS5_Feed.fx"));
+
+        string cd = @"H:\Spiele\Call of Duty 4", rl = "13:28 | INFO  | Initializing crosire's ReShade version '6.9.0.2242' (32-bit) loaded from '{0}' into 'H:\\Spiele\\Call of Duty 4\\iw3sp.exe' (0x1) ...\r\n";
+        Eq("Fremdes ReShade aus Windows erkannt", @"C:\x\dlss5-autopilot\reshade-vulkan\ReShade32.dll", LogParse.ForeignReShade(string.Format(rl, @"C:\x\dlss5-autopilot\reshade-vulkan\ReShade32.dll"), cd));
+        Check("Eigenes ReShade im Spielordner ist nicht fremd", LogParse.ForeignReShade(string.Format(rl, cd + @"\mfg-reshade32.dll"), cd) == null);
 
         Console.WriteLine("RenoDX im Helfer (host64\\ReShade.log):");
         NrVerdict v = LogParse.Verdict(F("cod4_host64_reshade_engaged.log"));

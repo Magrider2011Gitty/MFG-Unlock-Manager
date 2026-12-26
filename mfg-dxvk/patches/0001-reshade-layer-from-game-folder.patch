@@ -1,5 +1,5 @@
 diff --git a/src/vulkan/vulkan_loader.cpp b/src/vulkan/vulkan_loader.cpp
-index a9d8ffb..1bbab55 100644
+index a9d8ffb..5ddcc7b 100644
 --- a/src/vulkan/vulkan_loader.cpp
 +++ b/src/vulkan/vulkan_loader.cpp
 @@ -1,3 +1,5 @@
@@ -8,11 +8,87 @@ index a9d8ffb..1bbab55 100644
  #include <tuple>
  
  #include "vulkan_loader.h"
-@@ -9,7 +11,51 @@
+@@ -9,7 +11,129 @@
  
  namespace dxvk::vk {
  
 +#ifdef _WIN32
++  // MFG Unlock Manager: another ReShade registered as a Vulkan layer in Windows would load before ours, and ReShade
++  // allows only one instance per process. Switch those off for this process only; the registry stays untouched.
++  static void collectForeignReShade(HKEY root, std::string& names) {
++    HKEY key = nullptr;
++
++    if (RegOpenKeyExW(root, L"SOFTWARE\\Khronos\\Vulkan\\ImplicitLayers", 0, KEY_READ, &key) != ERROR_SUCCESS)
++      return;
++
++    std::array<WCHAR, 4096> path;
++
++    for (DWORD i = 0; ; i++) {
++      DWORD length = DWORD(path.size());
++      LSTATUS status = RegEnumValueW(key, i, path.data(), &length, nullptr, nullptr, nullptr, nullptr);
++
++      if (status == ERROR_MORE_DATA)
++        continue;
++
++      if (status != ERROR_SUCCESS)
++        break;
++
++      HANDLE file = CreateFileW(path.data(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
++        nullptr, OPEN_EXISTING, 0, nullptr);
++
++      if (file == INVALID_HANDLE_VALUE)
++        continue;
++
++      std::string text(65536, '\0');
++      DWORD read = 0;
++
++      if (!ReadFile(file, text.data(), DWORD(text.size()), &read, nullptr))
++        read = 0;
++
++      CloseHandle(file);
++      text.resize(read);
++
++      std::string lower = text;
++
++      for (char& c : lower)
++        c = (c >= 'A' && c <= 'Z') ? char(c + 32) : c;
++
++      if (lower.find("reshade") == std::string::npos)
++        continue;
++
++      size_t start = text.find("\"VK_LAYER_");
++      size_t end = start == std::string::npos ? start : text.find('"', start + 1);
++
++      if (end == std::string::npos)
++        continue;
++
++      std::string name = text.substr(start + 1, end - start - 1);
++
++      if (name == "VK_LAYER_mfg_reshade" || names.find(name) != std::string::npos)
++        continue;
++
++      names += (names.empty() ? "" : ",") + name;
++      Logger::info(str::format("Vulkan: Skipping ", name, " from Windows, the game folder has its own ReShade"));
++    }
++
++    RegCloseKey(key);
++  }
++
++  static void disableForeignReShade() {
++    std::array<char, 4096> buffer;
++    DWORD length = GetEnvironmentVariableA("VK_LOADER_LAYERS_DISABLE", buffer.data(), DWORD(buffer.size()));
++    std::string names(buffer.data(), length < buffer.size() ? length : 0);
++
++    collectForeignReShade(HKEY_CURRENT_USER, names);
++    collectForeignReShade(HKEY_LOCAL_MACHINE, names);
++
++    if (!names.empty())
++      SetEnvironmentVariableA("VK_LOADER_LAYERS_DISABLE", names.c_str());
++
++    // The switch official ReShade builds declare themselves, for older Vulkan loaders
++    SetEnvironmentVariableA("DISABLE_VK_LAYER_reshade_1", "1");
++  }
++
 +  // MFG Unlock Manager: ReShade as a Vulkan layer straight from the game folder, without a registry entry.
 +  // If MFG_ReShade.json lies next to this DLL, the Vulkan loader is told to look for layers there as well.
 +  // (The loader ignores the variable in a process running as administrator.)
@@ -34,6 +110,8 @@ index a9d8ffb..1bbab55 100644
 +
 +    if (GetFileAttributesW((folder + L"MFG_ReShade.json").c_str()) == INVALID_FILE_ATTRIBUTES)
 +      return;
++
++    disableForeignReShade();
 +
 +    std::wstring paths = folder;
 +    length = GetEnvironmentVariableW(L"VK_ADD_IMPLICIT_LAYER_PATH", buffer.data(), DWORD(buffer.size()));
