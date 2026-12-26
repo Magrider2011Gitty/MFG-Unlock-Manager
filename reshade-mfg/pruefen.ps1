@@ -1,0 +1,67 @@
+# Prüft die fertige DLL in einem Testprogramm (ohne Grafikkarte, Software-Adapter)
+param([int]$Bits)
+$ErrorActionPreference = 'Stop'
+$dll = "fertig\mfg-reshade$Bits.dll"; $fehler = @()
+function Neu($name, $ini) {
+  $d = "$PWD\$name"; New-Item -ItemType Directory -Force $d | Out-Null
+  Copy-Item mfg-fxwarm.exe "$d\iw3sp.exe"; Copy-Item $dll "$d\dxgi.dll"
+  Set-Content "$d\ReShadePreset.ini" "PreprocessorDefinitions=DLSS5_MV_PROVIDER=5,RESHADE_DEPTH_INPUT_IS_REVERSED=0`r`nTechniques=DLSS5_Feed@DLSS5_Feed.fx`r`n"
+  Set-Content "$d\ReShade.ini" "[GENERAL]`r`nEffectSearchPaths=.\reshade-shaders\Shaders\**`r`nPresetPath=.\ReShadePreset.ini`r`n[OVERLAY]`r`nTutorialProgress=4`r`n$ini"
+  return $d
+}
+function Soll($bed, $text) { if ($bed) { Write-Host "CMP ✓ $text" } else { Write-Host "CMP ✗ $text"; $script:fehler += $text } }
+
+# 1. Alles eingebaut, Gerät wird einmal verworfen (wie CoD4 über dgVoodoo), Menü öffnen und bedienen
+$d = Neu 'spiel' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n"
+if ($Bits -eq 32) { $t = "$d\host64"; New-Item -ItemType Directory -Force $t | Out-Null } else { $t = $d }
+$rx = "[RenoDX.DLSS5]`r`nConfigVersion=10`r`nNeuralUplift=1`r`nNRPreset=0`r`nNRStyle=1`r`nNRIntensity=0.85`r`nNRTransferStrength=1`r`nNRColorStrength=1`r`nNRLocalTone=1`r`nNRLocalStructure=1`r`nNRSkinStructure=-1`r`nNRAutoMask=0`r`nNRUICorrection=0`r`nNRPasses=1`r`nNRPaperWhiteScale=1`r`nNRDiffuseWhiteNits=203`r`n"
+Set-Content "$t\renodx-dlss5.addon64" "Platzhalter"
+if ($Bits -eq 32) { Set-Content "$t\ReShade.ini" $rx } else { Add-Content "$d\ReShade.ini" $rx; Rename-Item "$t\renodx-dlss5.addon64" 'renodx-dlss5x.addon64' }
+if ($Bits -eq 32) { Copy-Item mfg-host64.exe "$t\dlss5-feed-host64.exe" }   # der echte 64-Bit-Helfer
+# Alte Einzeldateien im Ordner dürfen nicht doppelt laden
+Set-Content "$d\mfg-probe.addon$Bits" "Platzhalter"; Set-Content "$d\dlss5-feed.addon$Bits" "Platzhalter"
+$env:MFG_TWICE = '1'
+$env:MFG_STEPS = "w9000 k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,591 w900 s$d\alles.bmp c1240,591 c1150,303 w300 c1150,790 w900 s$d\uebernommen.bmp k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
+$o = & "$d\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $code = $LASTEXITCODE
+Write-Host "CMP Ende=$code $o"
+$log = Get-Content "$d\ReShade.log" -Raw; $fl = if (Test-Path "$d\dlss5-feed.log") { Get-Content "$d\dlss5-feed.log" -Raw } else { '' }
+Soll ($code -eq 0) 'Effekt aus der DLL übersetzt, Programm sauber beendet'
+Soll (([regex]::Matches($log, 'Registered add-on "DLSS 5 Feed" \(built-in\)')).Count -ge 2) 'Feeder eingebaut und nach Gerätewechsel wieder angemeldet'
+Soll ($log -match 'Registered add-on "MFG Probe" \(built-in\)') 'Probe eingebaut'
+Soll ($log -match "Skipped '.*dlss5-feed\.addon$Bits'") 'Einzeldatei des Feeders wird nicht doppelt geladen'
+Soll (($log -replace '.*renodx-dlss5x\.addon64.*', '') -notmatch '\| ERROR \|') 'Keine Fehler in ReShade.log'
+Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
+if ($Bits -eq 32) {
+  Soll ($fl -match 'host spawned') '64-Bit-Helfer wird gestartet'
+  $hl = if (Test-Path "$t\dlss5-feed-host.log") { Get-Content "$t\dlss5-feed-host.log" -Raw } else { '' }
+  # Ohne NVIDIA-Karte kommt er nur bis hier; auf dem Server ist das der erwartete Ausgang
+  Soll ($hl -match 'commit mfg-r|dlss5-feed-host64' -and $hl -match 'not an NVIDIA GPU') '64-Bit-Helfer läuft an (und lehnt ohne NVIDIA-Karte ab)'
+  Start-Sleep 3; Soll (-not (Get-Process dlss5-feed-host64 -ErrorAction SilentlyContinue)) 'Helfer beendet sich mit dem Spiel'
+  if (Test-Path "$t\dlss5-feed-host.log") { Get-Content "$t\dlss5-feed-host.log" | Select-Object -Last 25 | ForEach-Object { Write-Host "HOST $_" } }
+}
+Soll ($fl -match '\[panel\] shown') 'Menü öffnet mit F8'
+Soll ($fl -match 'DLSS 5 switched off') 'Schalter im Menü schaltet DLSS 5'
+$js = Get-ChildItem "$env:TEMP\MFGUnlockManager\probe" -Filter *.json -ErrorAction SilentlyContinue
+$ini = Get-Content "$t\ReShade.ini" -Raw
+Soll ($ini -match 'NRIntensity=0\.[123]' -and $fl -match 'applied to RenoDX') 'Änderung der Stärke kommt bei RenoDX an'
+Soll ($js.Count -gt 0) 'Probe schreibt ihren Status'
+
+# 2. Ohne Schalter bleibt der Feeder aus (ReShade allein, z. B. für MFG)
+Remove-Item env:MFG_TWICE; $env:MFG_STEPS = "k119 w300 s$PWD\ohne\bild.bmp"
+$d2 = Neu 'ohne' ''
+New-Item -ItemType Directory -Force "$d2\reshade-shaders\Shaders" | Out-Null
+Set-Content "$d2\reshade-shaders\Shaders\Mini.fx" 'float4 P(float4 p:SV_Position):SV_Target{return p.x;} void V(uint i:SV_VertexID,out float4 p:SV_Position){p=float4(i==2?3:-1,i==1?-3:1,0,1);} technique T{pass{VertexShader=V;PixelShader=P;}}'
+$o = & "$d2\iw3sp.exe" 1280 720 28 Mini.fx 60 any
+Write-Host "CMP Ohne: Ende=$LASTEXITCODE $o"
+$ende2 = $LASTEXITCODE
+$log2 = Get-Content "$d2\ReShade.log" -Raw
+Soll ($ende2 -eq 0 -and $log2 -notmatch 'Registered add-on "DLSS 5 Feed' -and $log2 -match 'Registered add-on "MFG Probe' -and !(Test-Path "$d2\dlss5-feed.log")) 'Ohne Schalter bleibt der Feeder aus'
+
+Add-Type -AssemblyName System.Drawing
+Get-ChildItem "$d\*.bmp" | ForEach-Object {
+  $b = [Drawing.Image]::FromFile($_.FullName); $p = $_.FullName -replace 'bmp$', 'png'; $b.Save($p, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()
+  Write-Host "PNG$Bits $($_.BaseName).png $([Convert]::ToBase64String([IO.File]::ReadAllBytes($p)))"
+}
+Write-Host '--- ReShade.log'; $log -split "`n" | Select-Object -Last 60 | ForEach-Object { Write-Host "LOG $_" }
+Write-Host '--- dlss5-feed.log'; $fl -split "`n" | Select-Object -Last 60 | ForEach-Object { Write-Host "FEED $_" }
+if ($fehler.Count) { Write-Error "$($fehler.Count) Prüfung(en) fehlgeschlagen"; exit 1 }

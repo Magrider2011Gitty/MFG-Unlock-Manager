@@ -1,0 +1,171 @@
+diff --git a/ReShade.vcxproj b/ReShade.vcxproj
+index 54aa4a8..eff7f78 100644
+--- a/ReShade.vcxproj
++++ b/ReShade.vcxproj
+@@ -535,6 +535,33 @@
+       <ForcedIncludeFiles>reshade.hpp;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+       <PreprocessorDefinitions>BUILTIN_ADDON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+     </ClCompile>
++    <ClCompile Include="mfg\mfg_bundle.cpp">
++      <AdditionalIncludeDirectories>$(SolutionDir)mfg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
++    </ClCompile>
++    <ClCompile Include="mfg\mfg_probe.cpp">
++      <ForcedIncludeFiles>reshade.hpp;%(ForcedIncludeFiles)</ForcedIncludeFiles>
++      <PreprocessorDefinitions>BUILTIN_ADDON;FEED_BUILD_ID="$(MfgFeedId)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
++      <LanguageStandard>stdcpp20</LanguageStandard>
++      <FloatingPointModel>Precise</FloatingPointModel>
++      <WarningLevel>Level2</WarningLevel>
++      <AdditionalIncludeDirectories>$(SolutionDir)mfg;$(SolutionDir)mfg\feeder\src;$(SolutionDir)mfg\feeder\external\ngx;$(SolutionDir)mfg\feeder\external\vulkan;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
++    </ClCompile>
++    <ClCompile Include="mfg\mfg_feed32.cpp" Condition="'$(Platform)'=='Win32'">
++      <ForcedIncludeFiles>reshade.hpp;%(ForcedIncludeFiles)</ForcedIncludeFiles>
++      <PreprocessorDefinitions>BUILTIN_ADDON;FEED_BUILD_ID="$(MfgFeedId)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
++      <LanguageStandard>stdcpp20</LanguageStandard>
++      <FloatingPointModel>Precise</FloatingPointModel>
++      <WarningLevel>Level2</WarningLevel>
++      <AdditionalIncludeDirectories>$(SolutionDir)mfg;$(SolutionDir)mfg\feeder\src;$(SolutionDir)mfg\feeder\external\ngx;$(SolutionDir)mfg\feeder\external\vulkan;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
++    </ClCompile>
++    <ClCompile Include="mfg\mfg_feed64.cpp" Condition="'$(Platform)'=='x64'">
++      <ForcedIncludeFiles>reshade.hpp;%(ForcedIncludeFiles)</ForcedIncludeFiles>
++      <PreprocessorDefinitions>BUILTIN_ADDON;FEED_BUILD_ID="$(MfgFeedId)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
++      <LanguageStandard>stdcpp20</LanguageStandard>
++      <FloatingPointModel>Precise</FloatingPointModel>
++      <WarningLevel>Level2</WarningLevel>
++      <AdditionalIncludeDirectories>$(SolutionDir)mfg;$(SolutionDir)mfg\feeder\src;$(SolutionDir)mfg\feeder\external\ngx;$(SolutionDir)mfg\feeder\external\vulkan;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
++    </ClCompile>
+     <ClCompile Include="source\addon.cpp" />
+     <ClCompile Include="source\addon_manager.cpp" />
+     <ClCompile Include="source\d2d1\d2d1.cpp" />
+diff --git a/res/resource.h b/res/resource.h
+index f20eeab..42848c4 100644
+--- a/res/resource.h
++++ b/res/resource.h
+@@ -15,6 +15,8 @@
+ #define IDR_MIPMAP_CS                   111
+ #define IDR_MIPMAP_CS_GLSL              112
+ #define IDB_MAIN_ICON                   600
++#define IDR_MFG_FEED_FX                 690
++#define IDR_MFG_RESHADE_FXH             691
+ #define IDR_LICENSE_GLAD                701
+ #define IDR_LICENSE_IMGUI               702
+ #define IDR_LICENSE_MINHOOK             703
+diff --git a/res/resource.rc b/res/resource.rc
+index 901a727..75ced41 100644
+--- a/res/resource.rc
++++ b/res/resource.rc
+@@ -64,6 +64,10 @@ MAIN_ICON               ICON                    "main_icon.ico"
+ //
+ 
+ #if !defined(RESHADE_FXC)
++IDR_MFG_FEED_FX         RCDATA                  "..\\mfg\\feeder\\shaders\\DLSS5_Feed.fx"
++
++IDR_MFG_RESHADE_FXH     RCDATA                  "..\\mfg\\ReShade.fxh"
++
+ IDB_MAIN_ICON           RCDATA                  "main_icon_small.png"
+ 
+ IDR_COPY_PS             RCDATA                  "shaders\\copy_ps.cso"
+diff --git a/res/version.rc2 b/res/version.rc2
+index 9ff3778..037ab48 100644
+--- a/res/version.rc2
++++ b/res/version.rc2
+@@ -31,10 +31,10 @@ BEGIN
+             VALUE "FileDescription", "ReShade FX compiler"
+ #else
+     #ifndef _WIN64
+-            VALUE "FileDescription", "crosire's ReShade post-processing injector for 32-bit"
++            VALUE "FileDescription", "ReShade mit MFG (inoffizieller Build, MFG Unlock Manager) 32-Bit"
+             VALUE "OriginalFilename", "ReShade32.dll"
+     #else
+-            VALUE "FileDescription", "crosire's ReShade post-processing injector for 64-bit"
++            VALUE "FileDescription", "ReShade mit MFG (inoffizieller Build, MFG Unlock Manager) 64-Bit"
+             VALUE "OriginalFilename", "ReShade64.dll"
+     #endif
+ #endif
+diff --git a/source/addon_manager.cpp b/source/addon_manager.cpp
+index 890bfee..a59dc20 100644
+--- a/source/addon_manager.cpp
++++ b/source/addon_manager.cpp
+@@ -9,6 +9,7 @@
+ #include "addon_manager.hpp"
+ #include "dll_log.hpp"
+ #include "ini_file.hpp"
++#include "../mfg/mfg_bundle.hpp"
+ #include <algorithm> // std::find, std::find_if, std::remove, std::remove_if
+ #include <Windows.h>
+ 
+@@ -190,6 +191,8 @@ void reshade::load_addons()
+ 	}
+ #endif
+ 
++	mfg::load(disabled_addons);
++
+ 	// Initialize any add-ons that were registered externally
+ 	for (const addon_info &info : std::vector<addon_info>(addon_loaded_info))
+ 	{
+@@ -240,6 +243,9 @@ void reshade::load_addons()
+ 
+ 		log::message(log::level::warning, "Skipped loading add-on from '%s' because this build of ReShade has only limited add-on functionality.", path.u8string().c_str());
+ #else
++		if (mfg::replaces_file(path))
++			continue;
++
+ 		// Avoid loading library again that has already been loaded externally
+ 		if (const auto it =	std::find_if(addon_loaded_info.cbegin(), addon_loaded_info.cend(),
+ 				[&path](const addon_info &info) { return path.filename().u8string() == info.file; });
+@@ -394,6 +400,8 @@ void reshade::unload_addons()
+ 	log::message(log::level::info, "Unloading built-in add-ons ...");
+ #endif
+ 
++	mfg::unload();
++
+ #if 1
+ 	unregister_addon_depth();
+ 	unregister_addon_effect_runtime_sync();
+diff --git a/source/dll_main.cpp b/source/dll_main.cpp
+index 1a7b25c..5629ba8 100644
+--- a/source/dll_main.cpp
++++ b/source/dll_main.cpp
+@@ -8,6 +8,7 @@
+ #include "ini_file.hpp"
+ #include "hook_manager.hpp"
+ #include "addon_manager.hpp"
++#include "../mfg/mfg_bundle.hpp"
+ #include <Windows.h>
+ #include <Psapi.h>
+ #include <delayimp.h> // Delay-load helpers
+@@ -382,6 +383,10 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID lpReserved)
+ 				reshade::log::message(reshade::log::level::warning, "Add-ons are still loaded! Application may crash on exit.");
+ #endif
+ 
++			// Nothing to tidy up when the whole process ends: the other threads are gone by now
++			if (lpReserved == nullptr)
++				mfg::detach();
++
+ 			reshade::hooks::uninstall();
+ 
+ 			// Module is now invalid, so break out of any message loops that may still have it in the call stack (see 'HookGetMessage' implementation in input_windows.cpp)
+diff --git a/source/runtime.cpp b/source/runtime.cpp
+index 5c1e8a3..b64f201 100644
+--- a/source/runtime.cpp
++++ b/source/runtime.cpp
+@@ -13,6 +13,7 @@
+ #include "dll_resources.hpp"
+ #include "ini_file.hpp"
+ #include "addon_manager.hpp"
++#include "../mfg/mfg_bundle.hpp"
+ #include "platform_utils.hpp"
+ #include "reshade_api_object_impl.hpp"
+ #include <set>
+@@ -3398,8 +3399,11 @@ void reshade::runtime::reorder_techniques(std::vector<size_t> &&technique_indice
+ void reshade::runtime::load_effects(bool force_load_all)
+ {
+ 	// Build a list of effect files by walking through the effect search paths
+-	const std::vector<std::filesystem::path> effect_files =
++	std::vector<std::filesystem::path> effect_files =
+ 		find_files(_effect_search_paths, { L".fx", L".addonfx" });
++#if RESHADE_ADDON
++	mfg::add_effects(effect_files);
++#endif
+ 
+ 	if (effect_files.empty())
+ 		return; // No effect files found, so nothing more to do

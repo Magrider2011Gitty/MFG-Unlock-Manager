@@ -45,6 +45,7 @@ namespace MFGUnlockManager
                     if (settings.Get("dgv.tag").Length > 0) n += Step("dgVoodoo2", delegate { return Legacy.UpdateDgVoodoo(settings, Log); });
                     if (settings.Get("fps") == "1") n += Step("PresentMon", delegate { return Components.UpdatePresentMon(settings, Log); });
                     if (settings.Get("upd.repo").Length > 0) n += Step("MFG Probe", delegate { return Probe.Update(settings, Log); });
+                    if (settings.Get("mrs.tag").Length > 0) n += Step(Bundle.Name, delegate { return Bundle.Update(settings, Log); });
                     RefreshProbesEverywhere();
                     if (settings.Get("upd.repo").Length > 0 && !startupUpdateShown) { try { CheckSelfUpdate(false); } catch (Exception ex) { Log("Tool-Update: " + ex.Message); } }
                     if (File.Exists(settings.Get("addon"))) addonPath = settings.Get("addon");
@@ -133,7 +134,13 @@ namespace MFGUnlockManager
             Util.WriteManifest(dir, man);
             if (g.Outdated.Contains("OptiScaler")) { Components.InstallOpti(g, settings, null, Log, null); n++; }
             if (g.Outdated.Contains("ReShade")) n += Components.UpdateReShadeInGame(g, settings, Log);
-            if (g.Outdated.Contains("Feeder")) { Components.InstallFeeder(g, settings, Log, null); n++; }
+            if (g.Outdated.Contains(Bundle.Name)) { Bundle.Refresh(g, settings, Log); n++; }
+            if (g.Outdated.Contains("Feeder"))
+            {
+                if (g.Is32) Legacy.Setup32(g, settings, games.ToList(), Rtx40, Log, null);   // Add-on, Effekt und Helfer gehören zusammen
+                else Components.InstallFeeder(g, settings, Log, null);
+                n++;
+            }
             if (g.Outdated.Contains("RenoDX")) { RenoDX.Install(g, settings, Rtx40, Log, null); n++; }
             if (g.Outdated.Contains("Pacing-Standard"))
             {

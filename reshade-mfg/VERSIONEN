@@ -1,0 +1,5 @@
+# Aus welchen Quellen „ReShade mit MFG“ gebaut wird. Nach jeder Änderung hier oder in src/patches REV erhöhen:
+# Daran erkennt das Tool eine neue Fassung.
+RESHADE=v6.9.1
+FEEDER=v2.0.0
+REV=1

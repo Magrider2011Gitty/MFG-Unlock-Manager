@@ -78,6 +78,7 @@ namespace MFGUnlockManager
         // Kopiert die passenden dgVoodoo-DLLs + konfigurierte dgVoodoo.conf neben die EXE
         public static void InstallDgVoodoo(GameEntry g, Settings st, Dictionary<string, string> man, Action<string> say, Action<string> log, bool dry)
         {
+            if (!dry) Bundle.Suspend(g, log);
             if (!g.Is32) throw new Exception("64-Bit-DirectX-9-Spiel: Hier empfiehlt die Feeder-Doku DXVK (DX9 → Vulkan) statt dgVoodoo2 – das richtet das Tool nicht automatisch ein.");
             if (!Directory.Exists(st.Get("dgv.root")))
             {
@@ -187,6 +188,7 @@ namespace MFGUnlockManager
 
         public static void Setup32(GameEntry g, Settings st, List<GameEntry> library, bool rtx40, Action<string> log, List<string> plan)
         {
+            if (plan == null && Bundle.Around(g, log, delegate { Setup32(g, st, library, rtx40, log, plan); })) return;
             bool dry = plan != null;
             Action<string> say = dry ? new Action<string>(plan.Add) : log;
             string exeDir = g.ExeDir;
@@ -309,6 +311,7 @@ namespace MFGUnlockManager
 
         public static int RemoveDgVoodoo(GameEntry g, Action<string> log)
         {
+            Bundle.Suspend(g, log);
             Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
             int n = Components.RemoveByPrefix(g.ExeDir, man, "dgv", log);
             // ReShade wieder auf d3d9.dll zurück, falls das Spiel D3D9 ohne dgVoodoo nutzt

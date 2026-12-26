@@ -44,7 +44,7 @@ namespace MFGUnlockManager
         {
             JavaScriptSerializer js = new JavaScriptSerializer();
             js.MaxJsonLength = int.MaxValue;
-            IEnumerable list = js.DeserializeObject(Util.DownloadString("https://api.github.com/repos/" + repo + "/releases?per_page=30")) as IEnumerable;
+            IEnumerable list = js.DeserializeObject(Util.DownloadString("https://api.github.com/repos/" + repo + "/releases?per_page=100")) as IEnumerable;
             if (list != null)
                 foreach (object o in list)
                 {
@@ -680,6 +680,7 @@ namespace MFGUnlockManager
             Dictionary<string, string> rman = Util.ReadManifest(g.ExeDir);
             foreach (string f in ReShadeFiles(g.ExeDir))
             {
+                if (Bundle.IsBundleFile(f)) continue;   // eigener Build – wird mit dem Tool aktualisiert
                 Version cur = Util.GetVersion(f);
                 if (nv != null && new Version(cur.Major, cur.Minor, cur.Build < 0 ? 0 : cur.Build) >= nv) continue;
                 // Nur fremde Dateien sichern: eine von uns gelegte käme beim Entfernen sonst als „Original“ zurück
@@ -843,6 +844,7 @@ namespace MFGUnlockManager
 
         public static void InstallFeeder(GameEntry g, Settings st, Action<string> log, List<string> plan)
         {
+            if (plan == null && Bundle.Around(g, log, delegate { InstallFeeder(g, st, log, plan); })) return;
             string pkg = st.Get("feed.root");
             string tag = st.Get("feed.tag");
             if (pkg.Length == 0 || !File.Exists(Path.Combine(pkg, FeedAddon)))
@@ -905,6 +907,7 @@ namespace MFGUnlockManager
 
         public static void UninstallRoute(GameEntry g, string prefix, string metaKey, string name, Action<string> log)
         {
+            Bundle.Suspend(g, log);
             string exeDir = g.ExeDir;
             Dictionary<string, string> man = Util.ReadManifest(exeDir);
             if (!man.ContainsKey(metaKey)) throw new Exception(name + " wurde nicht mit diesem Tool installiert – bitte die .addon64-Datei von Hand löschen.");
@@ -1159,6 +1162,7 @@ namespace MFGUnlockManager
 
         public static string FixReShadeProxy(GameEntry g, Action<string> log)
         {
+            Bundle.Suspend(g, log);
             string d = g.ExeDir;
             string wrong = WrongReShadeProxy(g);
             if (wrong == null) throw new Exception("Nichts zu korrigieren: ReShade liegt nicht unter einem falschen Namen.");
@@ -1269,6 +1273,7 @@ namespace MFGUnlockManager
             if (!man.Values.Any(v => v.StartsWith("rsinst|"))) throw new Exception("ReShade wurde nicht mit diesem Tool installiert – bitte über das offizielle Setup entfernen.");
             if (g.AddonInstalled || g.FeedPresent || g.BridgePresent || RenoDX.Present(g) || g.HasDlss5)
                 throw new Exception("In diesem Spiel nutzen noch MFG-Addon, DLSS 5 oder Feeder/Bridge ReShade – diese zuerst entfernen.");
+            Bundle.Suspend(g, log);
             int n = RemoveByPrefix(g.ExeDir, man, "rsinst", log) + RemoveByPrefix(g.ExeDir, man, "probe", log);
             man.Remove("meta:rsonly");
             Util.WriteManifest(g.ExeDir, man);
@@ -1320,6 +1325,7 @@ namespace MFGUnlockManager
         // Alles für DLSS 5 per Feeder: ReShade, Bausteine aus der Bibliothek, Feeder selbst
         public static void SetupFeeder(GameEntry g, Settings st, List<GameEntry> library, Action<string> log, List<string> plan)
         {
+            if (plan == null && Bundle.Around(g, log, delegate { SetupFeeder(g, st, library, log, plan); })) return;
             bool dry = plan != null;
             Action<string> say = dry ? new Action<string>(plan.Add) : log;
             string exeDir = g.ExeDir, addonDir = g.AddonDir ?? exeDir;
@@ -1384,6 +1390,7 @@ namespace MFGUnlockManager
 
         public static void RemoveFeederSetup(GameEntry g, Action<string> log)
         {
+            Bundle.Suspend(g, log);
             string d = g.ExeDir;
             Dictionary<string, string> man = Util.ReadManifest(d);
             int n = RemoveByPrefix(d, man, "feed", log) + RemoveByPrefix(d, man, "feedkit", log) + RemoveByPrefix(d, man, "rsinst", log) + RemoveByPrefix(d, man, "probe", log) + RemoveByPrefix(d, man, "dgv", log);

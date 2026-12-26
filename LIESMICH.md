@@ -130,6 +130,15 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.48 – ReShade mit MFG: alles in einer Datei
+- **„ReShade mit MFG“** ist ein eigener Build von ReShade 6.9.1. DLSS5-Feeder, dessen Effekt, die MFG Probe und ein eigenes Menü sind fest eingebaut. Im Spielordner liegt dann nur noch eine ReShade-DLL (bei 32-Bit-Spielen zusätzlich der Ordner `host64`).
+- **Eigenes Menü im Spiel: F8.** DLSS 5 an/aus, Status, Stärke, Stil; unter „Alle Einstellungen“ der Rest. Deutsch und Englisch. Pos1 öffnet weiterhin das ReShade-Menü, das Panel des Helfers liegt auf Umschalt+F8.
+- **Einschalten:** Rechtsklick auf „Diagnose“ › „DLSS 5: Bildqualität und Tasten“ › „Empfohlen einstellen“ (bietet es an) oder dort bzw. im Menü von „ReShade“ auf „ReShade mit MFG“. Derselbe Eintrag schaltet zurück: Die normalen Dateien werden nur zur Seite gelegt (`*.mfgstd`).
+- Der Effekt-Übersetzer von ReShade ist repariert, dadurch laden auch andere große Effekte schneller.
+- Gesperrt für Spiele mit Anti-Cheat. Nur für Einzelspieler-Spiele.
+- „Feeder aktualisieren“ bei 32-Bit-Spielen aktualisiert jetzt auch Add-on und Helfer im Ordner `host64`.
+- Lizenzen: ReShade BSD-3-Clause (Patrick Mours), DLSS5-Feeder MIT (Jean-Laurent Rouzies). Es ist ein inoffizieller Build – Fehler bitte hier melden, nicht dort.
+
 ## Änderungen in 3.47 – Tiefenrichtung automatisch
 - Die Tiefenrichtung lässt sich erst messen, nachdem das Spiel einmal mit der MFG Probe lief. Das Tool trägt sie jetzt nach dem Spielende und beim Scan selbst ein; „Empfohlen einstellen“ muss dafür nicht noch einmal geklickt werden.
 - Wer die Richtung im Menü von Hand umstellt, behält seine Wahl, bis er wieder „Empfohlen einstellen“ klickt.

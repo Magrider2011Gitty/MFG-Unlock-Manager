@@ -1,0 +1,59 @@
+diff --git a/src/dlss5-feed32.cpp b/src/dlss5-feed32.cpp
+index 293edb3..de24067 100644
+--- a/src/dlss5-feed32.cpp
++++ b/src/dlss5-feed32.cpp
+@@ -2410,7 +2410,11 @@ static void OnOverlay(reshade::api::effect_runtime *rt)
+     const ImVec2 arrow[] = { { x, y }, { x, y + 17.0f }, { x + 4.5f, y + 13.0f }, { x + 7.5f, y + 19.5f },
+                              { x + 10.5f, y + 18.0f }, { x + 7.5f, y + 11.5f }, { x + 13.0f, y + 11.5f } };
+     dl->AddConvexPolyFilled(arrow, 7, IM_COL32(255, 255, 255, 255));
++#ifdef BUILTIN_ADDON   // ReShade's own Dear ImGui is newer than the add-on API's: flags come last
++    dl->AddPolyline(arrow, 7, IM_COL32(0, 0, 0, 255), 1.5f, ImDrawFlags_Closed);
++#else
+     dl->AddPolyline(arrow, 7, IM_COL32(0, 0, 0, 255), ImDrawFlags_Closed, 1.5f);
++#endif
+ }
+ 
+ // One bounded transfer. The pipe is opened FILE_FLAG_OVERLAPPED, so every read and write in
+@@ -6880,6 +6884,9 @@ static void UnregisterReShadeCallbacks()
+ // this point after the next instance's add-on scan and before its runtime is created.
+ static void FeedOnVkDeviceGeneration()
+ {
++#ifdef BUILTIN_ADDON
++    return;   // part of ReShade itself: registered with every load of its add-ons
++#endif
+     if (InterlockedCompareExchange(&g_reshade_generation_closed, 0, 1) != 1) return;
+     if (g_runtime_count != 0)
+     {
+diff --git a/src/feed_panel.h b/src/feed_panel.h
+index 6621b24..3c36f6e 100644
+--- a/src/feed_panel.h
++++ b/src/feed_panel.h
+@@ -72,8 +72,13 @@ static FeedPanelEnv g_panel_env;
+ 
+ // The shortcut and the edge: parse-only keys of dlss5-feed.cfg (CfgSave carries unknown keys
+ // over, so a value set by hand survives). panel_mods: 1 Alt, 2 Ctrl, 4 Shift.
++#ifdef MFG_PANEL   // built into the MFG Unlock Manager's ReShade: F8, and its own drawing (mfg_panel.h)
++static int g_panel_key  = VK_F8;
++static int g_panel_mods = 0;
++#else
+ static int g_panel_key  = 'C';     // Alt+C: one hand, free in Windows, ReShade and the NVIDIA overlay's defaults,
+ static int g_panel_mods = 1;       // and in the same place on QWERTY and AZERTY (user's choice, 2026-11-12)
++#endif
+ static int g_panel_side = 1;      // 0 left, 1 right
+ // The size of everything on the panel, in percent of its design size (13 px text, drawn for a
+ // 1080p picture on a 100% desktop). 0 = automatic, the larger of two things, never below 100%:
+@@ -687,6 +692,9 @@ static void FeedPanelTick(reshade::api::effect_runtime *rt)
+     if (g_panel_wanted) rt->block_input_next_frame();   // the panel owns mouse and keyboard while it is up
+ }
+ 
++#ifdef MFG_PANEL
++#include "mfg_panel.h"
++#else
+ // From reshade_overlay: the panel itself.
+ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
+ {
+@@ -1016,3 +1024,4 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
+     ImGui::PopStyleVar(10);
+     ImGui::PopFont();
+ }
++#endif

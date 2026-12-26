@@ -358,7 +358,8 @@ namespace MFGUnlockManager
             fpsItem.Click += delegate { Probe.ShowFps(live, settings.Get("probe.fps") != "1"); settings.Set("probe.fps", settings.Get("probe.fps") == "1" ? "0" : "1"); settings.Save(); };
             m.Items.Add(MenuStyle.Icon(fpsItem, "\uEC4A", Theme.Muted));
             bool probeIn = Probe.Installed(g);
-            if (probeIn)
+            bool bundled = Bundle.Active(g);   // eingebaut: nichts einzeln zu verwalten
+            if (probeIn && !bundled)
                 MenuStyle.Icon(m.Items.Add("MFG Probe hier aktualisieren"), "\uE72C", Theme.Muted).Click += delegate
                 {
                     Guard(delegate
@@ -369,7 +370,8 @@ namespace MFGUnlockManager
                         else Log("MFG Probe in " + g.Name + " ist aktuell (" + settings.Get("probe.tag") + ").");
                     });
                 };
-            if (probeIn)
+            if (bundled) { }
+            else if (probeIn)
                 MenuStyle.Icon(m.Items.Add("MFG Probe aus diesem Spiel entfernen"), "\uE74D", Theme.Muted).Click += delegate { Guard(delegate { Log("MFG Probe entfernt (" + Probe.Remove(g, Log) + " Datei)."); RefreshGameState(g); UpdateDetail(); }); };
             else if (g.HasReShade && Probe.Available(settings, g.Is32))
                 MenuStyle.Icon(m.Items.Add("MFG Probe hier installieren (Live-Status + Vollbild-Einblendung)"), "\uE896", Theme.Muted).Click += delegate

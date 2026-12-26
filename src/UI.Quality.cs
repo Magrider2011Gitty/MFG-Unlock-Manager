@@ -72,11 +72,13 @@ namespace MFGUnlockManager
             {
                 Dictionary<string, string> v = new Dictionary<string, string>();
                 v["preset"] = "5";   // DLSS-Modell E: verwirft alte Bildinhalte schneller
-                v["cast_key"] = "119"; v["cast_mods"] = "0";
+                // F8 gehört bei „ReShade mit MFG“ dem eigenen Menü, das Panel des Helfers liegt dann auf Umschalt+F8
+                bool bundle = Bundle.FeederOn(g.ExeDir);
+                v["cast_key"] = "119"; v["cast_mods"] = bundle ? "4" : "0";
                 // dgVoodoo meldet immer „Vollbild“ – ohne host_window=3 startet der Helfer dann ohne Panel
                 if (Legacy.HasDgVoodoo(g.ExeDir)) { v["host_window"] = "3"; v["cast_mode"] = "1"; }
                 FeedPanel.Write(FeedPanel.CfgPath(g), v);
-                Log("DLSS-5-Panel im Spiel: F8.");
+                Log(bundle ? "Menü im Spiel: F8 (Panel des Helfers: Umschalt+F8)." : "DLSS-5-Panel im Spiel: F8.");
             }
             Profiles.AcceptSettings(g);
             Log("✓ " + g.Name + ": Feeder optimiert – F7 schaltet DLSS 5 an/aus.");
@@ -84,40 +86,48 @@ namespace MFGUnlockManager
             RefreshList(g.Root);
         }
 
-        // Lädt den eigenen Feeder-Build und richtet ihn in diesem Spiel ein (danach auf Wunsch gleich „Empfohlen einstellen“)
-        void UseOwnFeeder(GameEntry g, bool optimize)
+        // Schaltet ein Spiel auf „ReShade mit MFG“ um oder zurück (danach auf Wunsch gleich „Empfohlen einstellen“)
+        void SetBundle(GameEntry g, bool on, bool optimize)
         {
             NotRunning(g);
-            if (settings.Get("upd.repo").Length == 0) throw new Exception("Keine Update-Quelle (GitHub-Repo) eingetragen – der eigene Feeder-Build kommt von dort.");
-            string before = settings.Get("feed.source");
-            Log("=== Eigener Feeder-Build: " + g.Name + " ===");
-            RunBg("Eigener Feeder-Build", delegate
+            RunBg(Bundle.Name, delegate
             {
-                settings.Set("feed.source", "own");
-                try { Components.UpdateFeeder(settings, Log); }
-                catch { settings.Set("feed.source", before); settings.Save(); throw; }
-                settings.Save();
+                if (on)
+                {
+                    if (!Bundle.Ready || settings.Get("mrs.tag").Length == 0) Bundle.Update(settings, Log);
+                    Bundle.Enable(g, Log);
+                }
+                else Bundle.Disable(g, Log);
                 Ui(delegate
                 {
                     Guard(delegate
                     {
-                        FeederSetup(g);
-                        if (!FeedPanel.OwnBuild(g)) { Log("⚠ " + g.Name + ": Der eigene Feeder-Build wurde nicht eingerichtet."); return; }
-                        Log("✓ " + g.Name + ": Eigener Feeder-Build eingerichtet – ReShade übersetzt den Effekt beim nächsten Start einmal neu (rund eine halbe Minute statt mehrerer Minuten).");
+                        ScanGame(g, false);
+                        RefreshList(g.Root);
                         if (optimize) OptimizeFeeder(g);
                     });
                 });
             }, null);
         }
 
-        // „Empfohlen einstellen“: bietet vorher den eigenen Feeder-Build an, wenn das Spiel ihn noch nicht hat
+        ToolStripMenuItem BundleItem(GameEntry g)
+        {
+            bool on = Bundle.Active(g);
+            ToolStripMenuItem i = new ToolStripMenuItem("ReShade mit MFG (alles in einer Datei, Menü im Spiel: F8)");
+            i.Checked = on;
+            i.Enabled = g.HasReShade && !g.Running && (on || (g.AntiCheat == null && settings.Get("upd.repo").Length > 0));
+            i.Click += delegate { Guard(delegate { SetBundle(g, !on, false); }); };
+            return i;
+        }
+
+        // „Empfohlen einstellen“: bietet vorher „ReShade mit MFG“ an, wenn das Spiel es noch nicht hat
         void RecommendFeeder(GameEntry g)
         {
             NotRunning(g);
-            if (!FeedPanel.OwnBuild(g) && settings.Get("upd.repo").Length > 0
-                && Msg(this, "Dieses Spiel nutzt noch das offizielle Feeder-Paket.\n\nDer eigene Build übersetzt den Effekt unter ReShade 6.9 rund zehnmal schneller und braucht dabei viel weniger Speicher.\n\nJetzt laden und einrichten?", "Eigener Feeder-Build", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (!Bundle.Active(g) && g.AntiCheat == null && settings.Get("upd.repo").Length > 0
+                && Msg(this, "„ReShade mit MFG“ ist unser eigener ReShade-Build: Feeder, Probe und ein deutsches Menü (F8) stecken in einer Datei, und der Effekt ist nach etwa einer halben Minute übersetzt.\n\nDie jetzigen Dateien werden nur zur Seite gelegt; ein Klick im selben Menü holt sie zurück. Nur für Einzelspieler-Spiele.\n\nJetzt laden und einschalten?", Bundle.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
-                UseOwnFeeder(g, true);
+                SetBundle(g, true, true);
                 return;
             }
             OptimizeFeeder(g);
@@ -166,11 +176,7 @@ namespace MFGUnlockManager
             if (!g.FeedPresent || g.ExeDir == null) return;
             ToolStripMenuItem sub = new ToolStripMenuItem("DLSS 5: Bildqualität und Tasten");
             sub.DropDownItems.Add("Empfohlen einstellen (weniger Nachziehen, F7 = an/aus)").Click += delegate { Guard(delegate { RecommendFeeder(g); }); };
-            ToolStripMenuItem own = new ToolStripMenuItem("Eigener Feeder-Build (schneller Effektstart)");
-            own.Checked = FeedPanel.OwnBuild(g);
-            own.Enabled = settings.Get("upd.repo").Length > 0;
-            own.Click += delegate { Guard(delegate { UseOwnFeeder(g, false); }); };
-            sub.DropDownItems.Add(own);
+            sub.DropDownItems.Add(BundleItem(g));
             sub.DropDownItems.Add(new ToolStripSeparator());
             List<string> l = PresetLines(g);
             int p = PresetEdit.Provider(l);
@@ -247,7 +253,7 @@ namespace MFGUnlockManager
                 List<string> r = new List<string>();
                 if (PresetEdit.RestoreBeforeFeed(l)) r.Add("  ✗ „Restore“ läuft VOR „DLSS 5 Feed“ – es mischt dann Details eines früheren Bildes ein (Nachziehen).");
                 bool own = FeedPanel.OwnBuild(g);
-                r.Add(own ? "  ✓ Eigener Feeder-Build (schneller Effektstart)." : "  ⚠ Offizielles Feeder-Paket: ReShade 6.9 übersetzt den Effekt damit mehrere Minuten – der eigene Build braucht rund eine halbe.");
+                r.Add(Bundle.FeederOn(g.ExeDir) ? "  ✓ ReShade mit MFG: Feeder, Probe und Menü in einer Datei (Menü im Spiel: F8)." : own ? "  ✓ Eigener Feeder-Build (schneller Effektstart)." : "  ⚠ Offizielles Feeder-Paket: ReShade 6.9 übersetzt den Effekt damit mehrere Minuten – der eigene Build braucht rund eine halbe.");
                 if (!own && FeedPanel.HostMode(g) && PresetEdit.RestoreOn(l)) r.Add("  ⚠ „Restore“ ist an – über den 64-Bit-Helfer kommt das DLSS-5-Bild ein Bild später, in Bewegung kann das doppeln.");
                 string ct = FeedPanel.CfgPath(g) != null && File.Exists(FeedPanel.CfgPath(g)) ? File.ReadAllText(FeedPanel.CfgPath(g)) : "";
                 if (LogParse.CfgHasIgnoredLines(ct)) r.Add("  ✗ dlss5-feed.cfg enthält Zeilen mit Leerzeichen um „=“ (Fehler älterer Tool-Versionen) – der Feeder ignoriert sie.");

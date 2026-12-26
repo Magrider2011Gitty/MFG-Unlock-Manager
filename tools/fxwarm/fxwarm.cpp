@@ -68,6 +68,21 @@ static void fake_adapter(IDXGIAdapter *a)
     vt[8] = (void *)&fake_get_desc;
     VirtualProtect(&vt[8], sizeof(void *), old, &old);
 }
+
+// Bildschirmbild als BMP
+static void shot(HWND wnd, const std::string &path)
+{
+    RECT rc; GetClientRect(wnd, &rc);
+    HDC sdc = GetDC(nullptr), mdc = CreateCompatibleDC(sdc);
+    BITMAPINFO bi = {}; bi.bmiHeader.biSize = sizeof(bi.bmiHeader); bi.bmiHeader.biWidth = rc.right; bi.bmiHeader.biHeight = -rc.bottom; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32;
+    void *bits = nullptr; HBITMAP bm = CreateDIBSection(mdc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    SelectObject(mdc, bm); BitBlt(mdc, 0, 0, rc.right, rc.bottom, sdc, 0, 0, SRCCOPY); GdiFlush();
+    const DWORD n = (DWORD)(rc.right * rc.bottom * 4);
+    BITMAPFILEHEADER fh = {}; fh.bfType = 0x4D42; fh.bfOffBits = sizeof(fh) + sizeof(bi.bmiHeader); fh.bfSize = fh.bfOffBits + n;
+    FILE *f = nullptr; fopen_s(&f, path.c_str(), "wb");
+    if (f) { fwrite(&fh, sizeof(fh), 1, f); fwrite(&bi.bmiHeader, sizeof(bi.bmiHeader), 1, f); fwrite(bits, n, 1, f); fclose(f); }
+    DeleteObject(bm); DeleteDC(mdc); ReleaseDC(nullptr, sdc);
+}
 #endif
 
 int main(int argc, char **argv)
@@ -135,6 +150,19 @@ int main(int argc, char **argv)
     hr = pf->CreateSwapChain(dev, &sd, &sc);
     if (FAILED(hr)) { printf("SwapChain: 0x%08lX\n", (unsigned long)hr); return 5; }
 
+#ifdef MFG_FXWARM_TEST
+    // Wie CoD4 über dgVoodoo: das erste Gerät wird gleich wieder verworfen (ReShade entlädt und lädt seine Add-ons)
+    if (GetEnvironmentVariableA("MFG_TWICE", nullptr, 0) > 0)
+    {
+        sc->Present(0, 0);
+        sc->Release(); ctx->ClearState(); ctx->Flush(); ctx->Release(); dd->Release(); dev->Release();
+        Sleep(300);
+        D3D11CreateDevice(pick, D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, levels, 2, D3D11_SDK_VERSION, &dev, nullptr, &ctx);
+        hr = pf->CreateSwapChain(dev, &sd, &sc);
+        if (FAILED(hr)) { printf("2. SwapChain: 0x%08lX\n", (unsigned long)hr); return 5; }
+    }
+#endif
+
     const ULONGLONG t0 = GetTickCount64();
     ULONGLONG next = 0;
     int code = 4;
@@ -156,6 +184,40 @@ int main(int argc, char **argv)
         }
     }
     if (code == 4) printf("Zeit abgelaufen.\n");
+#ifdef MFG_FXWARM_TEST
+    // MFG_STEPS: „k119“ Taste drücken, „c<x>,<y>“ klicken, „w<ms>“ warten, „s<datei>“ Bild machen, „r“ Gerät neu anlegen
+    char steps[1024] = "";
+    if (code == 0 && GetEnvironmentVariableA("MFG_STEPS", steps, sizeof(steps)) > 0)
+    {
+        SetWindowLongPtrW(wnd, GWL_EXSTYLE, 0);
+        SetWindowPos(wnd, HWND_TOPMOST, 0, 0, (int)w, (int)h, SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+        SetForegroundWindow(wnd); SetFocus(wnd);
+        ID3D11Texture2D *bb = nullptr; ID3D11RenderTargetView *rtv = nullptr;
+        sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void **)&bb); dev->CreateRenderTargetView(bb, nullptr, &rtv); bb->Release();
+        const auto run = [&](DWORD ms) {
+            for (const ULONGLONG e = GetTickCount64() + ms; GetTickCount64() < e;)
+            {
+                MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
+                const float col[4] = { 0.22f, 0.30f, 0.36f, 1.0f }; ctx->ClearRenderTargetView(rtv, col);
+                sc->Present(0, 0); Sleep(10);
+            }
+        };
+        run(500);
+        char *next_tok = nullptr;
+        for (char *t = strtok_s(steps, " ", &next_tok); t; t = strtok_s(nullptr, " ", &next_tok))
+        {
+            if (*t == 'k') { const WPARAM k = std::atoi(t + 1); PostMessageW(wnd, WM_KEYDOWN, k, 1); run(120); PostMessageW(wnd, WM_KEYUP, k, 0xC0000001); run(700); }
+            else if (*t == 'c')
+            {
+                int x = 0, y = 0; sscanf_s(t + 1, "%d,%d", &x, &y); SetCursorPos(x, y); PostMessageW(wnd, WM_MOUSEMOVE, 0, MAKELPARAM(x, y)); run(200);
+                PostMessageW(wnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y)); run(120); PostMessageW(wnd, WM_LBUTTONUP, 0, MAKELPARAM(x, y)); run(500);
+            }
+            else if (*t == 'w') run((DWORD)std::atoi(t + 1));
+            else if (*t == 's') { run(100); shot(wnd, t + 1); }
+        }
+        rtv->Release();
+    }
+#endif
     fflush(stdout);
     sc->Release();
     ctx->ClearState();
