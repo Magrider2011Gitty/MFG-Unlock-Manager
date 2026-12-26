@@ -1,0 +1,379 @@
+// Das Menü im Spiel (MIT-Lizenz, MFG Unlock Manager)
+//
+// Ersetzt die Zeichnung des Feeder-Menüs (feed_panel.h); Taste, Einschieben, Lesen und Übernehmen der Einstellungen
+// kommen weiter von dort. Oben das, was man im Spiel wirklich braucht: DLSS 5 an/aus, Status, Stärke, Stil.
+// Alles Weitere steckt hinter „Alle Einstellungen“. Deutsch und Englisch.
+#pragma once
+
+static int  g_mfg_lang = -1;      // 0 Deutsch, 1 Englisch, -1 noch nicht gelesen
+static bool g_mfg_all;            // „Alle Einstellungen“ aufgeklappt
+static const char *const kMfgFx = "DLSS5_Feed.fx", *const kMfgTech = "DLSS5_Feed";
+
+static const char *MfgT(const char *de, const char *en)
+{
+    if (g_mfg_lang < 0)
+    {
+        char v[16] = "";
+        size_t n = sizeof(v) - 1;
+        if (reshade::get_config_value(nullptr, "MFG_UNLOCK", "Language", v, &n) && v[0] != '\0') g_mfg_lang = _stricmp(v, "en") == 0 ? 1 : 0;
+        else g_mfg_lang = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_GERMAN ? 0 : 1;
+    }
+    return g_mfg_lang == 1 ? en : de;
+}
+
+// Beschriftungen der Einstellungen, die das Feeder-Menü auf Englisch mitbringt
+static const char *MfgLabel(const char *en)
+{
+    static const char *const de[][2] = {
+        { "Neural rendering", "Neuronales Rendern" }, { "Preset", "Voreinstellung" }, { "Style", "Stil" }, { "Intensity", "Stärke" },
+        { "Tone", "Tonwerte" }, { "Global tone", "Tonwerte (ganzes Bild)" }, { "Structure", "Struktur" }, { "Skin", "Haut" },
+        { "Character mask", "Figuren getrennt behandeln" }, { "Keep the HUD as it is", "Anzeigen (HUD) unverändert lassen" },
+        { "Passes", "Durchgänge" }, { "Working resolution", "Rechenauflösung" }, { "Detail strength", "Details" }, { "Colour strength", "Farbe" },
+        { "Highlight guard", "Lichter schützen" }, { "Paper white", "Weißpunkt" }, { "White point source", "Quelle des Weißpunkts" },
+        { "Exposure trim", "Belichtung" }, { "Highlight protection (%)", "Lichter schützen (%)" }, { "Diffuse white (nits)", "Weiß in Nits" },
+        { "Unlock up to 10 passes", "Bis zu 10 Durchgänge erlauben" }, { "Separate skin / environment controls", "Haut und Umgebung getrennt" },
+        { "Skin detail / lighting", "Haut: Details und Licht" }, { "Skin colour", "Haut: Farbe" }, { "Environment detail / lighting", "Umgebung: Details und Licht" },
+        { "Environment colour", "Umgebung: Farbe" }, { "Denoise before upscaling (pre-SR)", "Vor dem Hochskalieren entrauschen" },
+        { "Chained temporal history", "Verkettete Bildfolge" }, { "Adjust the model's result", "Ergebnis nachbearbeiten" }, { "Edit strength", "Stärke der Nachbearbeitung" },
+        { "Brightening", "Aufhellen" }, { "Darkening", "Abdunkeln" }, { "Colour change", "Farbänderung" }, { "Hue shift", "Farbton" },
+        { "Shadows", "Schatten" }, { "Midtones", "Mitteltöne" }, { "Highlights", "Lichter" }, { "Large-scale tone", "Großflächige Tonwerte" },
+        { "Fine detail", "Feine Details" }, { "Detail radius", "Detail-Radius" }, { "Max brightening (stops, 0 = none)", "Höchstens aufhellen (Blenden, 0 = frei)" },
+        { "Max darkening (stops, 0 = none)", "Höchstens abdunkeln (Blenden, 0 = frei)" }, { "Max colour change (0 = none)", "Höchste Farbänderung (0 = frei)" },
+        { "Halo suppression", "Lichtsäume unterdrücken" }, { "Halo next to dark objects", "Säume an dunklen Objekten" }, { "Stabilize", "Beruhigen" },
+        { "Stabilize time (ms)", "Beruhigen über (ms)" }, { "Stabilize fine detail too", "Auch feine Details beruhigen" }, { "Detail stability", "Ruhige Details" },
+        { "Style highlight guard (stops)", "Lichter beim Stil schützen (Blenden)" }, { "Chroma clamp (stops)", "Farbgrenze (Blenden)" },
+        { "LOOK", "Aussehen" }, { "MODEL", "Modell" }, { "PASSES AND COST", "Aufwand" }, { "FINAL PICTURE", "Fertiges Bild" }, { "WHITE POINT", "Weißpunkt" },
+        { "PASSES", "Durchgänge" }, { "SKIN AND ENVIRONMENT (FINAL EDIT)", "Haut und Umgebung" }, { "STACKING", "Reihenfolge" },
+        { "LOOK OF THE RESULT", "Nachbearbeitung" }, { "STABILITY", "Bildruhe" }, { "HIGHLIGHTS AND COLOUR", "Lichter und Farbe" },
+        { "Default", "Standard" }, { "Preset #1", "Voreinstellung 1" }, { "Preset #2", "Voreinstellung 2" }, { "Preset #3", "Voreinstellung 3" },
+        { "Natural", "Natürlich" }, { "Cinematic", "Filmisch" }, { "Manual", "Von Hand" }, { "Game exposure", "Belichtung des Spiels" },
+        { "Automatic HDR exposure", "Automatisch (HDR)" }, { "Off", "Aus" }, { "Static", "Standbild" }, { "Motion", "Bewegung" }, { "Auto", "Automatisch" }, { "Always", "Immer" },
+    };
+    if (MfgT("d", "e")[0] == 'e') return en;
+    for (const auto &p : de) if (strcmp(p[0], en) == 0) return p[1];
+    return en;
+}
+
+static bool MfgSimpleRow(int i)
+{
+    static const char *const rows[] = { "Intensity", "Style", "Preset", "Detail strength", "Colour strength" };
+    for (const char *r : rows) if (strcmp(kBridge[i].label, r) == 0) return BridgeKey(i) != nullptr;
+    return false;
+}
+static bool MfgRowShown(int i, bool all)
+{
+    if (BridgeKey(i) == nullptr) return false;
+    if (MfgSimpleRow(i)) return !all;     // steht schon oben
+    const BridgeItem &it = kBridge[i];
+    return all && (it.need_row < 0 || static_cast<int>(g_br[it.need_row]) == it.need_item);
+}
+
+// Eine Zeile: Beschriftung links, Wert rechts, darunter der Regler
+static bool MfgRow(int i, float w, const ImVec4 &muted, bool star)
+{
+    const BridgeItem &it = kBridge[i];
+    const BridgeSide &side = BridgeSideOf(i);
+    bool commit = false;
+    char id[128];
+    if (it.kind == BR_BOOL)
+    {
+        bool v = g_br[i] != 0.0f;
+        sprintf_s(id, "%s%s##m%d", MfgLabel(it.label), star ? " *" : "", i);
+        if (ImGui::Checkbox(id, &v)) { g_br[i] = v ? 1.0f : 0.0f; commit = true; }
+        return commit;
+    }
+    sprintf_s(id, "##m%d", i);
+    ImGui::TextColored(muted, "%s%s", MfgLabel(it.label), star ? " *" : "");
+    ImGui::SetNextItemWidth(w);
+    if (it.kind == BR_COMBO)
+    {
+        const char *const *names = side.items != nullptr ? side.items : it.items;
+        const int count = side.items != nullptr ? side.item_count : it.item_count;
+        const char *shown[8];
+        for (int k = 0; k < count && k < 8; ++k) shown[k] = MfgLabel(names[k]);
+        int v = static_cast<int>(g_br[i]);
+        if (v < 0 || v >= count) v = 0;
+        if (ImGui::Combo(id, &v, shown, count < 8 ? count : 8, -1)) { g_br[i] = static_cast<float>(v); commit = true; }
+    }
+    else if (it.whole)
+    {
+        float hi = side.hi;
+        if (g_br_backend == BR_BACKEND_OPTI)
+            for (int k = 0; k < kBridgeCount; ++k)
+                if (kBridge[k].opti.key != nullptr && strcmp(kBridge[k].opti.key, "UnlockPasses") == 0 && g_br[k] != 0.0f) hi = 10.0f;
+        int v = static_cast<int>(g_br[i]);
+        if (ImGui::SliderInt(id, &v, static_cast<int>(side.lo), static_cast<int>(hi), "%d", ImGuiSliderFlags_None)) g_br[i] = static_cast<float>(v);
+        if (ImGui::IsItemDeactivatedAfterEdit()) commit = true;
+    }
+    else
+    {
+        // Stärken von 0 bis 1 oder 2 liest man als Prozent
+        const bool pct = side.lo == 0.0f && side.hi <= 2.0f && side.def == 1.0f && !it.log;
+        if (pct)
+        {
+            float v = g_br[i] * 100.0f;
+            if (ImGui::SliderFloat(id, &v, 0.0f, side.hi * 100.0f, "%.0f %%", ImGuiSliderFlags_None)) g_br[i] = floorf(v + 0.5f) / 100.0f;
+        }
+        else ImGui::SliderFloat(id, &g_br[i], side.lo, side.hi, it.format != nullptr ? it.format : "%.2f", it.log ? ImGuiSliderFlags_Logarithmic : ImGuiSliderFlags_None);
+        if (ImGui::IsItemDeactivatedAfterEdit()) commit = true;
+    }
+    return commit;
+}
+
+static void FeedPanelDraw(reshade::api::effect_runtime *rt)
+{
+    ImGuiIO &io = ImGui::GetIO();
+    if (g_panel_t <= 0.0f)
+    {
+        if (g_br_cursor_forced) { io.MouseDrawCursor = false; g_br_cursor_forced = false; }
+        return;
+    }
+    if (g_panel_wanted && !io.MouseDrawCursor) { io.MouseDrawCursor = true; g_br_cursor_forced = true; }
+
+    const ImVec2 disp = io.DisplaySize;
+    const bool   right = g_panel_side != 0;
+    const float  s = FeedPanelScale(disp.y, FeedPanelDpiScale(static_cast<HWND>(rt->get_hwnd())));
+    const auto   S = [s](float v) { return floorf(v * s + 0.5f); };
+    float w = S(400.0f);
+    if (w > disp.x * 0.9f) w = disp.x * 0.9f;
+    {
+        const ImGuiStyle &st = ImGui::GetStyle();
+        const float mult = st.FontSizeBase > 0.0f ? ImGui::GetFontSize() / st.FontSizeBase : 1.0f;
+        ImGui::PushFont(nullptr, 15.0f * s / (mult > 0.0f ? mult : 1.0f));
+    }
+    const float u = 1.0f - g_panel_t, ease = 1.0f - u * u * u;
+    const float x = right ? disp.x - w * ease : -w * (1.0f - ease);
+
+    // Dieselben Farben wie das Tool unter Windows
+    const ImU32 c_accent = IM_COL32(118, 185, 0, 255), c_card = IM_COL32(27, 30, 36, 255), c_border = IM_COL32(46, 50, 60, 255),
+                c_text = IM_COL32(232, 234, 237, 255), c_muted = IM_COL32(146, 152, 163, 255), c_amber = IM_COL32(240, 172, 46, 255), c_gray = IM_COL32(70, 75, 86, 255);
+    const ImVec4 muted(0.573f, 0.596f, 0.639f, 1.0f), amber(0.941f, 0.675f, 0.180f, 1.0f), green(0.463f, 0.725f, 0.0f, 1.0f);
+
+    ImGui::SetNextWindowPos(ImVec2(x, 0.0f), ImGuiCond_Always, ImVec2(0.0f, 0.0f));
+    ImGui::SetNextWindowSize(ImVec2(w, disp.y), ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(S(20.0f), S(18.0f)));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(S(10.0f), S(8.0f)));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(S(10.0f), S(6.0f)));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, S(6.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, S(6.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, S(16.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, S(12.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(S(8.0f), S(4.0f)));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg,         IM_COL32(18, 20, 24, 248));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg,          IM_COL32(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_Text,             c_text);
+    ImGui::PushStyleColor(ImGuiCol_FrameBg,          IM_COL32(38, 42, 50, 255));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered,   IM_COL32(48, 53, 63, 255));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgActive,    IM_COL32(56, 62, 74, 255));
+    ImGui::PushStyleColor(ImGuiCol_SliderGrab,       c_accent);
+    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, IM_COL32(150, 220, 20, 255));
+    ImGui::PushStyleColor(ImGuiCol_CheckMark,        c_accent);
+    ImGui::PushStyleColor(ImGuiCol_Button,           IM_COL32(38, 42, 50, 255));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered,    IM_COL32(54, 60, 71, 255));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive,     IM_COL32(66, 73, 87, 255));
+    ImGui::PushStyleColor(ImGuiCol_PopupBg,          IM_COL32(27, 30, 36, 252));
+    ImGui::PushStyleColor(ImGuiCol_Header,           IM_COL32(40, 50, 32, 255));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered,    IM_COL32(60, 86, 20, 255));
+    const float cw = w - S(40.0f);
+    bool apply = false;
+
+    if (ImGui::Begin("##mfg_panel", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+                                             ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar))
+    {
+        ImDrawList *dl = ImGui::GetWindowDrawList();
+        const float fs = ImGui::GetFontSize();
+        const float ex = right ? x : x + w - S(3.0f);
+        dl->AddRectFilled(ImVec2(ex, 0.0f), ImVec2(ex + S(3.0f), disp.y), c_accent);
+
+        // ---- Kopf
+        {
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            dl->AddText(nullptr, fs * 1.6f, p, c_text, "DLSS 5", nullptr, 0.0f, nullptr);
+            dl->AddText(ImVec2(p.x, p.y + fs * 1.6f + S(3.0f)), c_muted, "MFG Unlock Manager", nullptr);
+            const float bs = S(28.0f);
+            ImGui::SetCursorScreenPos(ImVec2(p.x + cw - bs, p.y));
+            if (ImGui::Button("##mfgx", ImVec2(bs, bs))) FeedPanelShow(false);
+            const ImVec2 c(p.x + cw - bs * 0.5f, p.y + bs * 0.5f);
+            const float d = S(5.0f);
+            dl->AddLine(ImVec2(c.x - d, c.y - d), ImVec2(c.x + d, c.y + d), c_text, 1.6f * s);
+            dl->AddLine(ImVec2(c.x - d, c.y + d), ImVec2(c.x + d, c.y - d), c_text, 1.6f * s);
+            const char *lang = MfgT("DE", "EN");
+            ImGui::SetCursorScreenPos(ImVec2(p.x + cw - bs - S(48.0f), p.y));
+            char lb[32]; sprintf_s(lb, "%s##mfglang", lang);
+            if (ImGui::Button(lb, ImVec2(S(40.0f), bs)))
+            {
+                g_mfg_lang = g_mfg_lang == 1 ? 0 : 1;
+                reshade::set_config_value(nullptr, "MFG_UNLOCK", "Language", g_mfg_lang == 1 ? "en" : "de");
+            }
+            ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + fs * 2.6f + S(14.0f)));
+        }
+
+        // ---- Großer Schalter: DLSS 5 an/aus
+        const reshade::api::effect_technique tech = rt->find_technique(kMfgFx, kMfgTech);
+        const bool have = tech.handle != 0, on = have && rt->get_technique_state(tech);
+        const bool running  = g_panel_env.running == nullptr || g_panel_env.running();
+        const bool starting = g_panel_env.starting != nullptr && g_panel_env.starting();
+        {
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const float  h = S(64.0f);
+            if (ImGui::InvisibleButton("##mfgtoggle", ImVec2(cw, h), ImGuiButtonFlags_None) && have)
+            {
+                rt->set_technique_state(tech, !on);
+                rt->save_current_preset();
+                if (g_panel_env.log != nullptr) g_panel_env.log("[panel] DLSS 5 switched %s", on ? "off" : "on");
+            }
+            const bool   hot = ImGui::IsItemHovered(ImGuiHoveredFlags_None) && have;
+            const ImVec2 q(p.x + cw, p.y + h);
+            dl->AddRectFilled(p, q, on ? IM_COL32(40, 50, 32, 255) : c_card, S(8.0f));
+            dl->AddRect(p, q, on || hot ? c_accent : c_border, S(8.0f), ImDrawFlags_None, 1.2f * s);
+            const char *title = on ? MfgT("DLSS 5 ist an", "DLSS 5 is on") : MfgT("DLSS 5 ist aus", "DLSS 5 is off");
+            const char *sub = !have ? MfgT("Der Effekt wird noch übersetzt …", "The effect is still compiling …")
+                            : !on ? MfgT("Du siehst das normale Spielbild", "You see the game's normal picture")
+                            : g_br_backend == BR_BACKEND_NONE ? MfgT("RenoDX DLSS5 fehlt", "RenoDX DLSS5 is missing")
+                            : running ? MfgT("läuft", "running")
+                            : starting ? MfgT("Der Helfer startet …", "The helper is starting …") : MfgT("Der Helfer startet neu …", "The helper is restarting …");
+            dl->AddText(nullptr, fs * 1.2f, ImVec2(p.x + S(16.0f), p.y + S(12.0f)), c_text, title, nullptr, 0.0f, nullptr);
+            dl->AddText(ImVec2(p.x + S(16.0f), p.y + S(16.0f) + fs * 1.2f), on && running && g_br_backend != BR_BACKEND_NONE ? c_accent : !on && have ? c_muted : c_amber, sub, nullptr);
+            // Schieber
+            const float  tw = S(46.0f), th = S(24.0f), r = th * 0.5f;
+            const ImVec2 t(q.x - S(16.0f) - tw, p.y + (h - th) * 0.5f);
+            dl->AddRectFilled(t, ImVec2(t.x + tw, t.y + th), on ? c_accent : c_gray, r);
+            dl->AddCircleFilled(ImVec2(on ? t.x + tw - r : t.x + r, t.y + r), r - S(3.0f), IM_COL32(255, 255, 255, have ? 255 : 90), 24);
+        }
+
+        // ---- Status in vier Feldern
+        {
+            char v[4][48];
+            const float gpu = g_panel_env.gpu_ms != nullptr ? g_panel_env.gpu_ms() : 0.0f;
+            sprintf_s(v[0], "%.0f", io.Framerate);
+            if (on && gpu > 0.0f) sprintf_s(v[1], "%.1f ms", gpu); else strcpy_s(v[1], "-");
+            const int mode = g_panel_env.mv_mode != nullptr ? g_panel_env.mv_mode() : -1;
+            strcpy_s(v[2], mode < 0 ? "-" : mode == 5 ? MfgT("eingebaut", "built in") : g_panel_env.mv_name());
+            char dv[16] = "";
+            const bool dh = rt->get_preprocessor_definition_for_effect(kMfgFx, "RESHADE_DEPTH_INPUT_IS_REVERSED", dv) ||
+                            rt->get_preprocessor_definition("RESHADE_DEPTH_INPUT_IS_REVERSED", dv);
+            strcpy_s(v[3], !have ? "-" : dh && atoi(dv) == 0 ? MfgT("üblich", "normal") : MfgT("umgekehrt", "reversed"));
+            const char *k[4] = { MfgT("Bilder/s", "Frames/s"), MfgT("Kosten je Bild", "Cost per frame"), MfgT("Bewegung", "Motion"), MfgT("Tiefe", "Depth") };
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const float  gap = S(8.0f), bw = (cw - gap) * 0.5f, bh = fs * 2.0f + S(20.0f);
+            for (int i = 0; i < 4; ++i)
+            {
+                const ImVec2 a(p.x + (i % 2) * (bw + gap), p.y + (i / 2) * (bh + gap));
+                dl->AddRectFilled(a, ImVec2(a.x + bw, a.y + bh), c_card, S(6.0f));
+                dl->AddText(ImVec2(a.x + S(12.0f), a.y + S(8.0f)), c_muted, k[i], nullptr);
+                dl->AddText(ImVec2(a.x + S(12.0f), a.y + S(12.0f) + fs), c_text, v[i], nullptr);
+            }
+            ImGui::Dummy(ImVec2(cw, bh * 2.0f + gap));
+        }
+
+        // ---- Regler
+        const float foot = S(34.0f) + ImGui::GetFrameHeight() + fs * 5.2f + S(46.0f);
+        const bool  mixed = !BridgeLive() && BridgeAnyLive();
+        bool        commit = false;
+        ImGui::BeginChild("##mfgrows", ImVec2(0.0f, ImGui::GetContentRegionAvail().y - foot), 0, 0);
+        const float rw = ImGui::GetContentRegionAvail().x;
+        if (g_br_backend == BR_BACKEND_NONE)
+        {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(amber, "%s", MfgT("Neben dem Feeder liegt kein RenoDX DLSS5. Bitte im MFG Unlock Manager „DLSS 5 einrichten“ ausführen.",
+                                                 "There is no RenoDX DLSS5 beside the feeder. Please run “Set up DLSS 5” in the MFG Unlock Manager."));
+            ImGui::PopTextWrapPos();
+        }
+        else
+        {
+            for (int i = 0; i < kBridgeCount; ++i)
+                if (MfgRowShown(i, false)) commit |= MfgRow(i, rw, muted, mixed && !g_br_rowlive[i]);
+            ImGui::Dummy(ImVec2(1.0f, S(2.0f)));
+            if (ImGui::Button(g_mfg_all ? MfgT("Weniger anzeigen##mfgall", "Show less##mfgall") : MfgT("Alle Einstellungen##mfgall", "All settings##mfgall"), ImVec2(rw, S(32.0f)))) g_mfg_all = !g_mfg_all;
+            if (g_mfg_all)
+            {
+                const char *group = nullptr;
+                for (int i = 0; i < kBridgeCount; ++i)
+                {
+                    if (!MfgRowShown(i, true)) continue;
+                    if (group == nullptr || strcmp(group, kBridge[i].group) != 0)
+                    {
+                        group = kBridge[i].group;
+                        ImGui::Dummy(ImVec2(1.0f, S(4.0f)));
+                        ImGui::TextColored(green, "%s", MfgLabel(group));
+                    }
+                    commit |= MfgRow(i, rw, muted, mixed && !g_br_rowlive[i]);
+                }
+            }
+        }
+        ImGui::EndChild();
+
+        // ---- Fuß: Übernehmen (nur wenn nötig), Hinweis, Größe
+        ImGui::Dummy(ImVec2(1.0f, S(2.0f)));
+        const bool dirty = BridgeDirtyRest(), restarts = g_panel_env.restart_tool != nullptr;
+        if (BridgeLive()) apply = commit && BridgeDirty() && !starting;
+        else
+        {
+            if (mixed && commit && BridgeDirtyLive() && !starting) apply = true;
+            const float bw = (cw - S(8.0f)) * 0.5f;
+            const bool  can = dirty && g_br_backend != BR_BACKEND_NONE && !starting;
+            if (!can) ImGui::BeginDisabled(true);
+            ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(92, 146, 0, 255));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(110, 172, 0, 255));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(128, 200, 0, 255));
+            if (ImGui::Button(MfgT("Übernehmen##mfga", "Apply##mfga"), ImVec2(bw, S(34.0f)))) { g_br_note[0] = '\0'; apply = true; g_br_apply_full = true; }
+            ImGui::PopStyleColor(3);
+            ImGui::SameLine(0.0f, S(8.0f));
+            if (ImGui::Button(MfgT("Verwerfen##mfgr", "Revert##mfgr"), ImVec2(bw, S(34.0f)))) { for (int i = 0; i < kBridgeCount; ++i) g_br[i] = g_br_saved[i]; }
+            if (!can) ImGui::EndDisabled();
+        }
+        {
+            const char *note = "";
+            if (dirty) note = restarts ? MfgT("„Übernehmen“ startet den Helfer kurz neu, das Spiel läuft weiter.", "“Apply” restarts the helper briefly; the game keeps running.")
+                                       : MfgT("„Übernehmen“ speichert, es gilt ab dem nächsten Spielstart.", "“Apply” saves; it counts from the next start of the game.");
+            else if (BridgeLive()) note = MfgT("Änderungen wirken sofort.", "Changes take effect at once.");
+            else if (mixed) note = MfgT("Änderungen wirken sofort. Zeilen mit * brauchen „Übernehmen“.", "Changes take effect at once. Rows marked * need “Apply”.");
+            else if (g_br_backend != BR_BACKEND_NONE) note = MfgT("Änderungen gelten nach „Übernehmen“.", "Changes count after “Apply”.");
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            dl->AddText(nullptr, fs, p, dirty ? c_amber : c_muted, note, nullptr, cw, nullptr);
+            ImGui::Dummy(ImVec2(cw, fs * 2.1f));
+        }
+        {
+            const int   now = static_cast<int>(s * 100.0f + 0.5f);
+            int         want = -1;
+            const float fh = ImGui::GetFrameHeight();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextColored(muted, "%s", MfgT("Größe", "Size"));
+            ImGui::SameLine(0.0f, S(10.0f));
+            if (ImGui::Button("-##mfgsz", ImVec2(fh, fh))) want = ((now + 5) / 10) * 10 - 10;
+            ImGui::SameLine(0.0f, S(6.0f));
+            ImGui::AlignTextToFramePadding();
+            ImGui::Text("%d %%", now);
+            ImGui::SameLine(0.0f, S(6.0f));
+            if (ImGui::Button("+##mfgsz", ImVec2(fh, fh))) want = ((now + 5) / 10) * 10 + 10;
+            ImGui::SameLine(0.0f, S(6.0f));
+            if (ImGui::Button("Auto##mfgsz", ImVec2(0.0f, fh))) want = 0;
+            if (want >= 0)
+            {
+                g_panel_scale = want == 0 ? 0 : want < 50 ? 50 : want > 400 ? 400 : want;
+                FeedPanelSaveCfg("panel_scale", g_panel_scale);
+            }
+        }
+        {
+            char key[96], line[256];
+            FeedPanelKeyName(key, sizeof(key));
+            sprintf_s(line, MfgT("%s oder Esc schließt · Pos1: ReShade", "%s or Esc closes · Home: ReShade"), key);
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            dl->AddText(p, c_muted, line, nullptr);
+            dl->AddText(nullptr, fs * 0.85f, ImVec2(p.x, p.y + fs + S(4.0f)), c_gray, MfgT("Basiert auf ReShade (crosire) und DLSS5-Feeder (J.-L. Rouzies)", "Based on ReShade (crosire) and DLSS5-Feeder (J.-L. Rouzies)"), nullptr, 0.0f, nullptr);
+            ImGui::Dummy(ImVec2(cw, fs * 2.0f));
+        }
+
+        if (apply)
+        {
+            if (g_panel_env.schedule_apply != nullptr) g_panel_env.schedule_apply();
+            else FeedPanelApply();
+        }
+    }
+    ImGui::End();
+    ImGui::PopStyleColor(15);
+    ImGui::PopStyleVar(10);
+    ImGui::PopFont();
+}
