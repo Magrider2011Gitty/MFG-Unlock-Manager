@@ -1205,6 +1205,7 @@ namespace MFGUnlockManager
                 if (nv != null)
                     foreach (string rf in Components.ReShadeFiles(dir))
                     {
+                        if (Bundle.IsBundleFile(rf)) continue;
                         Version cv = Util.GetVersion(rf);
                         if (new Version(cv.Major, cv.Minor, cv.Build) < nv) { od.Add("ReShade"); break; }
                     }
@@ -1236,7 +1237,8 @@ namespace MFGUnlockManager
                 g.NrToggleVk = Components.ParseVk(Components.ReadIniValue(Path.Combine(dir, "OptiScaler.ini"), "ToggleKey"));
                 g.NrHotkey = g.NrToggleVk > 0 ? Components.KeyName(g.NrToggleVk) : "Einfg";
             }
-            if (g.FeedTag.Length > 0 && settings.Get("feed.tag").Length > 0 && g.FeedTag != settings.Get("feed.tag")) od.Add("Feeder");
+            if (Bundle.Outdated(g)) od.Add(Bundle.Name);
+            if (!Bundle.Active(g) && g.FeedTag.Length > 0 && settings.Get("feed.tag").Length > 0 && g.FeedTag != settings.Get("feed.tag")) od.Add("Feeder");
             if (g.BridgeTag.Length > 0 && settings.Get("bridge.tag").Length > 0 && g.BridgeTag != settings.Get("bridge.tag")) od.Add("Bridge");
             string rv;
             g.RdxTag = man.TryGetValue(RenoDX.MetaKey, out rv) ? rv : "";
@@ -1667,6 +1669,11 @@ namespace MFGUnlockManager
                         RefreshList(g.Root);
                     });
                 };
+            if (settings.Get("upd.repo").Length > 0)
+            {
+                m.Items.Add(BundleItem(g));
+                m.Items.Add(new ToolStripSeparator());
+            }
             m.Items.Add("ReShade.log öffnen").Click += delegate
             {
                 string lg = Path.Combine(g.ExeDir, "ReShade.log");

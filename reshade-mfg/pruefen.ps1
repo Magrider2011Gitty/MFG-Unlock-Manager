@@ -17,10 +17,11 @@ if ($Bits -eq 32) { $t = "$d\host64"; New-Item -ItemType Directory -Force $t | O
 $rx = "[RenoDX.DLSS5]`r`nConfigVersion=10`r`nNeuralUplift=1`r`nNRPreset=0`r`nNRStyle=1`r`nNRIntensity=0.85`r`nNRTransferStrength=1`r`nNRColorStrength=1`r`nNRLocalTone=1`r`nNRLocalStructure=1`r`nNRSkinStructure=-1`r`nNRAutoMask=0`r`nNRUICorrection=0`r`nNRPasses=1`r`nNRPaperWhiteScale=1`r`nNRDiffuseWhiteNits=203`r`n"
 Set-Content "$t\renodx-dlss5.addon64" "Platzhalter"
 if ($Bits -eq 32) { Set-Content "$t\ReShade.ini" $rx } else { Add-Content "$d\ReShade.ini" $rx; Rename-Item "$t\renodx-dlss5.addon64" 'renodx-dlss5x.addon64' }
+if ($Bits -eq 32) { Copy-Item mfg-host64.exe "$t\dlss5-feed-host64.exe" }   # der echte 64-Bit-Helfer
 # Alte Einzeldateien im Ordner dürfen nicht doppelt laden
 Set-Content "$d\mfg-probe.addon$Bits" "Platzhalter"; Set-Content "$d\dlss5-feed.addon$Bits" "Platzhalter"
 $env:MFG_TWICE = '1'
-$env:MFG_STEPS = "k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,591 w900 s$d\alles.bmp c1240,591 c1150,303 w300 c1150,790 w900 s$d\uebernommen.bmp k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
+$env:MFG_STEPS = "w9000 k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,591 w900 s$d\alles.bmp c1240,591 c1150,303 w300 c1150,790 w900 s$d\uebernommen.bmp k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
 $o = & "$d\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $code = $LASTEXITCODE
 Write-Host "CMP Ende=$code $o"
 $log = Get-Content "$d\ReShade.log" -Raw; $fl = if (Test-Path "$d\dlss5-feed.log") { Get-Content "$d\dlss5-feed.log" -Raw } else { '' }
@@ -30,6 +31,12 @@ Soll ($log -match 'Registered add-on "MFG Probe" \(built-in\)') 'Probe eingebaut
 Soll ($log -match "Skipped '.*dlss5-feed\.addon$Bits'") 'Einzeldatei des Feeders wird nicht doppelt geladen'
 Soll (($log -replace '.*renodx-dlss5x\.addon64.*', '') -notmatch '\| ERROR \|') 'Keine Fehler in ReShade.log'
 Soll ($fl -match 'technique found') 'Feeder findet seinen Effekt'
+if ($Bits -eq 32) {
+  Soll ($fl -match 'host spawned') '64-Bit-Helfer wird gestartet'
+  Soll ($fl -match 'host connected in') '64-Bit-Helfer verbindet sich'
+  Start-Sleep 3; Soll (-not (Get-Process dlss5-feed-host64 -ErrorAction SilentlyContinue)) 'Helfer beendet sich mit dem Spiel'
+  if (Test-Path "$t\dlss5-feed-host.log") { Get-Content "$t\dlss5-feed-host.log" | Select-Object -Last 25 | ForEach-Object { Write-Host "HOST $_" } }
+}
 Soll ($fl -match '\[panel\] shown') 'Menü öffnet mit F8'
 Soll ($fl -match 'DLSS 5 switched off') 'Schalter im Menü schaltet DLSS 5'
 $js = Get-ChildItem "$env:TEMP\MFGUnlockManager\probe" -Filter *.json -ErrorAction SilentlyContinue

@@ -31,11 +31,12 @@ namespace MFGUnlockManager
 
         public static bool AddonPresent(GameEntry g)
         {
-            return Dirs(g).Any(d => AddonNames.Any(n => File.Exists(Path.Combine(d, n))));
+            return Dirs(g).Any(d => AddonNames.Any(n => File.Exists(Path.Combine(d, n)))) || Bundle.FeederOn(g.ExeDir);
         }
 
         public static string CfgPath(GameEntry g)
         {
+            if (Bundle.FeederOn(g.ExeDir)) return Path.Combine(g.ExeDir, Cfg);   // eingebaut: neben der ReShade-DLL
             foreach (string d in Dirs(g)) if (File.Exists(Path.Combine(d, Cfg))) return Path.Combine(d, Cfg);
             foreach (string d in Dirs(g)) if (AddonNames.Any(n => File.Exists(Path.Combine(d, n)))) return Path.Combine(d, Cfg);
             return null;
@@ -101,6 +102,11 @@ namespace MFGUnlockManager
         // Kurzbeschreibung für die Checkliste
         public static string Describe(GameEntry g, out bool inGame)
         {
+            if (Bundle.FeederOn(g.ExeDir))
+            {
+                inGame = true;
+                return "Menü im Spiel F8" + (g.FeedToggle != null ? " · DLSS 5 an/aus " + g.FeedToggle : "");
+            }
             Dictionary<string, string> c = Read(CfgPath(g));
             int hw = Int(c, "host_window", 0), key = Int(c, "cast_key", 0), mods = Int(c, "cast_mods", 0);
             inGame = hw != 1 && key > 0;
@@ -159,6 +165,7 @@ namespace MFGUnlockManager
         // Hat die installierte DLSS5_Feed.fx den eingebauten Bewegungsschätzer (DLSS5_MV_PROVIDER=5)?
         public static bool OwnBuild(GameEntry g)
         {
+            if (Bundle.FeederOn(g.ExeDir)) return true;
             try
             {
                 string fx = Path.Combine(g.ExeDir, "reshade-shaders", "Shaders", "DLSS5_Feed.fx");
@@ -169,6 +176,7 @@ namespace MFGUnlockManager
 
         public static bool HasBuiltInMotion(GameEntry g)
         {
+            if (Bundle.FeederOn(g.ExeDir)) return true;
             try
             {
                 string fx = Path.Combine(g.ExeDir, "reshade-shaders", "Shaders", "DLSS5_Feed.fx");

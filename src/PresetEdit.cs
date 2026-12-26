@@ -129,6 +129,9 @@ namespace MFGUnlockManager
         // Eigener Feeder-Build ab r2: „Restore“ passt zum verspäteten Bild des Helfers, der Effekt übersetzt unter ReShade 6.9 schnell
         public static bool OwnShader(string text) { return text != null && text.Contains("DLSS5_OUTPUT_LATE"); }
 
+        // Dateibeschreibung des eigenen ReShade-Builds („ReShade mit MFG“)
+        public static bool IsBundleDescription(string d) { return d != null && d.StartsWith("ReShade mit MFG", StringComparison.Ordinal); }
+
         public static bool RestoreOn(List<string> lines) { return RestoreActive(lines, FeedTechnique(lines) ?? DefaultFeed); }
 
         // „Restore“ an/aus. Beim Weg über den 64-Bit-Helfer (async_home=1) kommt das DLSS-5-Bild ein Bild später zurück,

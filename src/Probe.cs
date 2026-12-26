@@ -167,6 +167,7 @@ namespace MFGUnlockManager
         public static bool Installed(GameEntry g)
         {
             if (g.ExeDir == null) return false;
+            if (Bundle.Active(g)) return true;   // eingebaut
             string name = g.Is32 ? Addon32 : Addon64;
             return Has(g.AddonDir ?? g.ExeDir, name) || Has(g.ExeDir, name);
         }
@@ -216,7 +217,7 @@ namespace MFGUnlockManager
         // Liegt im Tool eine andere (neuere) Probe als im Spiel?
         public static bool Outdated(GameEntry g, Settings st)
         {
-            if (g.ExeDir == null || !Available(st, g.Is32)) return false;
+            if (g.ExeDir == null || !Available(st, g.Is32) || Bundle.Active(g)) return false;
             string name = g.Is32 ? Addon32 : Addon64;
             string inGame = Path.Combine(g.AddonDir ?? g.ExeDir, name);
             if (!System.IO.File.Exists(inGame)) inGame = Path.Combine(g.ExeDir, name);

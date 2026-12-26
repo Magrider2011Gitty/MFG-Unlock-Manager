@@ -149,7 +149,7 @@ namespace MFGUnlockManager
                 anyProxy = true;
                 FileVersionInfo v = FileVersionInfo.GetVersionInfo(p);
                 string prod = (v.ProductName ?? "").Trim();
-                sb.AppendLine("  " + n.PadRight(14) + (prod.Length > 0 ? prod : "unbekannt") + " " + v.FileVersion);
+                sb.AppendLine("  " + n.PadRight(14) + (Bundle.IsBundleFile(p) ? Bundle.Name : prod.Length > 0 ? prod : "unbekannt") + " " + v.FileVersion);
             }
             if (!anyProxy) sb.AppendLine("  keine – weder ReShade noch OptiScaler sind installiert.");
             if (g.WrongProxy != null)
