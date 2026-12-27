@@ -1318,7 +1318,7 @@ namespace MFGUnlockManager
             "Sichert Tool, Bausteine, Einstellungen und alle eingerichteten Spiele. Wiederherstellen geht ohne Internet.", "Backs up the tool, its components, settings and all games you set up. Restoring works without internet.",
             "Ordner auf dem NAS oder einer anderen Platte", "Folder on your NAS or another drive",
             "Durchsuchen …", "Browse …",
-            "Beispiel: \\\\DISKSTATION\\Sicherung. Das Tool legt dort den Ordner „MFG-Sicherung“ an. Verlangt das NAS eine Anmeldung, den Ordner vorher einmal im Explorer öffnen.", "Example: \\\\DISKSTATION\\Backup. The tool creates the folder “MFG-Sicherung” there. If the NAS asks for a login, open the folder in Explorer once first.",
+            "Beispiel: \\\\DISKSTATION\\Sicherung. Das Tool legt dort den Ordner „MFG-Backup“ an. Verlangt das NAS eine Anmeldung, den Ordner vorher einmal im Explorer öffnen.", "Example: \\\\DISKSTATION\\Backup. The tool creates the folder “MFG-Backup” there. If the NAS asks for a login, open the folder in Explorer once first.",
             "Automatisch sichern, wenn DLSS 5 oder MFG in einem Spiel lief (und wöchentlich)", "Back up automatically after DLSS 5 or MFG worked in a game (and weekly)",
             "Jetzt sichern", "Back up now",
             "Spiel wiederherstellen", "Restore game",

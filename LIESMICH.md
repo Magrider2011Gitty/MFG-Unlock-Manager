@@ -130,6 +130,14 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.52 – Sicherung auf NAS oder zweite Platte
+- **Neuer Knopf „Sicherung“ oben im Fenster.** Gesichert werden das Tool selbst, alle Bausteine, die Einstellungen und je Spiel die vom Tool gelegten Dateien. Dazu kommen Treiberversion und Datum. Spielstände, Logs und die Spiel-EXE sind nicht dabei.
+- **Wiederherstellen ohne Internet:** einzeln je Spiel oder für das ganze Tool, auch auf einem neuen PC und wenn Spiel oder Benutzerordner woanders liegen. Der jetzige Zustand wird vorher gesichert.
+- **Automatisch:** wenn DLSS 5 oder MFG in einem Spiel lief und mindestens einmal pro Woche. Nur Geändertes wird übertragen, 12 Stände je PC bleiben erhalten.
+- Jede Datei wird beim Schreiben und vor dem Wiederherstellen per Prüfsumme (SHA-256) geprüft. Ist etwas beschädigt, wird im Spiel nichts angefasst.
+- Der Quellcode des Tools und der offenen Bausteine kommt mit in die Sicherung.
+- Der Ordner enthält auch Dateien von NVIDIA und anderen Herstellern: bitte nicht weitergeben.
+
 ## Änderungen in 3.51 – DXVK: sauber beenden, Tiefenrichtung messen
 - DLSS 5 lief erstmals über „DXVK mit MFG“ (Call of Duty 4, RTX 4090). Beim Beenden stürzte der Feeder dabei ab, weil ReShade das Vulkan-Gerät schon aus seiner Liste gestrichen hatte. Behoben in „ReShade mit MFG“ r2 und im eigenen Feeder r3.
 - Die MFG Probe 0.3.1 misst die Tiefenrichtung auch unter Vulkan.

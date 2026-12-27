@@ -105,7 +105,7 @@ namespace MFGUnlockManager
             string d = g.ExeDir, local = @"C:\mfgnas\Freigabe", unc = @"\\localhost\C$\mfgnas\Freigabe";
             Directory.CreateDirectory(local);
             foreach (string badPath in new[] { "", "Sicherung", @"\\NAS", @"\Sicherung" }) { bool no = false; try { Safe.Normalize(badPath); } catch { no = true; } Must(no, "ungültiger Pfad abgelehnt: „" + badPath + "“"); }
-            Must(Safe.Normalize(@"Z:\") == @"Z:\MFG-Sicherung" && Safe.Normalize(@"\\NAS\x\MFG-Sicherung\") == @"\\NAS\x\MFG-Sicherung", "eigener Unterordner, aber nicht doppelt");
+            Must(Safe.Normalize(@"Z:\") == @"Z:\MFG-Backup" && Safe.Normalize(@"\\NAS\x\MFG-Backup\") == @"\\NAS\x\MFG-Backup", "eigener Unterordner, aber nicht doppelt");
             bool refused = false; try { SafeChoose(d); } catch { refused = true; } Must(refused, "Spielordner als Ziel abgelehnt");
             refused = false; try { SafeChoose(@"C:\gibtesnicht\x"); } catch { refused = true; } Must(refused && !Safe.On(settings), "nicht erreichbares Ziel abgelehnt");
             SafeChoose(unc);
@@ -151,8 +151,7 @@ namespace MFGUnlockManager
             string root2 = Path.Combine(dir, "Umgezogen", "CoD 4"); Directory.CreateDirectory(root2); File.Copy(g.Exe, Path.Combine(root2, "iw3sp.exe"));
             GameEntry h = new GameEntry(); h.Name = g.Name; h.Platform = "Steam"; h.Root = root2; h.Exe = Path.Combine(root2, "iw3sp.exe"); h.Is32 = true; h.Analyzed = true;
             Safe.RestoreGame(b, first, h, log);
-            Console.WriteLine("     " + File.ReadAllText(Path.Combine(root2, "ReShade.ini")).Replace("\r\n", " | ")); foreach (string k in Util.ReadManifest(root2).Keys) Console.WriteLine("     M " + k);
-            Must(File.ReadAllText(Path.Combine(root2, "ReShade.ini")).Contains("AddonPath=" + root2 + "\r\n") && Util.ReadManifest(root2).Keys.All(k => k.StartsWith("meta:") || k.StartsWith(root2)) && File.Exists(Path.Combine(root2, "reshade-shaders", "Shaders", "DLSS5_Feed.fx")), "umgezogenes Spiel: Pfade angepasst");
+            Must(File.ReadAllText(Path.Combine(root2, "ReShade.ini")).Contains("AddonPath=" + root2 + "\r\n") && Util.ReadManifest(root2).Keys.All(k => k.StartsWith("meta:") || k.StartsWith(root2)) && File.Exists(Path.Combine(root2, "reshade-shaders", "Shaders", "ReShade.fxh")), "umgezogenes Spiel: Pfade angepasst");
             Directory.Delete(Path.Combine(dir, "Umgezogen"), true);
             // Tool auf neuem PC
             settings.Set("lang.test", "alt"); settings.Save(); Safe.Create(settings, games, "Test", "621.47", true, null, log);

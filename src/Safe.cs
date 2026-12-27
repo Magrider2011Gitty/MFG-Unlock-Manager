@@ -3,7 +3,7 @@
 // Gesichert wird alles, was für einen laufenden Stand nötig ist: das Tool selbst, seine Bausteine und Einstellungen und
 // je Spiel die vom Tool gelegten Dateien. Wiederherstellen braucht kein Internet.
 //
-// Aufbau im Zielordner „MFG-Sicherung“:
+// Aufbau im Zielordner „MFG-Backup“:
 //   dateien\ab\<sha256>        jede Datei genau einmal, auch wenn sie in mehreren Ständen oder Spielen vorkommt
 //   staende\<Zeit>_<PC>.json   ein Stand: welche Datei wohin gehört. Wird zuletzt geschrieben – es gibt keine halben Stände.
 //   quellcode\                 Quellcode des Tools und der offenen Bausteine
@@ -57,7 +57,7 @@ namespace MFGUnlockManager
 
     static class Safe
     {
-        public const string FolderName = "MFG-Sicherung", ExeName = "MFG-Unlock-Manager.exe";
+        public const string FolderName = "MFG-Backup", ExeName = "MFG-Unlock-Manager.exe";
         public const int Keep = 12;
         static readonly object gate = new object();
 

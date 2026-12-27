@@ -148,8 +148,19 @@ namespace MFGUnlockManager
             list.Location = new Point(16, 160); list.Size = new Size(648, 176);
             list.View = View.Details; list.FullRowSelect = true; list.MultiSelect = false; list.HideSelection = false;
             list.BackColor = Theme.Input; list.ForeColor = Theme.Text; list.BorderStyle = BorderStyle.FixedSingle; list.Font = Theme.Small; list.HeaderStyle = ColumnHeaderStyle.Nonclickable;
-            list.Columns.Add(I18n.T("Stand"), 116); list.Columns.Add(I18n.T("Anlass"), 188); list.Columns.Add(I18n.T("Spiele"), 50); list.Columns.Add("Tool", 48); list.Columns.Add(I18n.T("Treiber"), 62); list.Columns.Add(I18n.T("Größe"), 66); list.Columns.Add("PC", 94);
-            list.SelectedIndexChanged += delegate { State(); };
+            list.Columns.Add(I18n.En ? "Date" : "Stand", 116); list.Columns.Add(I18n.T("Anlass"), 188); list.Columns.Add(I18n.En ? "Games" : "Spiele", 50); list.Columns.Add("Tool", 48); list.Columns.Add(I18n.T("Treiber"), 62); list.Columns.Add(I18n.T("Größe"), 66); list.Columns.Add("PC", 94);
+            list.OwnerDraw = true;
+            list.DrawColumnHeader += delegate (object o, DrawListViewColumnHeaderEventArgs a)
+            {
+                using (SolidBrush br = new SolidBrush(Theme.CardAlt)) a.Graphics.FillRectangle(br, a.Bounds);
+                TextRenderer.DrawText(a.Graphics, a.Header.Text, Theme.SmallBold, new Rectangle(a.Bounds.X + 4, a.Bounds.Y, a.Bounds.Width - 4, a.Bounds.Height), Theme.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            };
+            list.DrawSubItem += delegate (object o, DrawListViewSubItemEventArgs a)
+            {
+                using (SolidBrush br = new SolidBrush(a.Item.Selected ? Theme.Selection : Theme.Input)) a.Graphics.FillRectangle(br, a.Bounds);
+                TextRenderer.DrawText(a.Graphics, a.SubItem.Text, Theme.Small, new Rectangle(a.Bounds.X + 4, a.Bounds.Y, a.Bounds.Width - 4, a.Bounds.Height), a.Item.Selected ? Theme.Accent : Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            };
+            list.SelectedIndexChanged += delegate { State(); list.Invalidate(); };
             Controls.Add(list);
             info = L("", 16, 342, 648, 48, Theme.Small, Theme.Muted);
 
@@ -171,6 +182,8 @@ namespace MFGUnlockManager
         {
             SafeState s = Cur;
             bool ok = !busy && Saved;
+            bSet.BackColor = ok || busy ? Theme.Input : Theme.Accent;   // grün ist immer nur der nächste Schritt
+            bNow.BackColor = ok ? Theme.Accent : Theme.Input;
             path.Enabled = bPick.Enabled = !busy;
             bSet.Enabled = !busy && path.Text.Trim().Length > 0 && !Saved;
             bNow.Enabled = ok;
