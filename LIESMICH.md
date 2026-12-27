@@ -19,7 +19,7 @@ Der Bereich **Komponenten** prüft beim Start automatisch die neuesten Versionen
 | Komponente | Quelle |
 |---|---|
 | MFG-Addon | GitHub-Releases `mavismmg/MFGAdaUnlock-RenoDx` |
-| OptiScaler | GitHub-Releases `optiscaler/OptiScaler` (Stabil) oder `optiscaler/OptiScaler-nightly` (Nightly, umschaltbar) |
+| OptiScaler | GitHub-Releases `optiscaler/OptiScaler` (Stabil) oder `optiscaler/OptiScaler-nightly` (Nightly), oder selbst gebaut aus diesem Repo (umschaltbar) |
 | ReShade | reshade.me (Version mit Add-on-Support). Die `ReShade64.dll` wird automatisch aus dem Setup entnommen. |
 | DLSS5-Feeder | GitHub-Releases `jlrouzies-fr/DLSS5-Feeder` (neuestes Release inkl. Beta, da das Projekt Betas veröffentlicht) |
 | DLSS5-Bridge | GitHub-Releases `NIGos/dlss5-bridge` (nur stabile Releases) |
@@ -129,6 +129,13 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 4. Spiel starten, Frame Generation einschalten und den Multiplikator wählen. Bietet das Spiel nur an/aus, entweder „Multiplikator erzwingen“ setzen oder im ReShade-Menü (Pos1) → *MFG Unlock* einstellen.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
+
+## Änderungen in 3.53 – unabhängiger: Bewegungserkennung, OptiScaler, Reserve
+- **Eigene Bewegungserkennung deutlich genauer** („ReShade mit MFG“ r3, eigener Feeder r4): Aus dem Tiefenbild wird jedes Bild die genaue Kamerabewegung berechnet, auch beim Laufen und Wackeln. Waffe, Anzeigen und Figuren behalten ihre eigene Bewegung. Auf dem Prüfstand (fünf künstliche Szenen mit bekannter Bewegung) sinkt der Anteil falscher Vektoren von 9,4 auf 5,9 %. Ohne brauchbares Tiefenbild bleibt alles wie vorher. Abschaltbar im ReShade-Menü bei DLSS5_Feed („Work out the camera's motion …“).
+- **OptiScaler auch selbst gebaut:** in der Komponentenliste „Selbst gebaut“ wählen, zurück geht es jederzeit mit „Stabil“. Gleicher Quellcode und gleiche Einstellungen wie beim Original. Drei Dateien für AMD-/Intel-Karten und ältere Windows-Fassungen fehlen im Paket, siehe `optiscaler-mfg/README.md`. Zum Entpacken ist kein 7-Zip nötig.
+- **Reserve:** Verschwindet das Original-Projekt von OptiScaler, DLSS5-Bridge oder PresentMon, lädt das Tool automatisch unsere selbst gebaute Fassung. Bei Netzfehlern bleibt alles, wie es ist.
+- **Frühwarnung im Repo:** Jede Woche werden neue Fassungen von ReShade, Feeder, DXVK, Bridge und OptiScaler probeweise mit unseren Teilen gebaut und geprüft. Das Ergebnis steht als Issue im Repo, umgestellt wird nichts von allein.
+- Die Quellcode-Sicherung ließ sich beim Bauen auf Windows nicht benutzen (es wurde unbemerkt das Original genommen). Behoben und mit allen Bausteinen geprüft.
 
 ## Änderungen in 3.52 – Sicherung auf NAS oder zweite Platte
 - **Neuer Knopf „Sicherung“ oben im Fenster.** Gesichert werden das Tool selbst, alle Bausteine, die Einstellungen und je Spiel die vom Tool gelegten Dateien. Dazu kommen Treiberversion und Datum. Spielstände, Logs und die Spiel-EXE sind nicht dabei.

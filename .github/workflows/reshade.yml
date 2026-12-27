@@ -59,6 +59,8 @@ jobs:
           find ../../../dlss -name 'nvsdk_ngx*.h' -exec cp {} external/ngx/ ';'
           cp ../../../dlss/lib/Windows_x86_64/x64/nvsdk_ngx_{s,d}.lib external/ngx/libs/
           bash "$GITHUB_WORKSPACE/tools/quelle.sh" vulkan-headers https://github.com/KhronosGroup/Vulkan-Headers.git main "$RUNNER_TEMP/vkh"
+          # glad (Teil von ReShade) lädt sonst bei jedem Bau von Khronos: aktuelle Vulkan-Beschreibung aus derselben Quelle dazulegen
+          cp "$RUNNER_TEMP/vkh"/registry/vk.xml "$RUNNER_TEMP/vkh"/include/vulkan/vk_platform.h "$RUNNER_TEMP/vkh"/include/vk_video/*.h "$GITHUB_WORKSPACE/rs/deps/glad/glad/files/"
           cp "$RUNNER_TEMP/vkh"/include/vulkan/*.h external/vulkan/vulkan/; cp "$RUNNER_TEMP/vkh"/include/vk_video/*.h external/vulkan/vk_video/
           echo "MfgFeedId=mfg-r$REV" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
@@ -67,7 +69,7 @@ jobs:
       - name: ReShade mit MFG bauen
         shell: pwsh
         run: |
-          msbuild rs\ReShade.sln /m /v:minimal /p:Configuration=Release "/p:Platform=${{ matrix.bits }}-bit" /t:ReShade
+          msbuild rs\ReShade.sln /m /v:minimal /p:Configuration=Release "/p:Platform=${{ matrix.bits }}-bit" /p:GladReproducible=true /t:ReShade   # glad: mitgelieferte Beschreibungen statt Download von Khronos
           if ($LASTEXITCODE) { exit 1 }
           New-Item -ItemType Directory -Force fertig | Out-Null
           Copy-Item (Get-ChildItem rs\bin -Recurse -Filter "ReShade${{ matrix.bits }}.dll")[0].FullName "fertig\mfg-reshade${{ matrix.bits }}.dll"

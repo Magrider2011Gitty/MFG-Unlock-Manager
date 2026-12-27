@@ -732,8 +732,8 @@ namespace MFGUnlockManager
 
             fOptiIcon = Lbl(files, "", 14, 90, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "OptiScaler", 38, 90, 110, 26, Theme.Bold, Theme.Text);
-            fOptiInfo = Lbl(files, "", 150, 90, 235, 26, Theme.Small, Theme.Muted);
-            cmbChannel = Combo(files, 390, 91, 95, new object[] { "Stabil", "Nightly", "Selbst gebaut" }, settings.Get("optiNightly") == "1" ? 1 : settings.Get("optiNightly") == "2" ? 2 : 0);
+            fOptiInfo = Lbl(files, "", 150, 90, 215, 26, Theme.Small, Theme.Muted);
+            cmbChannel = Combo(files, 370, 91, 115, new object[] { "Stabil", "Nightly", "Selbst gebaut" }, settings.Get("optiNightly") == "1" ? 1 : settings.Get("optiNightly") == "2" ? 2 : 0);
             cmbChannel.SelectedIndexChanged += delegate { settings.Set("optiNightly", cmbChannel.SelectedIndex.ToString()); settings.Save(); };
             Sec(files, "Update", 490, 90, 95, 26, delegate { CheckUpdates(); });
             Sec(files, "Seite", 590, 90, 60, 26, delegate { Process.Start(cmbChannel.SelectedIndex == 1 ? "https://github.com/" + Components.OptiNightlyRepo + "/releases" : cmbChannel.SelectedIndex == 2 ? "https://github.com/" + settings.Get("upd.repo") + "/tree/main/optiscaler-mfg" : Components.OptiPage); });
