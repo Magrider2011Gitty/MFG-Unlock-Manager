@@ -96,6 +96,91 @@ namespace MFGUnlockManager
             Console.WriteLine(bad == 0 ? "ERG Umschalten: alles in Ordnung" : "ERG Umschalten: " + bad + " Fehler");
         }
 
+        static Dictionary<string, string> Full(string root) { return Directory.GetFiles(root, "*", SearchOption.AllDirectories).ToDictionary(f => f.Substring(root.Length), f => Components.Sha256(f)); }
+
+        // Sicherung: vollständiger Durchlauf über eine Netzwerkfreigabe, mit Schäden, Umzug und Rückweg
+        void SafeTest(string dir, GameEntry g)
+        {
+            Action<string> log = s => Console.WriteLine("     " + s);
+            string d = g.ExeDir, local = @"C:\mfgnas\Freigabe", unc = @"\\localhost\C$\mfgnas\Freigabe";
+            Directory.CreateDirectory(local);
+            foreach (string badPath in new[] { "", "Sicherung", @"\\NAS", @"\Sicherung" }) { bool no = false; try { Safe.Normalize(badPath); } catch { no = true; } Must(no, "ungültiger Pfad abgelehnt: „" + badPath + "“"); }
+            Must(Safe.Normalize(@"Z:\") == @"Z:\MFG-Backup" && Safe.Normalize(@"\\NAS\x\MFG-Backup\") == @"\\NAS\x\MFG-Backup", "eigener Unterordner, aber nicht doppelt");
+            using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Network\Q")) k.SetValue("RemotePath", @"\\DISKSTATION\daten");
+            Must(Safe.Normalize(@"Q:\Tools") == @"\\DISKSTATION\daten\Tools\MFG-Backup" && Safe.Normalize("Q:") == @"\\DISKSTATION\daten\MFG-Backup", "verbundenes Netzlaufwerk → Netzwerkpfad");
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Network\Q");
+            bool refused = false; try { SafeChoose(d); } catch { refused = true; } Must(refused, "Spielordner als Ziel abgelehnt");
+            refused = false; try { SafeChoose(@"C:\gibtesnicht\x"); } catch { refused = true; } Must(refused && !Safe.On(settings), "nicht erreichbares Ziel abgelehnt");
+            SafeChoose(unc);
+            string b = Safe.Base(settings);
+            games = new List<GameEntry> { g };
+            // Ausgangslage: Feeder eingerichtet, dazu eine ersetzte Spieldatei mit Original daneben
+            string sub = Path.Combine(d, "Engine", "nvngx_dlssg.dll"); Directory.CreateDirectory(Path.GetDirectoryName(sub));
+            Dictionary<string, string> man = Util.ReadManifest(d);
+            File.WriteAllText(Path.Combine(d, "dlss5-feed.log"), "log"); File.WriteAllText(Path.Combine(d, "savegame.dat"), "Spielstand 1"); File.WriteAllText(sub, "Original");
+            man[Path.Combine(d, "dlss5-feed.addon32")] = "feed|new"; Util.WriteManifest(d, man);
+            string ini = Path.Combine(d, "ReShade.ini"); File.AppendAllText(ini, "[ADDON]\r\nAddonPath=" + d + "\r\n");
+            RefreshGameState(g);
+            SafeState s1 = Safe.Create(settings, games, "Test", "621.47", false, null, log);
+            Must(s1 != null && s1.Games.Count == 1 && s1.ToolFiles.Any(f => f.Rel.StartsWith("components")) && File.Exists(Path.Combine(b, Safe.ExeName)) && File.Exists(Path.Combine(b, "LIESMICH.txt")), "erster Stand über Netzwerkpfad");
+            Must(!s1.Games[0].Files.Any(f => f.Rel.EndsWith(".log") || f.Rel.EndsWith(".exe") && !f.Rel.Contains("host64") || f.Rel.Contains("savegame")), "weder Logs noch Spiel-EXE noch Spielstände dabei");
+            Must(Safe.Create(settings, games, "Test", "621.47", false, null, log) == null && Safe.List(b).Count == 1, "ohne Änderung kein neuer Stand");
+            Dictionary<string, string> before = Full(d);
+            // Danach: Update des Tools ersetzt die Spieldatei, etwas wird beschädigt, etwas gelöscht, etwas kommt dazu
+            File.Copy(sub, sub + Util.BackupExt); File.WriteAllText(sub, "neu"); man[sub] = "replaced|" + Util.Fingerprint(sub);
+            string add = Path.Combine(d, "renodx-neu.addon32"); File.WriteAllText(add, "neu"); man[add] = "rdx|" + Util.Fingerprint(add);
+            Util.WriteManifest(d, man);
+            File.Delete(Path.Combine(d, "dlss5-feed.addon32")); File.WriteAllText(Path.Combine(d, "dxgi.dll"), "kaputt"); File.WriteAllText(ini, "leer");
+            Directory.Delete(Path.Combine(d, "reshade-shaders"), true); File.WriteAllText(Path.Combine(d, "savegame.dat"), "Spielstand 2");
+            before[@"\savegame.dat"] = Components.Sha256(Path.Combine(d, "savegame.dat"));
+            SafeRestoreGame(Safe.List(b)[0], g, log);
+            Dictionary<string, string> after = Full(d);
+            foreach (string k in before.Keys.Union(after.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k])) Console.WriteLine("     anders: " + k);
+            Must(Equal(before, after), "Spiel byte-genau wiederhergestellt, Original zurück, Spielstand unberührt");
+            Must(Safe.List(b).Count == 2 && Safe.List(b)[0].Reason == "vor dem Wiederherstellen", "Zustand davor wurde gesichert");
+            SafeRestoreGame(Safe.List(b)[0], g, log);
+            Must(File.ReadAllText(sub) == "neu" && File.Exists(add) && File.ReadAllText(ini) == "leer", "und lässt sich ebenso zurückholen");
+            SafeState first = Safe.List(b).Last(); SafeRestoreGame(first, g, log);
+            Must(Equal(before, Full(d)), "wieder der erste Stand");
+            // Beschädigte Sicherung: nichts anfassen
+            string sha = first.Games[0].Files.First(f => f.Rel == "dxgi.dll").Sha, blob = Path.Combine(b, "dateien", sha.Substring(0, 2), sha);
+            byte[] raw = File.ReadAllBytes(blob); raw[raw.Length / 2] ^= 1; File.WriteAllBytes(blob, raw);
+            refused = false; try { Safe.RestoreGame(b, first, g, log); } catch (Exception ex) { refused = ex.Message.Contains("beschädigt"); }
+            Must(refused && Equal(before, Full(d)), "beschädigte Sicherung erkannt, Spiel unverändert");
+            Must(Safe.Verify(b, first).Count == 1, "Prüfen findet die beschädigte Datei");
+            Safe.Create(settings, games, "Test", "621.47", true, null, log);
+            Must(Safe.Verify(b, first).Count == 0, "nächste Sicherung heilt sie");
+            // Spiel an anderem Ort: Pfade in den Einstellungen ziehen mit
+            string root2 = Path.Combine(dir, "Umgezogen", "CoD 4"); Directory.CreateDirectory(root2); File.Copy(g.Exe, Path.Combine(root2, "iw3sp.exe"));
+            GameEntry h = new GameEntry(); h.Name = g.Name; h.Platform = "Steam"; h.Root = root2; h.Exe = Path.Combine(root2, "iw3sp.exe"); h.Is32 = true; h.Analyzed = true;
+            Safe.RestoreGame(b, first, h, log);
+            Must(File.ReadAllText(Path.Combine(root2, "ReShade.ini")).Contains("AddonPath=" + root2 + "\r\n") && Util.ReadManifest(root2).Keys.All(k => k.StartsWith("meta:") || k.StartsWith(root2)) && File.Exists(Path.Combine(root2, "reshade-shaders", "Shaders", "ReShade.fxh")), "umgezogenes Spiel: Pfade angepasst");
+            Directory.Delete(Path.Combine(dir, "Umgezogen"), true);
+            // Tool auf neuem PC
+            settings.Set("lang.test", "alt"); settings.Save(); Safe.Create(settings, games, "Test", "621.47", true, null, log);
+            string comp = Components.Dir, weg = comp + "-weg"; settings.Set("lang.test", "neu"); settings.Save(); Directory.Move(comp, weg);
+            Must(!Bundle.Ready, "Bausteine weg");
+            Safe.RestoreTool(b, Safe.List(b)[0], settings, log);
+            Must(Bundle.Ready && Dxvk.Ready && settings.Get("lang.test") == "alt" && File.Exists(settings.Get("rs.dll32")) && Equal(Full(comp), Full(weg)), "Bausteine und Einstellungen ohne Internet zurück");
+            Directory.Delete(weg, true);
+            // Aufräumen: höchstens 12 Stände, Dateien der übrigen bleiben vollständig
+            foreach (string f in Directory.GetFiles(Path.Combine(b, "dateien"), "*", SearchOption.AllDirectories)) { File.SetCreationTime(f, DateTime.Now.AddDays(-9)); File.SetLastWriteTime(f, DateTime.Now.AddDays(-9)); }
+            string old = Safe.List(b).Last().Id;
+            for (int i = 0; i < 12; i++) { File.WriteAllText(ini, "Stand " + i); Safe.Create(settings, games, "Test " + i, "621.47", false, i < 11 ? old : null, log); Wait(1100); if (i == 10) Must(Safe.List(b).Any(x => x.Id == old), "geschützter Stand bleibt beim Aufräumen"); }
+            List<SafeState> all = Safe.List(b);
+            Must(all.Count == Safe.Keep && all.All(x => Safe.Verify(b, x).Count == 0), "12 Stände behalten, alle vollständig");
+            Must(!File.Exists(Path.Combine(b, "dateien", "x")) && Directory.GetFiles(Path.Combine(b, "dateien"), "*.part", SearchOption.AllDirectories).Length == 0, "keine Reste");
+            File.WriteAllText(Path.Combine(b, "staende", "kaputt.json"), "{"); Safe.Create(settings, games, "Test", "621.47", true, null, log);
+            Must(Safe.List(b).Count >= Safe.Keep, "unlesbarer Stand: Rest bleibt nutzbar"); File.Delete(Path.Combine(b, "staende", "kaputt.json"));
+            // NAS aus: automatische Sicherung meldet sich einmal, wirft nichts
+            string real = Path.GetDirectoryName(b), off = @"C:\mfgnas\aus"; Directory.Move(local, off); AutoSafe("Test"); AutoSafe("Test"); Directory.Move(off, local);
+            Must(settings.Get("backup.fail").Length > 0, "NAS aus: gemeldet, kein Absturz");
+            int q = Safe.Sources(settings, log);
+            Must(q >= 5 && Directory.GetFiles(Path.Combine(b, "quellcode"), "*.part").Length == 0 && Safe.Sources(settings, log) == 0, "Quellcode gesichert, beim zweiten Mal nichts zu tun (" + q + ")");
+            RefreshGameState(g);
+            Console.WriteLine("ERG Sicherung: " + (bad == 0 ? "alles in Ordnung" : bad + " Fehler"));
+        }
+
         // Auf DXVK umschalten und zurück; auch hier muss danach jede Datei wieder dieselbe sein
         void DxvkTest(GameEntry g, Action<string> log)
         {
@@ -161,6 +246,7 @@ namespace MFGUnlockManager
             Wait(500);
             Console.WriteLine("Spiel gewählt: " + (Selected() != null));
             BundleTest(g);
+            SafeTest(dir, g);
             foreach (string lang in new[] { "de", "en" })
             {
                 I18n.En = lang == "en";
@@ -178,6 +264,17 @@ namespace MFGUnlockManager
                     q.HideDropDown();
                 }
                 m.Close();
+            }
+            I18n.En = false;
+            foreach (string lang in new[] { "de", "en" })
+            {
+                I18n.En = lang == "en";
+                using (SafeDialog d = new SafeDialog(this, settings, Selected()))
+                {
+                    d.Show(this); Wait(2500);
+                    Grab(Path.Combine(dir, "sicherung-" + lang + ".png"), new Rectangle(d.Left, d.Top, d.Width, d.Height));
+                    d.Close();
+                }
             }
             I18n.En = false;
             toolUpdate = "v9.99"; PlaceVersion(); Wait(300);

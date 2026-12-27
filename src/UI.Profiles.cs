@@ -49,6 +49,7 @@ namespace MFGUnlockManager
                 if (g.SawNr || (HostLogFresh(g) && FeederHostEngaged(g))) why.Add("DLSS 5");
                 if (why.Count == 0) return;
                 Profiles.Capture(g, string.Join(" + ", why.ToArray()) + " lief", Log);
+                AutoSafe(g.Name + ": " + string.Join(" + ", why.ToArray()) + " lief");
             }
             catch (Exception ex) { Log("Funktionierender Stand konnte nicht gemerkt werden: " + ex.Message); }
         }

@@ -26,6 +26,7 @@ namespace MFGUnlockManager
             verRect.X = 22 + TextRenderer.MeasureText("MFG Unlock Manager", Theme.Title).Width + 4;
             verRect.Width = TextRenderer.MeasureText(VersionText(), Theme.SmallBold, Size.Empty, TextFormatFlags.NoPadding).Width + 20;
             btnLang.Left = verRect.Right + 12;
+            btnSafe.Left = btnLang.Right + 6;
             header.Invalidate();
         }
 

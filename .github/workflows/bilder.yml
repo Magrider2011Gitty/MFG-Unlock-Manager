@@ -3,14 +3,14 @@ name: Bilder
 on:
   workflow_dispatch:
   push:
-    branches: [ menu-stil, mfg-reshade, mfg-dxvk, dxvk-schicht ]
+    branches: [ menu-stil, mfg-reshade, mfg-dxvk, dxvk-schicht, nas-paket, bewegung, eigenes-opti ]
 permissions:
   contents: read
   actions: read
 jobs:
   bilder:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Letzten Build von „ReShade mit MFG“ holen (für den Umschalt-Test)
