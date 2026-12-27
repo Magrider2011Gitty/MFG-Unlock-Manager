@@ -1,10 +1,13 @@
 # Baut unser DXVK (doitsujin/dxvk, zlib-Lizenz): DirectX 8/9 → Vulkan. Eigene Änderung: ReShade wird direkt aus dem
 # Spielordner geladen, ohne Eintrag in Windows. Geprüft mit Software-Vulkan, danach als Release abgelegt.
 name: DXVK bauen
+run-name: "${{ inputs.fassungen && format('Probe: {0}', inputs.fassungen) || github.event.head_commit.message || 'DXVK bauen' }}"
 on:
   workflow_dispatch:
+    inputs:
+      fassungen: { description: 'Nur prüfen, z. B. „RESHADE=v6.10.0 FEEDER=v2.1.0“ (kein Release)', required: false, default: '' }
   push:
-    branches: [ main, mfg-dxvk, dxvk-schicht, dxvk-ende ]   # mfg-dxvk: nur bauen und prüfen
+    branches: [ main, mfg-dxvk, dxvk-schicht, dxvk-ende, frueh ]   # mfg-dxvk: nur bauen und prüfen
     paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', 'tools/vkexit/**', '.github/workflows/dxvk.yml' ]
 permissions:
   contents: write
@@ -18,6 +21,15 @@ jobs:
     steps:
       - run: pacman -Syu --needed --noconfirm git meson mingw-w64-gcc glslang hwdata
       - uses: actions/checkout@v4
+      - name: Andere Fassungen ausprobieren (Frühwarnung)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env: { FASSUNGEN: '${{ inputs.fassungen }}' }
+        run: |
+          for v in $FASSUNGEN; do
+            [[ "$v" =~ ^(RESHADE|FEEDER|DXVK|BRIDGE|PRESENTMON|OPTISCALER)=[A-Za-z0-9._/-]+$ ]] || { echo "ungültig: $v"; exit 1; }
+            for f in reshade-mfg mfg-dxvk reserve optiscaler-mfg; do [ -f $f/VERSIONEN ] && sed -i "s#^${v%%=*}=.*#$v#" $f/VERSIONEN; done
+          done; true
       - name: Bauen
         shell: bash
         run: |
@@ -77,7 +89,7 @@ jobs:
             # (oder, wenn dieser Stand keinen eigenen Lauf hat, aus dem letzten Lauf des Zweigs)
             Start-Sleep 20
             for ($i = 0; $i -lt 60; $i++) {
-              $r = gh run list --workflow reshade.yml --branch '${{ github.ref_name }}' --limit 1 --json databaseId,status,conclusion --jq '.[0]' | ConvertFrom-Json
+              $r = gh run list --workflow reshade.yml --branch '${{ github.ref_name }}' --event push --limit 1 --json databaseId,status,conclusion --jq '.[0]' | ConvertFrom-Json
               if (!$r -or $r.status -eq 'completed') { break }; Start-Sleep 20
             }
             if ($r) { if ($r.conclusion -ne 'success') { throw 'ReShade mit MFG ist nicht gebaut' }
@@ -103,7 +115,7 @@ jobs:
 
   release:
     needs: pruefen
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.fassungen
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

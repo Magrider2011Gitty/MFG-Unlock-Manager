@@ -72,11 +72,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: ReShade-SDK holen (${{ env.RESHADE_REF }})
-        shell: pwsh
-        run: |
-          git clone --depth 1 --branch $env:RESHADE_REF https://github.com/crosire/reshade.git reshade-sdk
-          if ($LASTEXITCODE -ne 0) { git clone --depth 1 https://github.com/crosire/reshade.git reshade-sdk }
-          git -C reshade-sdk submodule update --init --depth 1 deps/imgui
+        shell: bash
+        run: bash tools/quelle.sh reshade https://github.com/crosire/reshade.git "$RESHADE_REF" reshade-sdk
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:

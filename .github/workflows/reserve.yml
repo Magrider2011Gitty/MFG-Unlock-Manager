@@ -1,0 +1,105 @@
+# Baut DLSS5-Bridge (NIGos, MIT) und PresentMon (Intel, MIT) aus unserer Quellcode-Sicherung und vergleicht sie mit den
+# Originalen. Das Tool greift nur darauf zurück, wenn es das Original-Projekt nicht mehr gibt.
+name: Reserve bauen
+run-name: "${{ inputs.fassungen && format('Probe: {0}', inputs.fassungen) || github.event.head_commit.message || 'Reserve bauen' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      fassungen: { description: 'Nur prüfen, z. B. „RESHADE=v6.10.0 FEEDER=v2.1.0“ (kein Release)', required: false, default: '' }
+  push:
+    branches: [ main, frueh ]
+    paths: [ 'reserve/**', '.github/workflows/reserve.yml' ]
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QUELLEN_ZUERST: ${{ !inputs.fassungen && 'sicherung' || '' }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Andere Fassungen ausprobieren (Frühwarnung)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env: { FASSUNGEN: '${{ inputs.fassungen }}' }
+        run: |
+          for v in $FASSUNGEN; do
+            [[ "$v" =~ ^(RESHADE|FEEDER|DXVK|BRIDGE|PRESENTMON|OPTISCALER)=[A-Za-z0-9._/-]+$ ]] || { echo "ungültig: $v"; exit 1; }
+            for f in reshade-mfg mfg-dxvk reserve optiscaler-mfg; do [ -f $f/VERSIONEN ] && sed -i "s#^${v%%=*}=.*#$v#" $f/VERSIONEN; done
+          done; true
+      - name: Quellen holen
+        shell: bash
+        run: |
+          set -euo pipefail
+          . <(grep -E '^(BRIDGE|PRESENTMON|REV)=' reserve/VERSIONEN)
+          bash tools/quelle.sh dlss5-bridge https://github.com/NIGos/dlss5-bridge.git "$BRIDGE" br
+          bash tools/quelle.sh presentmon https://github.com/GameTechDev/PresentMon.git "$PRESENTMON" pm
+          mkdir fertig original; cp br/LICENSE fertig/LICENSE-DLSS5-Bridge.txt; cp pm/LICENSE.txt fertig/LICENSE-PresentMon.txt
+          gh release download "$BRIDGE" -R NIGos/dlss5-bridge -p '*.addon64' -D original || echo "Original der Bridge nicht mehr da"
+          gh release download "$PRESENTMON" -R GameTechDev/PresentMon -p 'PresentMon-*-x64.exe' -D original || echo "Original von PresentMon nicht mehr da"
+          echo "PM=${PRESENTMON#v}" >> "$GITHUB_ENV"
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: x64 }
+      - name: Bridge bauen
+        shell: cmd
+        working-directory: br/src
+        run: |
+          rc /nologo version.rc || exit /b 1
+          set MH=
+          if exist minhook.c set MH=minhook.c
+          cl /nologo /W3 /O2 /MT /EHsc /std:c++17 /Ireshade /LD dlss5-bridge.cpp %MH% version.res /Fe:dlss5-bridge.addon64 /link /DLL user32.lib advapi32.lib bcrypt.lib || exit /b 1
+          copy /y dlss5-bridge.addon64 ..\..\fertig\
+      - name: PresentMon bauen
+        shell: pwsh
+        run: |
+          msbuild pm\PresentMon\PresentMon.vcxproj /restore /m /v:minimal /p:Configuration=Release /p:Platform=x64 "/p:PresentMonVersion=$env:PM" "/p:SolutionDir=$PWD\pm\PresentMon\"
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item (Get-ChildItem pm\build\Release -Filter 'PresentMon-*x64.exe')[0].FullName "fertig\PresentMon-$env:PM-x64.exe"
+      - name: Prüfen
+        shell: pwsh
+        run: |
+          $fehler = 0
+          function Soll($b, $t) { if ($b) { Write-Host "CMP ✓ $t" } else { Write-Host "CMP ✗ $t"; $script:fehler++ } }
+          function Exporte($f) { (dumpbin /nologo /exports $f | Select-String '^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]+\s+(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object) -join ',' }
+          $b = 'fertig\dlss5-bridge.addon64'; $v = (Get-Item $b).VersionInfo.FileVersion
+          Write-Host "CMP Bridge $v $((Get-Item $b).Length) Exporte: $(Exporte $b)"
+          $o = Get-ChildItem original -Filter '*.addon64' | Where-Object Name -NotMatch 'dx11' | Select-Object -First 1
+          if ($o) {
+            Write-Host "CMP Original $($o.VersionInfo.FileVersion) $($o.Length)"
+            Soll ((Exporte $o.FullName) -eq (Exporte $b) -and $o.VersionInfo.FileVersion -eq $v) 'Bridge: Version und Schnittstelle wie das Original'
+            Soll ([Math]::Abs($o.Length - (Get-Item $b).Length) -lt 0.2 * $o.Length) 'Bridge: Größe passt zum Original'
+          }
+          Add-Type -Namespace W -Name K -MemberDefinition '[DllImport("kernel32",SetLastError=true,CharSet=CharSet.Unicode)] public static extern System.IntPtr LoadLibraryExW(string f, System.IntPtr h, uint x);'
+          Soll ([W.K]::LoadLibraryExW((Resolve-Path $b), [IntPtr]::Zero, 1) -ne [IntPtr]::Zero) 'Bridge: gültige 64-Bit-Datei'
+          $p = (Get-ChildItem fertig -Filter 'PresentMon-*.exe')[0].FullName
+          $h = & $p --help 2>&1 | Out-String
+          Soll ($h -match [regex]::Escape($env:PM)) "PresentMon meldet Version $env:PM"
+          # Messen geht hier nicht: Auf den GitHub-Rechnern sieht auch das Original keine Bilder (keine Grafikkarte)
+          $oh = Get-ChildItem original -Filter 'PresentMon*.exe' | Select-Object -First 1
+          if ($oh) { Soll ((& $oh.FullName --help 2>&1 | Out-String) -eq $h) 'PresentMon: Optionen genau wie beim Original' }
+          Soll (@('process_name','output_file','terminate_on_proc_exit','stop_existing_session','session_name' | Where-Object { $h -notmatch "--$_\b" }).Count -eq 0) 'PresentMon kennt alle Optionen, die das Tool benutzt'
+          Soll ((Get-Content pm\PresentMon\CsvOutput.cpp -Raw) -match 'DisplayedTime|MsBetweenPresents') 'PresentMon schreibt eine Spalte, die das Tool auswertet'
+          if ($fehler) { exit 1 }; exit 0
+      - uses: actions/upload-artifact@v4
+        with: { name: reserve, path: fertig }
+
+  release:
+    needs: bauen
+    if: github.ref == 'refs/heads/main' && !inputs.fassungen
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: reserve, path: fertig }
+      - run: |
+          set -euo pipefail
+          . <(grep -E '^(BRIDGE|PRESENTMON|REV)=' reserve/VERSIONEN)
+          tag="mfg-reserve-r$REV"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" fertig/* --prerelease --target "$GITHUB_SHA" --title "Reserve r$REV" \
+            --notes "Selbst gebaute, unveränderte Fassungen von DLSS5-Bridge $BRIDGE (https://github.com/NIGos/dlss5-bridge, MIT) und PresentMon $PRESENTMON (https://github.com/GameTechDev/PresentMon, MIT). Das Tool nutzt sie nur, wenn es die Original-Projekte nicht mehr gibt."

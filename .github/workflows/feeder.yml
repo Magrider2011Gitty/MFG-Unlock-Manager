@@ -89,7 +89,7 @@ jobs:
           mkdir -p external/ngx/libs
           find "$RUNNER_TEMP/dlss" -name 'nvsdk_ngx*.h' -exec cp {} external/ngx/ ';'
           cp "$RUNNER_TEMP/dlss/lib/Windows_x86_64/x64/nvsdk_ngx_d.lib" external/ngx/libs/
-          git clone --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git "$RUNNER_TEMP/vkh"
+          bash "$GITHUB_WORKSPACE/tools/quelle.sh" vulkan-headers https://github.com/KhronosGroup/Vulkan-Headers.git main "$RUNNER_TEMP/vkh"
           mkdir -p external/vulkan/vulkan external/vulkan/vk_video
           cp "$RUNNER_TEMP/vkh"/include/vulkan/*.h   external/vulkan/vulkan/
           cp "$RUNNER_TEMP/vkh"/include/vk_video/*.h external/vulkan/vk_video/
