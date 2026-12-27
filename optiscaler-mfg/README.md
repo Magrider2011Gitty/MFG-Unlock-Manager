@@ -11,7 +11,7 @@ Dies ist kein offizieller Build. Fehler bitte nicht dort melden, bevor sie auch 
 
 | Fehlt | Warum | Woher beim Bauen |
 |---|---|---|
-| `external/nvngx_dlss_sdk` (NVIDIA-Header) | NVIDIA erlaubt keine Weitergabe ohne Vertrag | https://github.com/NVIDIA/DLSS |
+| `external/nvngx_dlss_sdk` (NVIDIA-Header) | NVIDIA erlaubt keine Weitergabe ohne Vertrag | https://github.com/NVIDIA/DLSS, angepasst durch `nvidia-header.sh` |
 | Microsoft-Programme in `shader_tools`, `D3D12Core.dll` | Microsofts Bedingungen | werden zum Bauen nicht gebraucht |
 
 **Im Paket liegen** neben `OptiScaler.dll` und `OptiScaler.ini` die unveränderten Laufzeitdateien von AMD (FidelityFX) und Intel (XeSS),

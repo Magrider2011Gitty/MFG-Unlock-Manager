@@ -2,6 +2,7 @@
 # Holt fremden Quellcode: erst vom Original, sonst aus unserer eigenen Sicherung (Release „quellen“ in diesem Repo).
 #   quelle.sh <name> <git-url> <ref> <zielordner>
 # QUELLEN_ZUERST=sicherung dreht die Reihenfolge um – so wird die Sicherung auf den Arbeitszweigen mitgeprüft.
+# Alle Wege prüfen auf Arbeitszweigen, ob unsere Sicherung wirklich reicht.
 set -uo pipefail
 name=$1 url=$2 ref=$3 ziel=$4
 original() {

@@ -35,11 +35,7 @@ jobs:
           set -euo pipefail
           . <(grep -E '^(OPTISCALER|REV)=' optiscaler-mfg/VERSIONEN)
           bash tools/quelle.sh optiscaler https://github.com/optiscaler/OptiScaler.git "$OPTISCALER" op
-          if [ ! -f op/external/nvngx_dlss_sdk/nvsdk_ngx.h ]; then
-            git clone -q --filter=blob:none --no-checkout --depth 1 https://github.com/NVIDIA/DLSS.git "$RUNNER_TEMP/dlss"
-            git -C "$RUNNER_TEMP/dlss" sparse-checkout set --no-cone '/include/**'; git -C "$RUNNER_TEMP/dlss" checkout -q
-            mkdir -p op/external/nvngx_dlss_sdk; cp "$RUNNER_TEMP"/dlss/include/*.h op/external/nvngx_dlss_sdk/; echo "CMP NVIDIA-Header von NVIDIA geholt"
-          fi
+          bash optiscaler-mfg/nvidia-header.sh op
           for p in optiscaler-mfg/patches/*.patch; do [ -e "$p" ] || continue; git -C op apply "../$p" && echo "CMP Patch $(basename "$p")"; done
           mkdir -p original; gh release download "$OPTISCALER" -R optiscaler/OptiScaler -p '*.7z' -D original || echo "Original nicht mehr da"
           echo "OPTI=$OPTISCALER" >> "$GITHUB_ENV"
