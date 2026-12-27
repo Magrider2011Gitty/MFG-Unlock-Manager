@@ -1,0 +1,4 @@
+# Reserve: Bausteine, die das Tool sonst fertig vom Original lädt, selbst gebaut. Nach jeder Änderung REV erhöhen.
+BRIDGE=v1.4.12
+PRESENTMON=v2.6.1
+REV=1

@@ -73,6 +73,22 @@ namespace MFGUnlockManager
             throw new Exception("Kein Release mit „" + prefix + "…“ in " + repo + " gefunden.");
         }
 
+        // Das Original. Gibt es das Projekt nicht mehr (GitHub antwortet mit 404), unsere selbst gebaute Fassung.
+        // Kein Netz oder zu viele Anfragen zählen nicht dazu: Dann bleibt alles, wie es ist.
+        public static ReleaseAsset Reserve(Settings st, Action<string> log, string repo, Func<string, int> pick)
+        {
+            try { return LatestAsset(repo, 0, pick); }
+            catch (System.Net.WebException ex)
+            {
+                System.Net.HttpWebResponse r = ex.Response as System.Net.HttpWebResponse;
+                string own = st.Get("upd.repo");
+                if (r == null || r.StatusCode != System.Net.HttpStatusCode.NotFound || own.Length == 0) throw;
+                ReleaseAsset a = LatestTaggedAsset(own, "mfg-reserve-", pick);
+                log("ℹ " + repo + " gibt es auf GitHub nicht mehr – nehme unsere eigene Fassung (" + a.Tag + ").");
+                return a;
+            }
+        }
+
         public static ReleaseAsset LatestAsset(string repo, int mode, Func<string, int> pick)
         {
             JavaScriptSerializer js = new JavaScriptSerializer();
@@ -755,7 +771,7 @@ namespace MFGUnlockManager
 
         public static bool UpdateBridge(Settings st, Action<string> log)
         {
-            ReleaseAsset a = LatestAsset(BridgeRepo, 0, n =>
+            ReleaseAsset a = Reserve(st, log, BridgeRepo, n =>
             {
                 string l = n.ToLowerInvariant();
                 if (l == BridgeAddon) return 3;
@@ -1077,7 +1093,7 @@ namespace MFGUnlockManager
         // PresentMon (Intel, Open Source) für die FPS-Messung
         public static bool UpdatePresentMon(Settings st, Action<string> log)
         {
-            ReleaseAsset a = LatestAsset("GameTechDev/PresentMon", 0, n => Regex.IsMatch(n, @"^PresentMon-[\d.]+-x64\.exe$", RegexOptions.IgnoreCase) ? 3 : 0);
+            ReleaseAsset a = Reserve(st, log, "GameTechDev/PresentMon", n => Regex.IsMatch(n, @"^PresentMon-[\d.]+-x64\.exe$", RegexOptions.IgnoreCase) ? 3 : 0);
             string folder = Path.Combine(Dir, "presentmon");
             string file = Path.Combine(folder, "PresentMon.exe");
             if (st.Get("pm.tag") == a.Tag && File.Exists(file)) return false;

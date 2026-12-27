@@ -6,8 +6,8 @@ on:
   schedule:
     - cron: '41 3 * * 2'
   push:
-    branches: [ main, mfg-dxvk ]
-    paths: [ '.github/workflows/quellen.yml', 'reshade-mfg/VERSIONEN', 'mfg-dxvk/VERSIONEN' ]
+    branches: [ main, frueh ]
+    paths: [ '.github/workflows/quellen.yml', 'reshade-mfg/VERSIONEN', 'mfg-dxvk/VERSIONEN', 'reserve/VERSIONEN', 'optiscaler-mfg/VERSIONEN' ]
 permissions:
   contents: write
 jobs:
@@ -20,7 +20,8 @@ jobs:
       - name: Sichern
         run: |
           set -euo pipefail
-          . <(grep -E '^(RESHADE|FEEDER)=' reshade-mfg/VERSIONEN); . <(grep -E '^DXVK=' mfg-dxvk/VERSIONEN)
+          . <(grep -E '^(RESHADE|FEEDER)=' reshade-mfg/VERSIONEN); . <(grep -E '^DXVK=' mfg-dxvk/VERSIONEN); . <(grep -E '^(BRIDGE|PRESENTMON)=' reserve/VERSIONEN)
+          SDK=$(sed -n 's/^  RESHADE_REF: *//p' .github/workflows/build.yml)
           gh release view quellen >/dev/null 2>&1 || gh release create quellen --prerelease --target "$GITHUB_SHA" --title "Quellcode-Sicherung" \
             --notes "Unveränderte Kopien des Quellcodes der offenen Projekte, aus denen wir bauen, mit ihren Lizenzen. Rechte und Urheber: siehe LICENSE im jeweiligen Archiv."
           da=$(gh release view quellen --json assets --jq '.assets[].name')
@@ -37,3 +38,7 @@ jobs:
           sichere dxvk "https://github.com/doitsujin/dxvk.git" "$DXVK"
           sichere reshade-shaders "https://github.com/crosire/reshade-shaders.git" slim
           sichere vulkan-headers "https://github.com/KhronosGroup/Vulkan-Headers.git" main
+          sichere reshade "https://github.com/crosire/reshade.git" "$SDK"      # Header für die MFG Probe
+          sichere dlss5-bridge "https://github.com/NIGos/dlss5-bridge.git" "$BRIDGE"
+          sichere dlss5-bridge "https://github.com/NIGos/dlss5-bridge.git" main immer   # dort liegen neuere Tests und Korrekturen
+          sichere presentmon "https://github.com/GameTechDev/PresentMon.git" "$PRESENTMON"

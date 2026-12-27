@@ -1,0 +1,25 @@
+# Sieht jede Woche nach, ob es von unseren offenen Bausteinen neue Fassungen gibt, baut und prüft damit unsere Teile und
+# schreibt das Ergebnis als Issue in dieses Repo. Es wird nichts veröffentlicht und nichts umgestellt.
+name: Frühwarnung
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      fassungen: { description: 'Zum Ausprobieren, z. B. RESHADE=main DXVK=master (leer = nach neuen Fassungen suchen)', required: false, default: '' }
+permissions:
+  contents: read
+  actions: write
+  issues: write
+concurrency: fruehwarnung
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      WUNSCH: ${{ inputs.fassungen }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/fruehwarnung.sh

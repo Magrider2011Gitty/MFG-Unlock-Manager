@@ -1,10 +1,13 @@
 # Baut „ReShade mit MFG“: ReShade (crosire, BSD-3-Clause) mit fest eingebautem DLSS5-Feeder (jlrouzies-fr, MIT),
 # MFG Probe und eigenem Menü im Spiel. Prüft jede Fassung in einem Testprogramm und legt sie als Release ab.
 name: ReShade mit MFG
+run-name: "${{ inputs.fassungen && format('Probe: {0}', inputs.fassungen) || github.event.head_commit.message || 'ReShade mit MFG' }}"
 on:
   workflow_dispatch:
+    inputs:
+      fassungen: { description: 'Nur prüfen, z. B. „RESHADE=v6.10.0 FEEDER=v2.1.0“ (kein Release)', required: false, default: '' }
   push:
-    branches: [ main, mfg-reshade, mfg-dxvk, dxvk-ende ]   # Arbeitszweige: nur bauen und prüfen
+    branches: [ main, mfg-reshade, mfg-dxvk, dxvk-ende, frueh ]   # Arbeitszweige: nur bauen und prüfen
     paths: [ 'reshade-mfg/**', 'feeder-patches/**', 'probe/**', 'tools/fxwarm/**', 'tools/quelle.sh', '.github/workflows/reshade.yml' ]
 permissions:
   contents: write
@@ -24,6 +27,15 @@ jobs:
       - name: Zeilenenden unverändert lassen
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
+      - name: Andere Fassungen ausprobieren (Frühwarnung)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env: { FASSUNGEN: '${{ inputs.fassungen }}' }
+        run: |
+          for v in $FASSUNGEN; do
+            [[ "$v" =~ ^(RESHADE|FEEDER|DXVK|BRIDGE|PRESENTMON|OPTISCALER)=[A-Za-z0-9._/-]+$ ]] || { echo "ungültig: $v"; exit 1; }
+            for f in reshade-mfg mfg-dxvk reserve optiscaler-mfg; do [ -f $f/VERSIONEN ] && sed -i "s#^${v%%=*}=.*#$v#" $f/VERSIONEN; done
+          done; true
       - name: Quellen holen
         shell: bash
         run: |
@@ -32,10 +44,12 @@ jobs:
           bash tools/quelle.sh reshade https://github.com/crosire/reshade.git "$RESHADE" rs
           # Versionsnummer festlegen: aus der Sicherung gibt es keine Git-Tags, das Bauskript zählt nur noch die letzte Stelle hoch
           echo "#define VERSION_FULL $(sed 's/^v//' <<<"$RESHADE").0" > rs/res/version.h
+          mkdir -p fertig; cp rs/LICENSE.md fertig/LICENSE-ReShade.md
           for p in reshade-mfg/patches/*.patch; do git -C rs apply "../$p"; echo "ok $p"; done
           mkdir rs/mfg; cp reshade-mfg/src/* rs/mfg/
           mkdir rs/mfg/probe; cp probe/src/probe.cpp rs/mfg/probe/
           bash tools/quelle.sh feeder https://github.com/jlrouzies-fr/DLSS5-Feeder.git "$FEEDER" rs/mfg/feeder
+          cp rs/mfg/feeder/LICENSE fertig/LICENSE-DLSS5-Feeder.txt
           for p in feeder-patches/*.patch; do git -C rs/mfg/feeder apply "$PWD/$p"; echo "ok $p"; done
           bash tools/quelle.sh reshade-shaders https://github.com/crosire/reshade-shaders.git slim rsfx
           cp rsfx/Shaders/ReShade.fxh rs/mfg/
@@ -81,7 +95,7 @@ jobs:
 
   release:
     needs: bauen
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.fassungen
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -94,11 +108,9 @@ jobs:
           set -euo pipefail
           . <(grep -E '^(RESHADE|FEEDER|REV)=' reshade-mfg/VERSIONEN | tr -d '\r')
           tag="mfg-reshade-$RESHADE-r$REV"
-          curl -sSfL -o LICENSE-ReShade.md "https://raw.githubusercontent.com/crosire/reshade/$RESHADE/LICENSE.md"
-          curl -sSfL -o LICENSE-DLSS5-Feeder.txt "https://raw.githubusercontent.com/jlrouzies-fr/DLSS5-Feeder/$FEEDER/LICENSE"
           { echo "Inoffizieller Build von ReShade $RESHADE (https://github.com/crosire/reshade, BSD-3-Clause, Copyright Patrick Mours) mit fest eingebautem DLSS5-Feeder $FEEDER (https://github.com/jlrouzies-fr/DLSS5-Feeder, MIT), MFG Probe und eigenem Menü im Spiel (F8)."
             echo; echo "Nur für Einzelspieler-Spiele. Fehler bitte hier melden, nicht bei crosire oder jlrouzies-fr."
             echo; echo "Eingerichtet wird es vom MFG Unlock Manager. Gebaut aus reshade-mfg/ in diesem Repo."; } > notes.md
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$tag" fertig/mfg-reshade32.dll fertig/mfg-reshade64.dll fertig/mfg-host64.exe LICENSE-ReShade.md LICENSE-DLSS5-Feeder.txt \
+          gh release create "$tag" fertig/mfg-reshade32.dll fertig/mfg-reshade64.dll fertig/mfg-host64.exe fertig/LICENSE-ReShade.md fertig/LICENSE-DLSS5-Feeder.txt \
             --prerelease --target "$GITHUB_SHA" --title "ReShade mit MFG $RESHADE r$REV" --notes-file notes.md
