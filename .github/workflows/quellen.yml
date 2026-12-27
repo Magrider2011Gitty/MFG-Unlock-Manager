@@ -31,7 +31,7 @@ jobs:
             rm -rf q/external/nvngx_dlss_sdk q/external/directx_agility_sdk/lib q/OptiScaler/shaders/shader_tools/*.{exe,dll} $x/{samples,doc} $f/{Samples,Tools}
             find $x/bin -mindepth 1 -not -name '*.dll' -delete
             find $f/docs -mindepth 1 -not -name license.md -delete 2>/dev/null || true
-            find $f/Kits/FidelityFX -mindepth 1 -maxdepth 1 -not -name api -not -name signedbin -exec rm -rf {} +
+            find $f/Kits/FidelityFX -mindepth 1 -maxdepth 1 -not -name api -not -name signedbin -not -name upscalers -not -name framegeneration -exec rm -rf {} +
             rm -f $f/Kits/FidelityFX/signedbin/*{denoiser,radiancecache}*
             echo "Gekürzt, siehe optiscaler-mfg/README.md" >> q/STAND.txt
           }
@@ -53,4 +53,4 @@ jobs:
           sichere dlss5-bridge "https://github.com/NIGos/dlss5-bridge.git" "$BRIDGE"
           sichere dlss5-bridge "https://github.com/NIGos/dlss5-bridge.git" main immer   # dort liegen neuere Tests und Korrekturen
           sichere presentmon "https://github.com/GameTechDev/PresentMon.git" "$PRESENTMON"
-          sichere optiscaler "https://github.com/optiscaler/OptiScaler.git" "$(sed -n 's/^OPTISCALER=//p' optiscaler-mfg/VERSIONEN)"
+          sichere optiscaler "https://github.com/optiscaler/OptiScaler.git" "$(sed -n 's/^OPTISCALER=//p' optiscaler-mfg/VERSIONEN)" immer
