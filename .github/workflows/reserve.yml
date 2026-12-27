@@ -77,7 +77,16 @@ jobs:
           $p = (Get-ChildItem fertig -Filter 'PresentMon-*.exe')[0].FullName
           $h = & $p --help 2>&1 | Out-String
           Soll ($h -match [regex]::Escape($env:PM)) "PresentMon meldet Version $env:PM"
-          & $p --output_file cap.csv --timed 4 --terminate_after_timed --session_name MfgTest --no_console_stats 2>&1 | Out-Null
+# Etwas, das Bilder ausgibt: ein kleines DirectX-Fenster, gemessen mit genau den Optionen des Tools
+          cl /nologo /utf-8 /O2 /MT /EHsc /std:c++17 tools\d3d9test\d3d9test.cpp /Fe:messung.exe /link d3d9.lib user32.lib gdi32.lib advapi32.lib | Out-Null
+          foreach ($q in @($p) + @(Get-ChildItem original -Filter 'PresentMon*.exe' | ForEach-Object FullName)) {
+            Remove-Item cap.csv -ErrorAction SilentlyContinue
+            $m = Start-Process $q '--process_name messung.exe --output_file cap.csv --terminate_on_proc_exit --stop_existing_session --session_name MFGUnlockManager' -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
+            Start-Sleep 3; .\messung.exe 640 480 - 8 | Out-Null; if (!$m.WaitForExit(15000)) { $m.Kill() }
+            Write-Host "CMP $(Split-Path $q -Leaf): $(if (Test-Path cap.csv) { (Get-Content cap.csv).Count }) Zeilen, $((Get-Content err.txt, out.txt -Raw) -replace '\s+', ' ')"
+            if ($q -eq $p) { Copy-Item cap.csv eigen.csv -ErrorAction SilentlyContinue }
+          }
+          Copy-Item eigen.csv cap.csv -Force -ErrorAction SilentlyContinue
           Soll ((Test-Path cap.csv) -and (Get-Content cap.csv -TotalCount 1) -match 'DisplayedTime|MsBetweenPresents|FrameTime') "PresentMon schreibt die Spalten, die das Tool auswertet: $(if (Test-Path cap.csv) { Get-Content cap.csv -TotalCount 1 })"
           $src = Get-Content src\UI.Session.cs, src\UI.Extras.cs -Raw
           foreach ($opt in [regex]::Matches(($src -join ''), '--([a-z_0-9]+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique) { if ($h -notmatch "--$opt\b") { Write-Host "CMP ℹ Option --$opt steht nicht in der Hilfe" } }
