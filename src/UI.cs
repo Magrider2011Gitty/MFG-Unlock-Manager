@@ -584,6 +584,7 @@ namespace MFGUnlockManager
             CleanupOldExe();
             if (settings.Get("upd.repo").Length == 0 && settings.Get("upd.off") != "1") { settings.Set("upd.repo", Program.DefaultRepo); settings.Save(); }
             StartupUpdateCheck();
+            WeeklySafe();
             // Status-Hotkey (Standard Strg+Umschalt+F6) blendet den aktuellen Status im Spiel ein
             RegisterStatusKey();
             Native.DarkTitle(Handle);
@@ -655,6 +656,9 @@ namespace MFGUnlockManager
             btnLang = Btn(header, "Sprache: DE", 262, 13, 96, 22, OnLang, Theme.Input, Theme.Text);
             btnLang.Font = Theme.Small;
             SetTip(btnLang, "Deutsch / English");
+            btnSafe = Btn(header, "Sicherung", 364, 13, 82, 22, OnSafe, Theme.Input, Theme.Text);
+            btnSafe.Font = Theme.Small;
+            SetTip(btnSafe, "Sichert Tool, Bausteine und eingerichtete Spiele auf NAS oder zweite Platte.\nWiederherstellen geht auch ohne Internet.");
             PlaceVersion();
 
             // --- Werkzeugleiste über der Liste
