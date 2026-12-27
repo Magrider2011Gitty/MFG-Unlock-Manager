@@ -556,7 +556,7 @@ namespace MFGUnlockManager
             L("Status einblenden (dieses Tool)", 16, 196, 200, Theme.Body, Theme.Text);
             kStatus = K(196, status, new HotKey(0x75, true, true, false), true, true);
 
-            chkAll = new CheckBox();
+            chkAll = new DarkCheck();
             chkAll.Text = I18n.T("ReShade-/OptiScaler-Taste in allen Spielen mit ReShade bzw. OptiScaler setzen");
             chkAll.Location = new Point(16, 234); chkAll.Size = new Size(440, 22);
             chkAll.ForeColor = Theme.Text; chkAll.Font = Theme.Small;

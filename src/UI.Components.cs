@@ -167,6 +167,53 @@ namespace MFGUnlockManager
             return n;
         }
 
+        // Zeile „ReShade“ der Checkliste: welche Fassung liegt hier, und was lässt sich damit tun
+        void ReShadeRow(GameEntry g, int missing, string missingText, string installText)
+        {
+            btnRsGame.Visible = !g.HasReShade || g.ExeDir != null;
+            btnRsGame.Text = g.HasReShade ? "ReShade ▾" : installText;
+            bool calm = g.HasReShade && g.WrongProxy == null && !g.Outdated.Contains("ReShade") && !g.Outdated.Contains(Bundle.Name);
+            btnRsGame.BackColor = calm ? Theme.Input : Theme.Amber; btnRsGame.ForeColor = calm ? Theme.Teal : Color.Black;
+            btnRsGame.FlatAppearance.BorderColor = calm ? Theme.Border : Theme.Amber;
+            btnRsGame.FlatAppearance.MouseOverBackColor = ControlPaint.Light(btnRsGame.BackColor, 0.25f);
+            btnRsGame.FlatAppearance.MouseDownBackColor = ControlPaint.Dark(btnRsGame.BackColor, 0.1f);
+            if (g.WrongProxy != null) { SetCheck(0, 0, "ReShade als " + g.WrongProxy + " – wird von diesem Spiel nie geladen"); btnRsGame.Visible = true; btnRsGame.Text = "Proxy korrigieren"; }
+            else if (!g.HasReShade) SetCheck(0, missing, missingText);
+            else if (Bundle.Active(g)) SetCheck(0, g.Outdated.Contains(Bundle.Name) ? 2 : 1, "ReShade mit MFG · " + (g.Outdated.Contains(Bundle.Name) ? "Update verfügbar" : "unsere Fassung " + Bundle.Rev(settings)));
+            else
+            {
+                string f = g.ExeDir == null ? null : Components.ReShadeFiles(g.ExeDir).FirstOrDefault();
+                Version v = f == null ? null : Util.GetVersion(f);
+                string t = "ReShade " + (v == null ? "" : v.Major + "." + v.Minor + "." + Math.Max(0, v.Build) + " ") + "(Original)";
+                SetCheck(0, g.Outdated.Contains("ReShade") ? 2 : 1, g.Outdated.Contains("ReShade") ? t + " · Update auf " + settings.Get("rs.ver") : t);
+            }
+        }
+
+        // Knopf neben dem Pfad: nur das gewählte Spiel aktualisieren
+        void ShowGameUpdate(GameEntry g)
+        {
+            bool on = g != null && g.Outdated.Count > 0;
+            btnGameUpd.Visible = on;
+            lblSub.Width = on ? 336 : 456;
+            if (!on) return;
+            btnGameUpd.Enabled = !g.Running;
+            SetTip(btnGameUpd, "Aktualisiert nur dieses Spiel: " + string.Join(", ", g.Outdated.ToArray()) + ".\nEinstellungen und Backups bleiben erhalten.");
+        }
+
+        void OnGameUpdate(object sender, EventArgs e)
+        {
+            GameEntry g = Selected();
+            if (g == null || g.Outdated.Count == 0) return;
+            Guard(delegate
+            {
+                if (g.Running) throw new Exception("Bitte zuerst das Spiel beenden.");
+                Log("↑ " + g.Name + ": " + string.Join(", ", g.Outdated.ToArray()));
+                int n = UpdateGame(g);
+                Log("✓ Aktualisierung fertig: " + n + " Komponente(n) erneuert.");
+                RefreshList(g.Root);
+            });
+        }
+
         void OnUpdateAll(object sender, EventArgs e)
         {
             List<GameEntry> todo = games.Where(x => x.Outdated.Count > 0).ToList();

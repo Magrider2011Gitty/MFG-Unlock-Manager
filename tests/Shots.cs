@@ -86,6 +86,7 @@ namespace MFGUnlockManager
             Must(!Bundle.Active(g) && g.FeedPresent, "zurückgeschaltet");
             Must(Equal(before, Snap(d)), "jede Datei ist wieder die ursprüngliche");
             DxvkTest(g, log);
+            RsTest(Path.GetDirectoryName(g.Root), log);
             OptiTest(Path.GetDirectoryName(g.Root), log);
             RefreshGameState(g);
             g.AntiCheat = "Test"; bool blocked = false;
@@ -200,6 +201,44 @@ namespace MFGUnlockManager
             Dictionary<string, string> after = Snap(d); foreach (string k in after.Keys.Where(k => !before.ContainsKey(k))) Console.WriteLine("übrig: " + k);
             Must(Equal(before, after), "entfernt, alles wie vorher");
             Must(Components.UpdateOpti(settings, 0, log) && !settings.Get("opti.tag").StartsWith("eigen"), "zurück zum Original: " + settings.Get("opti.tag"));
+        }
+
+        // ReShade, das nicht vom Tool stammt: einzeln aktualisieren, Fassung umschalten; und unsere Fassung in ein Spiel ohne ReShade
+        void RsTest(string dir, Action<string> log)
+        {
+            string d = Path.Combine(dir, "Rs Spiel"), dll = Path.Combine(d, "dxgi.dll"), ver = settings.Get("rs.ver"), games0 = settings.Get("rsGames");
+            Directory.CreateDirectory(d);
+            GameEntry g = new GameEntry(); g.Name = "Rs Spiel"; g.Platform = "Test"; g.Root = d; g.Exe = Path.Combine(d, "Spiel.exe"); g.Analyzed = true; g.Api = "DX12";
+            File.Copy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "notepad.exe"), g.Exe, true);
+            Dictionary<string, string> leer = Snap(d);
+            InstallRs(g, true); RefreshGameState(g);
+            Must(Bundle.Active(g) && g.HasReShade && File.Exists(dll + Bundle.Std), "unsere Fassung direkt installiert, Original liegt daneben");
+            Components.UninstallReShadeOnly(g, log); RefreshGameState(g);
+            foreach (string sub in new[] { "reshade-shaders" }) if (Directory.Exists(Path.Combine(d, sub))) Directory.Delete(Path.Combine(d, sub), true);
+            Must(!g.HasReShade && Equal(leer, Snap(d)), "und spurlos entfernt");
+            // fremdes, „altes“ ReShade
+            foreach (string f in Directory.GetFiles(d)) if (f != g.Exe) File.Delete(f);
+            File.Copy(settings.Get("rs.dll"), dll); File.AppendAllText(dll, "alt"); File.WriteAllText(Path.Combine(d, "ReShade.ini"), "[GENERAL]\r\n");
+            string alt = Components.Sha256(dll);
+            settings.Set("rsGames", "1"); settings.Set("rs.ver", "9.9.9");
+            RefreshGameState(g);
+            List<GameEntry> all = games; games = new List<GameEntry> { g }; RefreshList(d); foreach (ListViewItem it in lv.Items) it.Selected = true; Wait(400);
+            Must(Selected() == g && g.Outdated.SequenceEqual(new[] { "ReShade" }) && btnGameUpd.Visible && btnRsGame.Visible && ckText[0].Text.Contains("(Original)"), "fremdes ReShade: Update-Knopf, Menü und Fassung sichtbar – " + ckText[0].Text);
+            foreach (string lang in new[] { "de", "en" })
+            {
+                I18n.En = lang == "en"; UpdateDetail(); ReShadeMenu(g); Wait(700);
+                Grab(Path.Combine(dir, "reshade-" + lang + ".png"), new Rectangle(0, 0, 1200, 760));
+                Must(!lastMenu.Items.OfType<ToolStripMenuItem>().Any(x => x.Text.Contains("entfernen") || x.Text.StartsWith("Remove")), "fremdes ReShade wird nicht zum Entfernen angeboten"); lastMenu.Close();
+            }
+            I18n.En = false;
+            Bundle.Enable(g, log); RefreshGameState(g); UpdateDetail();
+            Must(Bundle.Active(g) && !g.Outdated.Contains("ReShade") && ckText[0].Text.Contains("ReShade mit MFG"), "umgeschaltet: " + ckText[0].Text);
+            Bundle.Disable(g, log); RefreshGameState(g);
+            Must(Components.Sha256(dll) == alt, "zurück: genau die fremde Datei");
+            OnGameUpdate(null, EventArgs.Empty);
+            Must(Components.Sha256(dll) == Components.Sha256(settings.Get("rs.dll")) && Components.Sha256(dll + Util.BackupExt) == alt, "nur dieses Spiel aktualisiert, alte Datei gesichert");
+            settings.Set("rs.ver", ver); settings.Set("rsGames", games0); settings.Save();
+            games = all; RefreshList(all[0].Root); foreach (ListViewItem it in lv.Items) it.Selected = true; Wait(300);
         }
 
         void DxvkTest(GameEntry g, Action<string> log)

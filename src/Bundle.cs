@@ -53,6 +53,13 @@ namespace MFGUnlockManager
             return Active(exeDir) && Ini.Read(Path.Combine(exeDir, "ReShade.ini"), Section, "Feeder") == "1";
         }
 
+        // Kurzname der geladenen Fassung, z. B. „r3“
+        public static string Rev(Settings st)
+        {
+            string t = st.Get("mrs.tag");
+            return Ready && t.Length > 0 ? t.Substring(t.LastIndexOf('-') + 1) : "";
+        }
+
         // ------------------------------------------------------------ laden
         public static bool Update(Settings st, Action<string> log)
         {

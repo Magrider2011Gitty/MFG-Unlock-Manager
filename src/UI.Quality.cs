@@ -94,7 +94,7 @@ namespace MFGUnlockManager
             {
                 if (on)
                 {
-                    if (!Bundle.Ready || settings.Get("mrs.tag").Length == 0) Bundle.Update(settings, Log);
+                    NeedBundle();
                     Bundle.Enable(g, Log);
                 }
                 else Bundle.Disable(g, Log);
@@ -109,6 +109,8 @@ namespace MFGUnlockManager
                 });
             }, null);
         }
+
+        void NeedBundle() { if (!Bundle.Ready || settings.Get("mrs.tag").Length == 0) Bundle.Update(settings, Log); }
 
         ToolStripMenuItem BundleItem(GameEntry g)
         {
@@ -132,7 +134,7 @@ namespace MFGUnlockManager
                     bool had = Bundle.Active(g);
                     if (!had)
                     {
-                        if (!Bundle.Ready || settings.Get("mrs.tag").Length == 0) Bundle.Update(settings, Log);
+                        NeedBundle();
                         Bundle.Enable(g, Log);
                     }
                     try { Dxvk.Enable(g, Log); }

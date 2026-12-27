@@ -18,6 +18,39 @@ using System.Windows.Forms;
 namespace MFGUnlockManager
 {
     // ------------------------------------------------------------------ Farben
+    // Kontrollkästchen in den Farben des Tools: Das von Windows zeichnet den Haken in der Textfarbe, also hell auf weiß.
+    class DarkCheck : CheckBox
+    {
+        public DarkCheck()
+        {
+            SetStyle(ControlStyles.Opaque, false);
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float k = g.DpiX / 96f;
+            int s = (int)Math.Round(13 * k), y = (Height - s) / 2;
+            Rectangle r = new Rectangle(0, y, s, s);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Color fill = !Checked ? Theme.Input : Enabled ? Theme.Accent : Theme.Gray;
+            using (GraphicsPath p = Theme.Round(r, 2))
+            using (SolidBrush b = new SolidBrush(fill))
+            using (Pen q = new Pen(Checked ? fill : Enabled ? Theme.Muted : Theme.Gray))
+            {
+                g.FillPath(b, p);
+                g.DrawPath(q, p);
+            }
+            if (Checked)
+                using (Pen q = new Pen(Theme.Bg, 2f * k))
+                    g.DrawLines(q, new[] { new PointF(3f * k, y + 6.5f * k), new PointF(5.6f * k, y + 9.2f * k), new PointF(10.2f * k, y + 3.8f * k) });
+            Rectangle t = new Rectangle(s + (int)(4 * k), 0, Width - s - (int)(4 * k), Height);
+            TextRenderer.DrawText(g, Text, Font, t, Enabled ? ForeColor : Theme.Gray, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+            if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, t, Theme.Text, Theme.Card);
+        }
+    }
+
     static class Theme
     {
         public static readonly Color Bg = Color.FromArgb(18, 20, 24);
@@ -488,7 +521,7 @@ namespace MFGUnlockManager
         bool analyzing;
         int ViewMode { get { return cmbView != null ? cmbView.SelectedIndex : 0; } }
         TextBox txtFilter, txtLog;
-        Button btnScan, btnInstall, btnIni, btnUninstall, btnRsGame;
+        Button btnScan, btnInstall, btnIni, btnUninstall, btnRsGame, btnGameUpd;
         Label lblTitle, lblSub, lblExe;
         Badge badge;
         Label[] ckIcon = new Label[8], ckText = new Label[8];
@@ -614,11 +647,9 @@ namespace MFGUnlockManager
         }
         CheckBox Chk(Control parent, string text, int x, int y, int w, bool on)
         {
-            CheckBox c = new CheckBox();
+            CheckBox c = new DarkCheck();
             c.Text = text; c.Location = new Point(x, y); c.Size = new Size(w, 22); c.Checked = on;
-            c.ForeColor = Theme.Text; c.BackColor = Color.Transparent; c.FlatStyle = FlatStyle.Flat;
-            c.FlatAppearance.BorderColor = Theme.Muted;
-            c.FlatAppearance.CheckedBackColor = Theme.Accent;
+            c.ForeColor = Theme.Text; c.BackColor = Color.Transparent;
             parent.Controls.Add(c);
             return c;
         }
@@ -789,6 +820,8 @@ namespace MFGUnlockManager
             btnDiag.MouseUp += OnDiagMenu;
             SetTip(btnDiag, "Hat es funktioniert? Liest ReShade.log und OptiScaler.log aus und nennt die Ursache.\nRechtsklick: Support-Paket (ZIP), Spielprofil exportieren/importieren, Prüfung vor dem Start.");
             lblSub = Lbl(det, "", 18, 42, 456, 20, Theme.Small, Theme.Muted);
+            btnGameUpd = Btn(det, "↑ Aktualisieren", 364, 42, 110, 21, OnGameUpdate, Theme.Amber, Color.Black);
+            btnGameUpd.Font = Theme.SmallBold; btnGameUpd.Visible = false;
             badge = new Badge();
             badge.Location = new Point(18, 68); badge.Size = new Size(456, 58);
             det.Controls.Add(badge);
@@ -1334,7 +1367,7 @@ namespace MFGUnlockManager
                 btnPause.Visible = false;
                 btnOpti.Visible = false;
                 cmbProxy.Visible = false;
-                btnRsGame.Visible = false;
+                btnRsGame.Visible = false; ShowGameUpdate(null);
                 btnFixFlip.Visible = false;
                 btnDll.Visible = false;
                 btnPanel.Visible = false;
@@ -1348,16 +1381,11 @@ namespace MFGUnlockManager
             if (g.Exe == null) { Cursor = Cursors.WaitCursor; g.Exe = Util.GuessExe(g); RefreshGameState(g); Cursor = Cursors.Default; }
             lblTitle.Text = g.Name;
             lblSub.Text = g.Platform + "  ·  " + g.Root;
+            ShowGameUpdate(g);
             if (FeederMode(g)) { UpdateDetailFeeder(g); return; }
             lblExe.Text = g.Exe != null ? Path.GetFileName(g.Exe) + "   (" + g.ExeDir + ")" : "keine EXE gefunden – bitte „Ändern…“";
 
-            SetCheck(0, g.HasReShade ? 1 : 0, g.HasReShade ? "ReShade mit Add-on-Support" : "ReShade fehlt neben der EXE");
-            bool rsOurs = g.HasReShade && g.ExeDir != null && Util.ReadManifest(g.ExeDir).Values.Any(v => v.StartsWith("rsinst|"));
-            btnRsGame.Visible = !g.HasReShade || rsOurs;
-            btnRsGame.Text = rsOurs ? (g.Outdated.Contains("ReShade") ? "Update ▾" : "ReShade ▾") : "ReShade installieren";
-            if (g.WrongProxy != null) { SetCheck(0, 0, "ReShade als " + g.WrongProxy + " – wird von diesem Spiel nie geladen"); btnRsGame.Visible = true; btnRsGame.Text = "Proxy korrigieren"; }
-            else if (g.Outdated.Contains("ReShade")) SetCheck(0, 2, "ReShade · Update auf " + settings.Get("rs.ver") + " verfügbar");
-            if (g.Outdated.Count > 0) lblSub.Text += "   ·   ↑ " + string.Join(", ", g.Outdated.ToArray());
+            ReShadeRow(g, 0, "ReShade fehlt neben der EXE", "ReShade installieren");
             SetCheck(1, g.AddonInstalled ? 1 : 0, g.AddonInstalled ? "MFG-Addon im Spielordner" : "MFG-Addon nicht installiert");
             btnPanel.Visible = false;
             btnDgv.Visible = false;
@@ -1490,7 +1518,7 @@ namespace MFGUnlockManager
             bool rs = rv.Length > 0 && File.Exists(settings.Get("rs.setup"));
             fRsIcon.Text = rs ? "✓" : "–"; fRsIcon.ForeColor = rs ? Theme.Accent : Theme.Gray;
             bool r64 = File.Exists(settings.Get("rs.dll")), r32 = File.Exists(settings.Get("rs.dll32"));
-            fRsInfo.Text = rs ? rv + " · " + (r64 && r32 ? "64+32-Bit hinterlegt" : r64 ? "64-Bit hinterlegt" : "nur Setup") : "wird automatisch geladen";
+            fRsInfo.Text = rs ? rv + " · " + (r64 && r32 ? "64+32-Bit hinterlegt" : r64 ? "64-Bit hinterlegt" : "nur Setup") + (Bundle.Rev(settings).Length > 0 ? " · mit MFG: " + Bundle.Rev(settings) : "") : "wird automatisch geladen";
             fRsInfo.ForeColor = rs ? Theme.Text : Theme.Muted;
 
             string ft = settings.Get("feed.tag");
@@ -1625,17 +1653,38 @@ namespace MFGUnlockManager
                 });
                 return;
             }
-            if (g != null && g.HasReShade && g.ExeDir != null && Util.ReadManifest(g.ExeDir).Values.Any(v => v.StartsWith("rsinst|"))) { ReShadeMenu(g); return; }
+            if (g != null && g.HasReShade && g.ExeDir != null) { ReShadeMenu(g); return; }
             if (g != null && g.ExeDir != null && !g.HasReShade)
             {
                 if (g.Exe != null && !g.Analyzed) { bool b32; g.Api = Components.DetectApi(g.Exe, out b32); g.Is32 = b32; g.Analyzed = true; }
-                if (Components.ReShadeProxyFor(g.Api) != null) { ReShadeAuto(g); return; }
+                if (Components.ReShadeProxyFor(g.Api) != null) { ReShadeChoice(g); return; }
             }
             OfficialReShadeSetup(g);
         }
 
         // ReShade vollautomatisch aus der Bibliothek des Tools (lädt sie vorher, falls nötig)
-        void ReShadeAuto(GameEntry g)
+        // Noch kein ReShade im Spiel: Original oder unsere Fassung
+        void ReShadeChoice(GameEntry g)
+        {
+            if (settings.Get("upd.repo").Length == 0 || g.AntiCheat != null) { ReShadeAuto(g, false); return; }
+            ContextMenuStrip m = new ContextMenuStrip();
+            MenuStyle.Head(m, "ReShade installieren");
+            m.Items.Add("Original (mit Add-on-Support)").Click += delegate { ReShadeAuto(g, false); };
+            m.Items.Add("ReShade mit MFG – unsere Fassung (Menü im Spiel: F8)").Click += delegate { ReShadeAuto(g, true); };
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add("Offizielles Setup starten").Click += delegate { OfficialReShadeSetup(g); };
+            ShowMenu(m, btnRsGame);
+        }
+
+        // Unsere Fassung kommt immer über das Original: So führt „Original“ im selben Menü jederzeit zurück
+        void InstallRs(GameEntry g, bool bundle)
+        {
+            if (bundle) NeedBundle();
+            Components.InstallReShadeOnly(g, settings, Log, null);
+            if (bundle) Bundle.Enable(g, Log);
+        }
+
+        void ReShadeAuto(GameEntry g, bool bundle)
         {
             if (g.Running) { Log("Bitte zuerst das Spiel beenden."); return; }
             string key = g.Is32 ? "rs.dll32" : "rs.dll";
@@ -1644,6 +1693,7 @@ namespace MFGUnlockManager
                 if (!File.Exists(settings.Get(key))) Components.UpdateReShade(settings, Log);
                 List<string> plan = new List<string>();
                 Components.InstallReShadeOnly(g, settings, Log, plan);
+                if (bundle) plan.Add("Danach auf „ReShade mit MFG“ umschalten (das Original bleibt daneben liegen)");
                 bool go = false;
                 Invoke((MethodInvoker)delegate
                 {
@@ -1651,7 +1701,7 @@ namespace MFGUnlockManager
                     go = Msg(this, "ReShade in „" + g.Name + "“ einrichten:\n\n• " + string.Join("\n• ", plan.ToArray()) + "\n\nFortfahren?", "ReShade installieren", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
                 });
                 if (!go) return;
-                Components.InstallReShadeOnly(g, settings, Log, null);
+                InstallRs(g, bundle);
                 Log("✓ " + g.Name + ": ReShade " + settings.Get("rs.ver") + " installiert. Beim Spielstart erscheint oben das ReShade-Banner.");
                 Ui(delegate { ScanGame(g, false); RefreshList(g.Root); });
             }, delegate (Exception ex)
@@ -1675,9 +1725,18 @@ namespace MFGUnlockManager
                         RefreshList(g.Root);
                     });
                 };
-            if (settings.Get("upd.repo").Length > 0)
+            if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
+            bool on = Bundle.Active(g);
+            if (on || settings.Get("upd.repo").Length > 0)
             {
-                m.Items.Add(BundleItem(g));
+                MenuStyle.Head(m, "Fassung in diesem Spiel");
+                ToolStripMenuItem orig = new ToolStripMenuItem("Original (mit Add-on-Support)");
+                orig.Checked = !on; orig.Enabled = !g.Running;
+                orig.Click += delegate { if (on) Guard(delegate { SetBundle(g, false, false); }); };
+                ToolStripMenuItem own = new ToolStripMenuItem("ReShade mit MFG – unsere Fassung (Menü im Spiel: F8)");
+                own.Checked = on; own.Enabled = on || (!g.Running && g.AntiCheat == null);
+                own.Click += delegate { if (!on) Guard(delegate { SetBundle(g, true, false); }); };
+                m.Items.Add(orig); m.Items.Add(own);
                 m.Items.Add(new ToolStripSeparator());
             }
             m.Items.Add("ReShade.log öffnen").Click += delegate
@@ -1687,8 +1746,8 @@ namespace MFGUnlockManager
             };
             m.Items.Add("Hotkeys festlegen …").Click += delegate { ShowHotkeys(); };
             m.Items.Add("Offizielles Setup starten").Click += delegate { OfficialReShadeSetup(g); };
-            m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("ReShade entfernen").Click += delegate
+            if (Util.ReadManifest(g.ExeDir).Values.Any(v => v.StartsWith("rsinst|"))) m.Items.Add(new ToolStripSeparator());
+            if (Util.ReadManifest(g.ExeDir).Values.Any(v => v.StartsWith("rsinst|"))) m.Items.Add("ReShade entfernen").Click += delegate
             {
                 Guard(delegate
                 {

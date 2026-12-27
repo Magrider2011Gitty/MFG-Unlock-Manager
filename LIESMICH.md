@@ -130,6 +130,11 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.55 – ReShade-Fassung wählen, einzelnes Spiel aktualisieren
+- **ReShade-Fassung per Klick:** Die Zeile „ReShade“ der Checkliste zeigt jetzt, was im Spiel liegt (Original mit Versionsnummer oder „ReShade mit MFG“). „ReShade ▾“ schaltet zwischen beiden um, auch bei ReShade, das nicht dieses Tool eingebaut hat. Die vorherigen Dateien werden nur zur Seite gelegt. Hat ein Spiel noch kein ReShade, lässt sich die Fassung beim Installieren wählen.
+- **Nur dieses Spiel aktualisieren:** neuer Knopf „↑ Aktualisieren“ oben rechts, wenn es für das gewählte Spiel etwas gibt. „Alle aktualisieren“ bleibt wie bisher.
+- Häkchen sind gut zu erkennen (vorher hellgrau auf weiß).
+
 ## Änderungen in 3.54 – Diagnose ohne Fehlalarm
 - Läuft der Feeder über Vulkan, meldete die Diagnose bis zu drei „Fehlerzeilen“, die nur Speicheradressen enthielten. Behoben.
 - Die Diagnose nennt jetzt, welche Fassung von „ReShade mit MFG“ zuletzt im Spiel lief.

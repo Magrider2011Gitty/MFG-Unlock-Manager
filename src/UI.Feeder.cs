@@ -100,11 +100,7 @@ namespace MFGUnlockManager
             btnRoute.Visible = false; cmbRoute.Visible = false; btnFixFlip.Visible = false;
             cmbEngine.Visible = false; ckText[6].Width = 232; btnDll.Visible = false; btnPanel.Visible = false; btnDgv.Visible = false; btnMv.Visible = false;
 
-            SetCheck(0, g.HasReShade ? 1 : 2, g.HasReShade ? "ReShade mit Add-on-Support" : "ReShade fehlt – wird beim Einrichten installiert");
-            bool rsOursF = g.HasReShade && g.ExeDir != null && Util.ReadManifest(g.ExeDir).Values.Any(v => v.StartsWith("rsinst|"));
-            btnRsGame.Visible = !g.HasReShade || rsOursF;
-            btnRsGame.Text = rsOursF ? (g.Outdated.Contains("ReShade") ? "Update ▾" : "ReShade ▾") : "Nur ReShade";
-            if (g.WrongProxy != null) { SetCheck(0, 0, "ReShade als " + g.WrongProxy + " – wird von diesem Spiel nie geladen"); btnRsGame.Visible = true; btnRsGame.Text = "Proxy korrigieren"; }
+            ReShadeRow(g, 2, "ReShade fehlt – wird beim Einrichten installiert", "Nur ReShade");
             bool needDgv = Legacy.NeedsDgVoodoo(g), hasDgv = Legacy.HasDgVoodoo(g.ExeDir);
             bool dxvk = Dxvk.Active(g), apiBad = needDgv && !g.Is32 && !Dxvk.Suits(g);   // 64-Bit-DX9 läuft über DXVK
             SetCheck(1, apiBad && !g.FeedPresent ? 0 : (g.Api == "?" || !g.Analyzed ? 2 : (needDgv && !hasDgv ? 2 : 1)),

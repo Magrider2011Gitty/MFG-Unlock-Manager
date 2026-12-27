@@ -62,7 +62,7 @@ namespace MFGUnlockManager
 
             Panel bottom = new Panel();
             bottom.Dock = DockStyle.Bottom; bottom.Height = 40; bottom.BackColor = Theme.Card;
-            CheckBox top = new CheckBox();
+            CheckBox top = new DarkCheck();
             top.Text = I18n.T("Immer im Vordergrund"); top.ForeColor = Theme.Text; top.AutoSize = true; top.Location = new Point(10, 11);
             top.Checked = f.TopMost;
             top.CheckedChanged += delegate { f.TopMost = top.Checked; settings.Set("live.top", top.Checked ? "1" : "0"); settings.Save(); };
