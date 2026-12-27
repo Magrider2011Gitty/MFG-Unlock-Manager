@@ -733,10 +733,10 @@ namespace MFGUnlockManager
             fOptiIcon = Lbl(files, "", 14, 90, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "OptiScaler", 38, 90, 110, 26, Theme.Bold, Theme.Text);
             fOptiInfo = Lbl(files, "", 150, 90, 235, 26, Theme.Small, Theme.Muted);
-            cmbChannel = Combo(files, 390, 91, 95, new object[] { "Stabil", "Nightly" }, settings.Get("optiNightly") == "1" ? 1 : 0);
-            cmbChannel.SelectedIndexChanged += delegate { settings.Set("optiNightly", cmbChannel.SelectedIndex == 1 ? "1" : "0"); settings.Save(); };
+            cmbChannel = Combo(files, 390, 91, 95, new object[] { "Stabil", "Nightly", "Selbst gebaut" }, settings.Get("optiNightly") == "1" ? 1 : settings.Get("optiNightly") == "2" ? 2 : 0);
+            cmbChannel.SelectedIndexChanged += delegate { settings.Set("optiNightly", cmbChannel.SelectedIndex.ToString()); settings.Save(); };
             Sec(files, "Update", 490, 90, 95, 26, delegate { CheckUpdates(); });
-            Sec(files, "Seite", 590, 90, 60, 26, delegate { Process.Start(cmbChannel.SelectedIndex == 1 ? "https://github.com/" + Components.OptiNightlyRepo + "/releases" : Components.OptiPage); });
+            Sec(files, "Seite", 590, 90, 60, 26, delegate { Process.Start(cmbChannel.SelectedIndex == 1 ? "https://github.com/" + Components.OptiNightlyRepo + "/releases" : cmbChannel.SelectedIndex == 2 ? "https://github.com/" + settings.Get("upd.repo") + "/tree/main/optiscaler-mfg" : Components.OptiPage); });
 
             fRsIcon = Lbl(files, "", 14, 118, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "ReShade", 38, 118, 110, 26, Theme.Bold, Theme.Text);
@@ -913,7 +913,7 @@ namespace MFGUnlockManager
                 new[] { "Bridge", settings.Get("bridge.tag"), settings.Get("bridge.tag").Length > 0 ? "1" : "0", "DLSS5-Bridge" } };
             for (int i = comps.Length - 1; i >= 0; i--)
             {
-                string ver = comps[i][1].Replace("nightly ", "N ");
+                string ver = comps[i][1].Replace("nightly ", "N ").Replace("eigen ", "E ");
                 if (ver.Length > 12) ver = ver.Substring(0, 12);
                 bool isNew;
                 lock (newComps) isNew = newComps.Contains(comps[i][3]);

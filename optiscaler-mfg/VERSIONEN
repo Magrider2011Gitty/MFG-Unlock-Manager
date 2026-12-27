@@ -1,0 +1,3 @@
+# Aus welcher Fassung „OptiScaler (eigener Build)“ gebaut wird. Nach jeder Änderung hier oder in patches REV erhöhen.
+OPTISCALER=v0.9.5
+REV=1

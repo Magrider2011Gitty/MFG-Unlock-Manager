@@ -86,6 +86,7 @@ namespace MFGUnlockManager
             Must(!Bundle.Active(g) && g.FeedPresent, "zurückgeschaltet");
             Must(Equal(before, Snap(d)), "jede Datei ist wieder die ursprüngliche");
             DxvkTest(g, log);
+            OptiTest(Path.GetDirectoryName(g.Root), log);
             RefreshGameState(g);
             g.AntiCheat = "Test"; bool blocked = false;
             try { Bundle.Enable(g, log); } catch { blocked = true; }
@@ -182,6 +183,25 @@ namespace MFGUnlockManager
         }
 
         // Auf DXVK umschalten und zurück; auch hier muss danach jede Datei wieder dieselbe sein
+        // Selbst gebautes OptiScaler: laden, in ein leeres 64-Bit-Spiel einbauen, spurlos entfernen, zurück zum Original
+        void OptiTest(string dir, Action<string> log)
+        {
+            string d = Path.Combine(dir, "Opti Spiel"); Directory.CreateDirectory(d);
+            GameEntry g = new GameEntry(); g.Name = "Opti Spiel"; g.Platform = "Test"; g.Root = d; g.Exe = Path.Combine(d, "Spiel.exe"); g.Analyzed = true;
+            File.Copy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "notepad.exe"), g.Exe, true);
+            File.WriteAllText(Path.Combine(d, "libxess.dll"), "Datei des Spiels");
+            Dictionary<string, string> before = Snap(d);
+            if (settings.Get("upd.repo").Length == 0) settings.Set("upd.repo", "Magrider2011Gitty/MFG-Unlock-Manager");
+            Must(Components.UpdateOpti(settings, 2, log), "eigenes OptiScaler geladen");
+            Must(settings.Get("opti.tag").StartsWith("eigen v") && !Components.UpdateOpti(settings, 2, log), "gemerkt und beim zweiten Mal aktuell: " + settings.Get("opti.tag"));
+            Components.InstallOpti(g, settings, "Auto", log, null);
+            Must(Components.IsOptiFile(Path.Combine(d, "dxgi.dll")) && File.Exists(Path.Combine(d, "OptiScaler.ini")) && File.Exists(Path.Combine(d, "libxess.dll.mfgbak")), "eingebaut, Datei des Spiels gesichert");
+            Components.UninstallOpti(g, log);
+            Dictionary<string, string> after = Snap(d); foreach (string k in after.Keys.Where(k => !before.ContainsKey(k))) Console.WriteLine("übrig: " + k);
+            Must(Equal(before, after), "entfernt, alles wie vorher");
+            Must(Components.UpdateOpti(settings, 0, log) && !settings.Get("opti.tag").StartsWith("eigen"), "zurück zum Original: " + settings.Get("opti.tag"));
+        }
+
         void DxvkTest(GameEntry g, Action<string> log)
         {
             string src = Environment.GetEnvironmentVariable("MFG_DXVK_DIR"), d = g.ExeDir, api = g.Api;

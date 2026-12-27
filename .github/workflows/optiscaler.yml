@@ -1,0 +1,124 @@
+# Baut OptiScaler (GPL-3.0) selbst (aus unserer Quellcode-Sicherung) und vergleicht das Ergebnis mit dem Original. Siehe optiscaler-mfg/README.md.
+name: OptiScaler bauen
+run-name: "${{ inputs.fassungen && format('Probe: {0}', inputs.fassungen) || github.event.head_commit.message || 'OptiScaler bauen' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      fassungen: { description: 'Nur prüfen, z. B. „OPTISCALER=v0.9.6“ (kein Release)', required: false, default: '' }
+  push:
+    branches: [ main, eigenes-opti ]
+    paths: [ 'optiscaler-mfg/**', 'tools/quelle.sh', '.github/workflows/optiscaler.yml' ]
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QUELLEN_ZUERST: ${{ !inputs.fassungen && 'sicherung' || '' }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Andere Fassungen ausprobieren (Frühwarnung)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env: { FASSUNGEN: '${{ inputs.fassungen }}' }
+        run: |
+          for v in $FASSUNGEN; do
+            [[ "$v" =~ ^OPTISCALER=[A-Za-z0-9._/-]+$ ]] || { echo "ungültig: $v"; exit 1; }
+            sed -i "s#^OPTISCALER=.*#$v#" optiscaler-mfg/VERSIONEN
+          done; true
+      - name: Quellen holen
+        shell: bash
+        run: |
+          set -euo pipefail
+          . <(grep -E '^(OPTISCALER|REV)=' optiscaler-mfg/VERSIONEN)
+          bash tools/quelle.sh optiscaler https://github.com/optiscaler/OptiScaler.git "$OPTISCALER" op
+          bash optiscaler-mfg/nvidia-header.sh op
+          for p in optiscaler-mfg/patches/*.patch; do [ -e "$p" ] || continue; git -C op apply "../$p" && echo "CMP Patch $(basename "$p")"; done
+          mkdir -p original; gh release download "$OPTISCALER" -R optiscaler/OptiScaler -p '*.7z' -D original || echo "Original nicht mehr da"
+          echo "OPTI=$OPTISCALER" >> "$GITHUB_ENV"
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: x64 }
+      - name: Bauen
+        shell: pwsh
+        working-directory: op
+        run: |
+          msbuild OptiScaler.sln /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64
+          if ($LASTEXITCODE) { exit 1 }
+          Remove-Item x64\Release\a\D3D12_Optiscaler -Recurse -Force -ErrorAction SilentlyContinue
+          $s = 'external\FidelityFX-SDK-v2\Kits\FidelityFX\signedbin'   # Vulkan-Teile legen die OptiScaler-Autoren von Hand dazu
+          Copy-Item "$s\amd_fidelityfx_loader_vk.dll" x64\Release\a\amd_fidelityfx_vk.dll
+          Copy-Item "$s\amd_fidelityfx_upscaler_vk.dll", "$s\amd_fidelityfx_framegeneration_vk.dll" x64\Release\a
+          Copy-Item LICENSE x64\Release\a\Licenses\OptiScaler_LICENSE_GPL-3.0.txt
+          Copy-Item ..\optiscaler-mfg\README.md x64\Release\a\Licenses\EIGENER_BUILD.md
+          Move-Item x64\Release\a ..\fertig
+      - name: Prüfen
+        shell: pwsh
+        run: |
+          $fehler = 0
+          function Soll($b, $t) { if ($b) { Write-Host "CMP ✓ $t" } else { Write-Host "CMP ✗ $t"; $script:fehler++ } }
+          function Exporte($f) { (dumpbin /nologo /exports $f | Select-String '^\s+\d+\s+[0-9A-F]+\s+(?:[0-9A-F]{8}\s+)?([A-Za-z_?]\S*)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique) }
+          Get-ChildItem fertig -Recurse -File | ForEach-Object { Write-Host "CMP Datei $($_.FullName.Substring((Resolve-Path fertig).Path.Length + 1)) $($_.Length)" }
+          $m = (Resolve-Path fertig\OptiScaler.dll).Path; $v = (Get-Item $m).VersionInfo
+          Soll ("v$($v.FileVersion)" -like "$env:OPTI*") "Version $($v.FileVersion) ($($v.ProductName))"
+          $a = Get-ChildItem original -Filter '*.7z' | Select-Object -First 1
+          $o = $null
+          if ($a) { 7z x -y -ooriginal\x $a.FullName | Out-Null; $o = (Get-ChildItem original\x -Recurse -Filter OptiScaler.dll | Select-Object -First 1).FullName }
+          if ($o) {
+            $od = Split-Path $o; $e1 = Exporte $o; $e2 = Exporte $m
+            Write-Host "CMP Original $($a.Name) $((Get-Item $o).Length) / unsere $((Get-Item $m).Length); Exporte $(@($e1).Count) / $(@($e2).Count)"
+            Soll (@($e1).Count -gt 50 -and ($e1 -join ',') -eq ($e2 -join ',')) 'Schnittstelle genau wie beim Original'
+            Soll ([Math]::Abs((Get-Item $o).Length - (Get-Item $m).Length) -lt 0.1 * (Get-Item $o).Length) 'Größe passt zum Original'
+            $u = @(Compare-Object (Get-Content "$od\OptiScaler.ini") (Get-Content fertig\OptiScaler.ini)); $u | Select-Object -First 30 | ForEach-Object { Write-Host "CMP ini $($_.SideIndicator) $($_.InputObject)" }
+            $k = { param($f) Get-Content $f | Where-Object { $_ -match '^(\[|\w+\s*=)' } | ForEach-Object { ($_ -split '=')[0].Trim() } }
+            Soll (-not (Compare-Object (& $k "$od\OptiScaler.ini") (& $k fertig\OptiScaler.ini))) 'Einstellungsdatei kennt dieselben Einstellungen wie das Original'
+            foreach ($f in Get-ChildItem $od -Recurse -File) {
+              $r = $f.FullName.Substring($od.Length + 1); $n = Join-Path fertig $r
+              if (-not (Test-Path -LiteralPath $n)) { Write-Host "CMP nur im Original: $r $($f.Length)" }
+              elseif ($f.Extension -eq '.dll' -and $f.Name -ne 'OptiScaler.dll' -and (Get-FileHash $f.FullName).Hash -ne (Get-FileHash $n).Hash) { Write-Host "CMP anders als im Original: $r" }
+            }
+          } else { Write-Host "CMP Original nicht da, Vergleich übersprungen" }
+          # Läuft sie wirklich? Leeres D3D11-Programm mit OptiScaler als dxgi.dll, dasselbe mit dem Original
+          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:leer.exe /link d3d11.lib dxgi.lib user32.lib gdi32.lib | Out-Null
+          function Lauf($name, $dll) {
+            New-Item -ItemType Directory $name | Out-Null; Copy-Item leer.exe "$name\Spiel.exe"
+            if ($dll) {
+              Copy-Item $dll "$name\dxgi.dll"
+              (Get-Content fertig\OptiScaler.ini) -replace '^LogToFile=.*', 'LogToFile=true' -replace '^LogLevel=.*', 'LogLevel=2' -replace '^CheckForUpdate=.*', 'CheckForUpdate=false' | Set-Content "$name\OptiScaler.ini"
+            }
+            $p = Start-Process "$name\Spiel.exe" -ArgumentList '640 480 28 nichts.fx 8 any' -WorkingDirectory $name -PassThru; $null = $p.Handle
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); return 'hängt' }
+            return $p.ExitCode
+          }
+          $r0 = Lauf 'lauf-ohne' $null; $r2 = Lauf 'lauf-eigen' $m; $r1 = if ($o) { Lauf 'lauf-original' $o } else { $r2 }
+          Write-Host "CMP Ende ohne=$r0 original=$r1 eigen=$r2"
+          foreach ($n in 'lauf-original', 'lauf-eigen') { if (Test-Path "$n\OptiScaler.log") { Write-Host "CMP Log $n $((Get-Content "$n\OptiScaler.log").Count) Zeilen"; Get-Content "$n\OptiScaler.log" | Select-Object -First 25 | ForEach-Object { Write-Host "CMP   $_" } } }
+          Soll ($r2 -eq $r1 -and $r2 -ne 'hängt') 'Programm läuft und endet mit unserer Fassung genau wie mit dem Original'
+          $l = Get-Content lauf-eigen\OptiScaler.log -Raw -ErrorAction SilentlyContinue
+          Soll ($l -match 'OptiScaler') 'OptiScaler wird geladen und schreibt sein Protokoll'
+          if ($fehler) { exit 1 }
+          $rev = (Select-String -Path optiscaler-mfg\VERSIONEN -Pattern '^REV=(\d+)').Matches[0].Groups[1].Value
+          Push-Location fertig; 7z a -tzip -mx=7 "..\OptiScaler-eigen-$env:OPTI-r$rev.zip" * | Out-Null; Pop-Location
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with: { name: optiscaler, path: 'OptiScaler-eigen-*.zip', compression-level: 0 }
+
+  release:
+    needs: bauen
+    if: github.ref == 'refs/heads/main' && !inputs.fassungen
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: optiscaler, path: fertig }
+      - run: |
+          set -euo pipefail
+          . <(grep -E '^(OPTISCALER|REV)=' optiscaler-mfg/VERSIONEN)
+          tag="mfg-optiscaler-$OPTISCALER-r$REV"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" fertig/* --prerelease --target "$GITHUB_SHA" --title "OptiScaler $OPTISCALER (eigener Build r$REV)" \
+            --notes "Inoffizieller Build von OptiScaler $OPTISCALER (https://github.com/optiscaler/OptiScaler, GPL-3.0). Quellcode: https://github.com/optiscaler/OptiScaler/tree/$OPTISCALER, Kopie im Release „quellen“, Bauanleitung und Änderungen in https://github.com/${{ github.repository }}/tree/$GITHUB_SHA/optiscaler-mfg. Enthält unveränderte Laufzeitdateien von AMD und Intel, Lizenzen im Paket."

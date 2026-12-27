@@ -25,10 +25,10 @@ namespace MFGUnlockManager
             if (checking) return;
             checking = true;
             btnCheck.Enabled = false;
-            bool nightly = cmbChannel.SelectedIndex == 1;
+            int channel = cmbChannel.SelectedIndex;
             lock (newComps) newComps.Clear();
             header.Invalidate();
-            Log("Suche nach Updates (MFG-Addon, OptiScaler " + (nightly ? "Nightly" : "Stabil") + ", ReShade, DLSS5-Feeder, DLSS5-Bridge) …");
+            Log("Suche nach Updates (MFG-Addon, OptiScaler " + (channel == 1 ? "Nightly" : channel == 2 ? "Selbst gebaut" : "Stabil") + ", ReShade, DLSS5-Feeder, DLSS5-Bridge) …");
             new Thread(delegate ()
             {
                 try
@@ -37,7 +37,7 @@ namespace MFGUnlockManager
                     n += Step("MFG-Addon", delegate { return Components.UpdateAddon(settings, CacheDir, Log); });
                     n += Step("nvngx_dlssg.dll", delegate { return Components.UpdateDlssg(settings, CacheDir, Log); });
                     if (File.Exists(settings.Get("dll"))) dllPath = settings.Get("dll");
-                    n += Step("OptiScaler", delegate { return Components.UpdateOpti(settings, nightly, Log); });
+                    n += Step("OptiScaler", delegate { return Components.UpdateOpti(settings, channel, Log); });
                     n += Step("ReShade", delegate { return Components.UpdateReShade(settings, Log); });
                     n += Step("DLSS5-Feeder", delegate { return Components.UpdateFeeder(settings, Log); });
                     n += Step("DLSS5-Bridge", delegate { return Components.UpdateBridge(settings, Log); });

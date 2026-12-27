@@ -118,6 +118,7 @@ namespace MFGUnlockManager
             "Wählen…", "Choose…",
             "Seite", "Page",
             "Stabil", "Stable",
+            "Selbst gebaut", "Self-built",
             "Setup starten", "Run setup",
             "fehlt – „Update“ lädt das neueste Release", "missing – \"Update\" fetches the latest release",
             "fehlt – „Herunterladen“ oder „Aus Bibliothek“", "missing – \"Download\" or \"From library\"",

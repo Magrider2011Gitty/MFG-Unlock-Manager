@@ -75,7 +75,8 @@ namespace MFGUnlockManager
 
         // Das Original. Gibt es das Projekt nicht mehr (GitHub antwortet mit 404), unsere selbst gebaute Fassung.
         // Kein Netz oder zu viele Anfragen zählen nicht dazu: Dann bleibt alles, wie es ist.
-        public static ReleaseAsset Reserve(Settings st, Action<string> log, string repo, Func<string, int> pick)
+        public static ReleaseAsset Reserve(Settings st, Action<string> log, string repo, Func<string, int> pick) { return Reserve(st, log, repo, "mfg-reserve-", pick); }
+        public static ReleaseAsset Reserve(Settings st, Action<string> log, string repo, string prefix, Func<string, int> pick)
         {
             try { return LatestAsset(repo, 0, pick); }
             catch (System.Net.WebException ex)
@@ -83,7 +84,7 @@ namespace MFGUnlockManager
                 System.Net.HttpWebResponse r = ex.Response as System.Net.HttpWebResponse;
                 string own = st.Get("upd.repo");
                 if (r == null || r.StatusCode != System.Net.HttpStatusCode.NotFound || own.Length == 0) throw;
-                ReleaseAsset a = LatestTaggedAsset(own, "mfg-reserve-", pick);
+                ReleaseAsset a = LatestTaggedAsset(own, prefix, pick);
                 log("ℹ " + repo + " gibt es auf GitHub nicht mehr – nehme unsere eigene Fassung (" + a.Tag + ").");
                 return a;
             }
@@ -341,16 +342,23 @@ namespace MFGUnlockManager
             return true;
         }
 
-        public static bool UpdateOpti(Settings st, bool nightly, Action<string> log)
+        public const string OptiOwnPrefix = "mfg-optiscaler-";
+
+        // channel: 0 = Original, 1 = Nightly, 2 = selbst gebaut (gleicher Quellcode, Workflow „OptiScaler bauen“)
+        public static bool UpdateOpti(Settings st, int channel, Action<string> log)
         {
-            ReleaseAsset a = LatestAsset(nightly ? OptiNightlyRepo : OptiRepo, nightly ? 2 : 0, n =>
+            Func<string, int> pick = n =>
             {
                 string l = n.ToLowerInvariant();
                 bool arch = l.EndsWith(".7z") || l.EndsWith(".zip");
                 if (!arch) return 0;
                 if (l.Contains("int8") || l.Contains("source") || l.Contains("pdb") || l.Contains("debug")) return 1;
                 return l.StartsWith("optiscaler") ? 3 : 2;
-            });
+            };
+            ReleaseAsset a = channel == 1 ? LatestAsset(OptiNightlyRepo, 2, pick)
+                : channel == 2 ? LatestTaggedAsset(st.Get("upd.repo"), OptiOwnPrefix, pick)
+                : Reserve(st, log, OptiRepo, OptiOwnPrefix, pick);
+            if (a.Tag.StartsWith(OptiOwnPrefix)) a.Tag = "eigen " + a.Tag.Substring(OptiOwnPrefix.Length);
             string root = st.Get("opti.root");
             if (st.Get("opti.tag") == a.Tag && root.Length > 0 && File.Exists(Path.Combine(root, "OptiScaler.dll")))
             {
