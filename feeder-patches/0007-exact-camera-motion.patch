@@ -1,0 +1,806 @@
+diff --git a/shaders/DLSS5_Feed.fx b/shaders/DLSS5_Feed.fx
+index 83bcc24..a02c7a4 100644
+--- a/shaders/DLSS5_Feed.fx
++++ b/shaders/DLSS5_Feed.fx
+@@ -290,28 +290,16 @@ uniform float FLOW_NOISE <
+                  "make a pixel move. Raise it with the static tolerance for a noisy source.";
+ > = 0.0015;
+ 
+-uniform bool CAMERA_MODEL <
++uniform bool CAMERA_EXACT <
+     ui_category = "Vector refinement (per pixel)";
+-    ui_label = "Fit the camera's motion and use it where it fits (experimental)";
+-    ui_tooltip = "When the camera turns, the whole picture moves by one smooth rule. With this on, 900\n"
+-                 "points of the frame are tracked against the previous frame, one camera motion is fitted\n"
+-                 "to those that agree (the HUD and moving objects are thrown out), and a pixel takes the\n"
+-                 "fitted vector wherever that explains it about as well as the provider's own.\n\n"
+-                 "Measured on tools/fx-testbed's 3D scene with LumeniteFX, 4K: while the camera PANS, twice\n"
+-                 "as many pixels get a vector that is right to a quarter pixel (58-76% against 15-35%)\n"
+-                 "and DLAA's output is 6% steadier and 3% closer to its input. While the camera TRAVELS\n"
+-                 "the fit is refused or, where it is not, wrong: 2-4% less steady. About half a millisecond\n"
+-                 "a frame at 4K on the test machine (RTX 5090).\n"
+-                 "Off by default: a gain for footage that mostly pans, not a general one.";
+-> = false;
+-
+-uniform bool CAMERA_DEPTH <
+-    ui_category = "Vector refinement (per pixel)";
+-    ui_label = "Camera fit: use the depth buffer";
+-    ui_tooltip = "Adds the terms of a camera that travels (near things shift more than far ones) to the\n"
+-                 "fit. Needs a depth buffer ReShade can read, so it is of no use on a capture; and on\n"
+-                 "fx-testbed's scene it did not make the travelling shots better. Off by default.";
+-> = false;
++    ui_label = "Work out the camera's motion and use it where it fits (needs depth)";
++    ui_tooltip = "With the game's depth buffer, one rule of eleven numbers says where every point of the\n"
++                 "standing world was a frame ago, however the camera turned, travelled or shook. It is\n"
++                 "fitted to 920 tracked points every frame; the weapon, the HUD and whatever moves by\n"
++                 "itself are left out, and a pixel takes the camera's vector only where that explains it\n"
++                 "about as well as its own. Where the points do not agree on one camera, or there is no\n"
++                 "usable depth, nothing changes.";
++> = true;
+ 
+ uniform int MV_SNAP <
+     ui_category = "Vector refinement (per pixel)";
+@@ -608,7 +596,7 @@ uniform int DEPTH_USE <
+                  " - gives each pixel the vector of the cells on its own side of an outline;\n"
+                  " - gives a pixel that was hidden a frame ago the motion of its own surface, and flags\n"
+                  "   it (the depth test below);\n"
+-                 " - and, if the camera fit is enabled, fits it with the terms of a camera that travels.\n\n"
++                 " - and works out the motion of the camera from it.\n\n"
+                  "Automatic checks the depth buffer every frame before believing it: it has to vary across\n"
+                  "the screen (a capture, or a game ReShade finds no depth for, has none), and -- moved by\n"
+                  "the vectors found from the picture alone -- it has to be last frame's depth on four\n"
+@@ -687,7 +675,7 @@ uniform int DEBUG_VIEW <
+                "Validation tests over the image (red = luma, green = depth, blue = consistency, yellow = vector zeroed, orange = static held back)\0"
+                "Geometry model vectors (colour = direction, brightness = speed)\0"
+                "Geometry decision over the image (green = model, red = provider won as moving object, blue = provider rejected)\0"
+-               "Geometry fit quality (grey = inlier share; top strip = fit error, black 0 px .. white 8 px)\0"
++               "Geometry fit quality (grey = share of points that agree on one camera)\0"
+                "Refine: what each pixel took (dark = static lock, green = zero, blue = the provider's vector, cyan = a neighbouring cell, magenta = last frame's vector, yellow = snapped to whole pixels, orange = the fitted camera motion)\0"
+                "Vector dump for tools/fx-testbed (10-bit codes: R = 512 + 8 x, G = 512 + 8 y, B = mask)\0"
+                "Restore: where DLSS5_Feed_Restore puts the input's fine detail back (white)\0";
+@@ -723,14 +711,17 @@ sampler sDLSS5_DepthOK     { Texture = DLSS5_DepthOK;     MinFilter = POINT; Mag
+ sampler sDLSS5_PrevDepthOK { Texture = DLSS5_PrevDepthOK; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+ // (As of last frame: the estimator runs before this frame's check, which needs its vectors.)
+ bool DepthUsable()  { return DEPTH_USE == 2 || (DEPTH_USE == 0 && tex2Dlod(sDLSS5_PrevDepthOK, float4(0.5, 0.5, 0.0, 0.0)).x >= 30.0); }
+-// The camera fit is on when asked for (CAM_AUTO=1 would switch it on with the depth buffer: see
+-// DEPTH_USE for why that is not the default); its depth terms are on by themselves once the
+-// depth buffer holds.
+-#ifndef CAM_AUTO
+-    #define CAM_AUTO 0
+-#endif
+-bool CamModelOn()   { return CAMERA_MODEL || (CAM_AUTO && DepthUsable()); }
+-bool CamDepthOn()   { return CAMERA_DEPTH || GEOM_ENABLE || DepthUsable(); }
++// The camera fit (see MFG_CAM) is on by itself once the depth buffer holds.
++#ifndef MFG_CAM_MIN
++    #define MFG_CAM_MIN 0.55            // share of the followed points that must agree with one camera
++#endif
++#ifndef MFG_CAM_TOL
++    #define MFG_CAM_TOL (1.0 / 960.0)   // ... to within this (share of the width)
++#endif
++#ifndef MFG_CAM_END
++    #define MFG_CAM_END (0.4 / 960.0)
++#endif
++bool CamModelOn()   { return CAMERA_EXACT && DepthUsable(); }
+ // Two depths (linear) of the same surface? 1 = yes, 0 = no, by how far apart they are in proportion.
+ float SameSurface(float a, float b) { return 1.0 - smoothstep(0.08, 0.25, abs(a - b) / max(min(a, b), 1e-5)); }
+ // The same for a point and the one opposite it across the middle: on one flat surface, however
+@@ -821,26 +812,16 @@ texture DLSS5_PrevStatic { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format
+ sampler sDLSS5_StaticNow  { Texture = DLSS5_StaticNow;  AddressU = Clamp; AddressV = Clamp; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+ sampler sDLSS5_PrevStatic { Texture = DLSS5_PrevStatic; AddressU = Clamp; AddressV = Clamp; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+ 
+-// Camera-model fit: a sparse sample grid of (x, y, w, valid | u, v), and the solved model as
+-// six 1x1 RGBA32F texels (18 parameters + fit statistics).
+-#define DLSS5_FIT_W 40
+-#define DLSS5_FIT_H 23
+-texture DLSS5_FitA { Width = DLSS5_FIT_W; Height = DLSS5_FIT_H; Format = RGBA32F; };
+-texture DLSS5_FitB { Width = DLSS5_FIT_W; Height = DLSS5_FIT_H; Format = RGBA32F; };
+-sampler sDLSS5_FitA { Texture = DLSS5_FitA; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+-sampler sDLSS5_FitB { Texture = DLSS5_FitB; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++// Camera-model fit, solved (see MFG_CAM): two rows of four, three below the line, and
++// (share of points that agree, origin of w, scale of w, number of points).
+ texture DLSS5_Cam0 { Width = 1; Height = 1; Format = RGBA32F; };
+ texture DLSS5_Cam1 { Width = 1; Height = 1; Format = RGBA32F; };
+ texture DLSS5_Cam2 { Width = 1; Height = 1; Format = RGBA32F; };
+ texture DLSS5_Cam3 { Width = 1; Height = 1; Format = RGBA32F; };
+-texture DLSS5_Cam4 { Width = 1; Height = 1; Format = RGBA32F; };
+-texture DLSS5_Cam5 { Width = 1; Height = 1; Format = RGBA32F; };
+ sampler sDLSS5_Cam0 { Texture = DLSS5_Cam0; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+ sampler sDLSS5_Cam1 { Texture = DLSS5_Cam1; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+ sampler sDLSS5_Cam2 { Texture = DLSS5_Cam2; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+ sampler sDLSS5_Cam3 { Texture = DLSS5_Cam3; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+-sampler sDLSS5_Cam4 { Texture = DLSS5_Cam4; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+-sampler sDLSS5_Cam5 { Texture = DLSS5_Cam5; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
+ 
+ #if DLSS5_MV_BUILTIN
+ // The built-in estimator's coarser levels (level n is 1/2^n of the frame). Same layout as Flow1.
+@@ -1017,19 +998,6 @@ float2 ProviderSurfaceMV(float2 uv)
+ #endif
+ }
+ 
+-// ---------------------------------------------------------------------------------------------
+-// Camera model. Screen position x, y in -0.5..0.5, inverse-depth term w = s / (depth + s).
+-// Basis (9 terms):  1, x, y, x^2, xy, y^2, w, xw, yw  -- the small-rotation flow field of a
+-// pinhole camera is quadratic in the image position, and translation adds terms in 1/Z.
+-// Both flow components share the basis; the fit solves them together (two right-hand sides).
+-// ---------------------------------------------------------------------------------------------
+-
+-#define DLSS5_BASIS(B, x, y, w) \
+-    B[0] = 1.0; B[1] = x; B[2] = y; B[3] = x * x; B[4] = x * y; B[5] = y * y; B[6] = w; B[7] = x * w; B[8] = y * w;
+-
+-// Without a depth buffer worth the name (a capture, a game ReShade cannot read depth from) the
+-// three parallax terms are switched off and the model is what a camera that only turns and
+-// zooms does to a picture.
+ float RawDepth(float2 uv)
+ {
+     // Raw hardware depth, exactly as the game wrote it -- the same orientation/offset
+@@ -1054,49 +1022,6 @@ float RawDepth(float2 uv)
+     return tex2Dlod(ReShade::DepthBuffer, float4(t, 0.0, 0.0)).x;
+ }
+ 
+-// The model's depth term: the RAW depth buffer value. A perspective projection writes
+-// a + b / distance into it -- whatever its near and far planes, reversed or not -- and the
+-// shift of a point under a travelling camera goes with 1 / distance, so with the constant and
+-// the two position terms already in the basis the raw value spans exactly what is needed, with
+-// nothing to configure. (It used to be s / (linear depth + s): bounded, but not proportional
+-// to 1 / distance where it matters, close to the camera -- and dependent on the far plane
+-// ReShade was told. Fitted with that, a travelling shot was no better than without depth.)
+-// The sky, at the far plane, is then simply "infinitely far": the camera's turning and nothing else.
+-// The value is brought to 0..1 over the fitted samples (PS_FitSolve keeps the range in Cam4.zw)
+-// to keep the solve well conditioned; that is an affine change and alters nothing else.
+-float ParallaxRaw(float2 uv) { return CamDepthOn() ? RawDepth(uv) : 0.0; }
+-
+-// The model's predicted delta-UV at uv for linear depth d.
+-float2 PredictMV(float2 uv, float d)
+-{
+-    const float4 c = float4(0.5, 0.5, 0.0, 0.0);
+-    const float4 p0 = tex2Dlod(sDLSS5_Cam0, c), p1 = tex2Dlod(sDLSS5_Cam1, c), p2 = tex2Dlod(sDLSS5_Cam2, c);
+-    const float4 p3 = tex2Dlod(sDLSS5_Cam3, c), p4 = tex2Dlod(sDLSS5_Cam4, c);
+-    const float x = uv.x - 0.5, y = uv.y - 0.5, w = (ParallaxRaw(uv) - p4.z) * p4.w;
+-    float B[9]; DLSS5_BASIS(B, x, y, w)
+-    // u: p0.xyzw p1.xyzw p2.x     v: p2.yzw p3.xyzw p4.xy
+-    const float u = p0.x * B[0] + p0.y * B[1] + p0.z * B[2] + p0.w * B[3] + p1.x * B[4] + p1.y * B[5] + p1.z * B[6] + p1.w * B[7] + p2.x * B[8];
+-    const float v = p2.y * B[0] + p2.z * B[1] + p2.w * B[2] + p3.x * B[3] + p3.y * B[4] + p3.z * B[5] + p3.w * B[6] + p4.x * B[7] + p4.y * B[8];
+-    return float2(u, v);
+-}
+-
+-bool FitIsUsable()
+-{
+-    // x = inlier share of the whole grid, y = rms px, z = samples used, w = samples offered
+-    const float4 s = tex2Dlod(sDLSS5_Cam5, float4(0.5, 0.5, 0.0, 0.0));
+-    // For the experimental geometry vectors: a quarter of the grid. For the per-pixel stage's
+-    // camera vector, whose samples are only the trackable ones: two thirds of those -- one
+-    // motion has to explain that much of what can be followed at all, or there is no "the
+-    // camera". (It is a blunt test. With some hundred samples a pan scores 0.7-0.9 and a
+-    // camera travelling past things at different distances 0.45-0.7. At 0.65 most of
+-    // fx-testbed's travelling frames are refused and those shots come out 2-3% less steady
+-    // than without the fit; at 0.5 it is 5-7%, with no test at all 9-10%.)
+-#ifndef FITK
+-    #define FITK 0.65
+-#endif
+-    return s.z >= 40.0 && s.z >= FITK * s.w;
+-}
+-
+ // One whole vector of the provider -- the cell under uv, NOT an interpolation between cells --
+ // in pixels. Half of one object's motion plus half of its neighbour's is the motion of nothing.
+ float2 ProviderCellPx(float2 uv)
+@@ -1113,6 +1038,250 @@ float2 ProviderCellPx(float2 uv)
+ 
+ // The quantity frames are compared in. Display-referred input (SDR, PQ, HLG) is already
+ // perceptually spaced; linear scRGB is not and has no upper bound, so it is compressed first.
++// ---------------------------------------------------------------------------------------------
++// MFG_CAM (MFG Unlock Manager): the camera's motion, exactly.
++//
++// Between two frames every point of the standing world moves by one projective rule:
++//     prev = (P * (x, y, 1, w)) / (1 + c . (x, y, w)),    w = a linear function of 1 / distance
++// which is what the depth buffer holds. That covers any camera -- turning, travelling, zooming,
++// recoil -- without knowing its field of view or its near and far plane: all of them are folded into
++// the eleven numbers P (2x4) and c (3). They are fitted to the estimator's vectors by reweighted
++// Gauss-Newton; what moves by itself, and the weapon, drop out by not agreeing. The six unknowns of
++// one frame are over-determined about 150 times, so the fit is far better than any vector in it.
++// The normal matrix falls into a 4x4 block shared by both axes and a 3x3 remainder.
++//
++// One pixel summing 920 points ten times over would be a millisecond of a single thread on any
++// GPU. So each round is two small passes: 23 rows by 15 groups of sums, all at once, then one
++// pixel that adds the rows up and solves.
++// ---------------------------------------------------------------------------------------------
++#define MFG_CAM_W 40
++#define MFG_CAM_H 23
++texture MFG_CamS  { Width = MFG_CAM_W; Height = MFG_CAM_H; Format = RGBA32F; };   // prev x, prev y, w, valid
++texture MFG_CamR  { Width = MFG_CAM_H; Height = 1;  Format = RGBA32F; };          // per row: scale of w
++texture MFG_CamK  { Width = 1; Height = 1; Format = RGBA32F; };                   // g, mean w, 1 / spread of w, weight
++texture MFG_CamN  { Width = MFG_CAM_H; Height = 15; Format = RGBA32F; };          // per row: the sums
++texture MFG_CamA0 { Width = 1; Height = 1; Format = RGBA32F; };                   // the answer so far, two of them in turn
++texture MFG_CamA1 { Width = 1; Height = 1; Format = RGBA32F; };
++texture MFG_CamA2 { Width = 1; Height = 1; Format = RGBA32F; };
++texture MFG_CamB0 { Width = 1; Height = 1; Format = RGBA32F; };
++texture MFG_CamB1 { Width = 1; Height = 1; Format = RGBA32F; };
++texture MFG_CamB2 { Width = 1; Height = 1; Format = RGBA32F; };
++sampler sMFG_CamR  { Texture = MFG_CamR;  MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamK  { Texture = MFG_CamK;  MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamN  { Texture = MFG_CamN;  MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamA0 { Texture = MFG_CamA0; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamA1 { Texture = MFG_CamA1; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamA2 { Texture = MFG_CamA2; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamB0 { Texture = MFG_CamB0; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamB1 { Texture = MFG_CamB1; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamB2 { Texture = MFG_CamB2; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++sampler sMFG_CamS { Texture = MFG_CamS; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
++
++float MfgW(float2 uv)
++{
++    const float z = RawDepth(uv);
++#if RESHADE_DEPTH_INPUT_IS_REVERSED
++    return z;
++#else
++    return 1.0 - z;
++#endif
++}
++
++bool MfgCamOK()
++{
++    return tex2Dlod(sDLSS5_Cam3, float4(0.5, 0.5, 0.0, 0.0)).x >= MFG_CAM_MIN;
++}
++
++// Where the camera alone would have brought the point at uv from, in delta UV.
++float2 MfgCamMV(float2 uv)
++{
++    const float4 o = float4(0.5, 0.5, 0.0, 0.0);
++    const float4 pu = tex2Dlod(sDLSS5_Cam0, o), pv = tex2Dlod(sDLSS5_Cam1, o), c = tex2Dlod(sDLSS5_Cam2, o), s = tex2Dlod(sDLSS5_Cam3, o);
++    const float2 asp = float2(1.0, BUFFER_HEIGHT * BUFFER_RCP_WIDTH);
++    const float2 q = (uv - 0.5) * asp;
++    const float4 b = float4(q, 1.0, (MfgW(uv) - s.y) * s.z);
++    const float  D = 1.0 + dot(c.xyz, b.xyw);
++    // (Relative to the identity, so that a still camera gives exactly nothing.)
++    return (float2(dot(pu, b), dot(pv, b)) - q * dot(c.xyz, b.xyw)) / max(D, 0.05) / asp;
++}
++
++float4 PS_MfgCamSamples(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
++{
++    if (!CamModelOn()) return 0.0;
++    const float2 suv = (floor((floor(vpos.xy) + 0.5) / float2(MFG_CAM_W, MFG_CAM_H) * BUFFER_SCREEN_SIZE) + 0.5) * BUFFER_PIXEL_SIZE;
++    const float2 mv = ProviderCellPx(suv) * BUFFER_PIXEL_SIZE;
++    const float  w  = MfgW(suv);
++    const float  hud = tex2Dlod(sDLSS5_PrevHud, float4(suv, 0.0, 0.0)).x;
++    // The sky (w = 0) has nothing to follow in most games; an estimator reports "stands still".
++    return float4(mv, w, w > 1e-7 && hud < 0.25 && all(abs(mv) < 0.5) ? 1.0 : 0.0);
++}
++
++// Nearness is weighed down from four times the typical value on: a weapon fills a fifth of the
++// frame at a w a hundred times the scene's, and would decide the whole fit by itself.
++float MfgNear(float w, float g) { float k = w / (4.0 * g); k *= k; return 1.0 / (1.0 + k * k); }
++
++float4 PS_MfgCamRow(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
++{
++    const int y = int(vpos.x);
++    float4 t = 0.0;
++    [loop] for (int x = 0; x < MFG_CAM_W; ++x)
++    {
++        const float4 a = tex2Dfetch(sMFG_CamS, int2(x, y));
++        if (a.w > 0.5) t += float4(log(max(a.z, 1e-7)), 1.0, 0.0, 0.0);
++    }
++    return t;
++}
++
++float4 PS_MfgCamScale(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
++{
++    float2 l = 0.0;
++    [loop] for (int y = 0; y < MFG_CAM_H; ++y) l += tex2Dfetch(sMFG_CamR, int2(y, 0)).xy;
++    if (l.y < 100.0) return 0.0;
++    const float g = exp(l.x / l.y);
++    // (The middle of the weighted w only has to be about right -- it is an origin, not a result.)
++    return float4(g, g, 0.5 / g, l.y);
++}
++
++void PS_MfgCamStart(float4 vpos : SV_Position, float2 uv : TEXCOORD,
++                    out float4 O0 : SV_Target0, out float4 O1 : SV_Target1, out float4 O2 : SV_Target2)
++{
++    O0 = 0.0; O1 = 0.0; O2 = float4(0.0, 0.0, 0.0, 40.0 / 960.0);
++}
++
++// Column = row of the grid, line = which four of the sums.
++float4 MfgSums(int y, int part, float4 pu, float4 pv, float4 cs)
++{
++    const float4 K = tex2Dfetch(sMFG_CamK, int2(0, 0));
++    float4 t = 0.0;
++    if (K.w < 0.5) return t;
++    const float2 asp = float2(1.0, BUFFER_HEIGHT * BUFFER_RCP_WIDTH);
++    [loop] for (int x = 0; x < MFG_CAM_W; ++x)
++    {
++        const float4 a = tex2Dfetch(sMFG_CamS, int2(x, y));
++        const float2 suv = (floor((float2(x, y) + 0.5) / float2(MFG_CAM_W, MFG_CAM_H) * BUFFER_SCREEN_SIZE) + 0.5) * BUFFER_PIXEL_SIZE;
++        const float2 q = (suv - 0.5) * asp;
++        const float4 b = float4(q, 1.0, (a.z - K.y) * K.z);
++        const float  cb = dot(cs.xyz, b.xyw), D = max(1.0 + cb, 0.2);
++        const float2 m = (float2(dot(pu, b), dot(pv, b)) - q * cb) / D;      // the model's motion
++        const float2 P = q + m, r = a.xy * asp - m;
++        const float  e = length(r);
++        const float  k = a.w > 0.5 ? MfgNear(a.z, K.x) : 0.0;
++        float h = e / cs.w; h = 1.0 / (1.0 + h * h);
++        const float q1 = 1.0 + cb < 0.2 ? 0.0 : k * h * h / D, q2 = q1 / D;
++        // 0-3: q b b'   4-6: -q Px b c'   7-9: -q Py b c'   10-11: q |P|^2 c c'   11-14: right-hand sides
++        float4 v = 0.0;
++        if      (part == 0)  v = b * (q2 * b.x);
++        else if (part == 1)  v = b * (q2 * b.y);
++        else if (part == 2)  v = b * (q2 * b.z);
++        else if (part == 3)  v = float4(q2 * b.w * b.w, q2, e < MFG_CAM_TOL ? k : 0.0, k);
++        else if (part == 4)  v = b * (-q2 * P.x * b.x);
++        else if (part == 5)  v = b * (-q2 * P.x * b.y);
++        else if (part == 6)  v = b * (-q2 * P.x * b.w);
++        else if (part == 7)  v = b * (-q2 * P.y * b.x);
++        else if (part == 8)  v = b * (-q2 * P.y * b.y);
++        else if (part == 9)  v = b * (-q2 * P.y * b.w);
++        else if (part == 10) v = float4(b.x * b.xyw, b.y * b.y) * (q2 * dot(P, P));
++        else if (part == 11) v = float4(float2(b.y * b.w, b.w * b.w) * (q2 * dot(P, P)), -q1 * dot(P, r) * b.xy);
++        else if (part == 12) v = b * (q1 * r.x);
++        else if (part == 13) v = b * (q1 * r.y);
++        else                 v = float4(-q1 * dot(P, r) * b.w, 0.0, 0.0, 0.0);
++        t += v;
++    }
++    return t;
++}
++
++float4 PS_MfgCamSumA(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
++{
++    return MfgSums(int(vpos.x), int(vpos.y), tex2Dfetch(sMFG_CamA0, int2(0, 0)), tex2Dfetch(sMFG_CamA1, int2(0, 0)), tex2Dfetch(sMFG_CamA2, int2(0, 0)));
++}
++float4 PS_MfgCamSumB(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
++{
++    return MfgSums(int(vpos.x), int(vpos.y), tex2Dfetch(sMFG_CamB0, int2(0, 0)), tex2Dfetch(sMFG_CamB1, int2(0, 0)), tex2Dfetch(sMFG_CamB2, int2(0, 0)));
++}
++
++float4 MfgAdd(int part)
++{
++    float4 t = 0.0;
++    [loop] for (int y = 0; y < MFG_CAM_H; ++y) t += tex2Dfetch(sMFG_CamN, int2(y, part));
++    return t;
++}
++
++void MfgSolve(inout float4 pu, inout float4 pv, inout float4 cs)
++{
++    const float4 a3 = MfgAdd(3);
++    const float  nq = a3.y;
++    if (nq < 1e-3) return;
++    float4 A0 = MfgAdd(0), A1 = MfgAdd(1), A2 = MfgAdd(2);
++    float4 A3 = float4(A0.w, A1.w, A2.w, a3.x);
++    const float4 u0 = MfgAdd(4), u1 = MfgAdd(5), u3 = MfgAdd(6), v0 = MfgAdd(7), v1 = MfgAdd(8), v3 = MfgAdd(9);
++    const float3 U0 = float3(u0.x, u1.x, u3.x), U1 = float3(u0.y, u1.y, u3.y), U2 = float3(u0.z, u1.z, u3.z), U3 = float3(u0.w, u1.w, u3.w);
++    const float3 V0 = float3(v0.x, v1.x, v3.x), V1 = float3(v0.y, v1.y, v3.y), V2 = float3(v0.z, v1.z, v3.z), V3 = float3(v0.w, v1.w, v3.w);
++    const float4 e0 = MfgAdd(10), e1 = MfgAdd(11);
++    float3 E0 = e0.xyz, E1 = float3(e0.y, e0.w, e1.x), E2 = float3(e0.z, e1.xy);
++    const float4 ru = MfgAdd(12), rv = MfgAdd(13);
++    const float3 rc = float3(e1.zw, MfgAdd(14).x);
++    A0.x += 1e-6 * nq; A1.y += 1e-6 * nq; A2.z += 1e-6 * nq; A3.w += 1e-4 * nq;
++    E0.x += 1e-6 * nq; E1.y += 1e-6 * nq; E2.z += 1e-6 * nq;
++    // Cholesky of the 4x4, then solve for the 3 + 3 + 2 right-hand sides at once.
++    const float l00 = sqrt(A0.x),                 i0 = 1.0 / l00;
++    const float l10 = A1.x * i0, l20 = A2.x * i0, l30 = A3.x * i0;
++    const float l11 = sqrt(max(A1.y - l10 * l10, 1e-12)), i1 = 1.0 / l11;
++    const float l21 = (A2.y - l20 * l10) * i1, l31 = (A3.y - l30 * l10) * i1;
++    const float l22 = sqrt(max(A2.z - l20 * l20 - l21 * l21, 1e-12)), i2 = 1.0 / l22;
++    const float l32 = (A3.z - l30 * l20 - l31 * l21) * i2;
++    const float l33 = sqrt(max(A3.w - l30 * l30 - l31 * l31 - l32 * l32, 1e-12)), i3 = 1.0 / l33;
++    // forward: X = L^-1 (U | ru), Y = L^-1 (V | rv)
++    float4 x0 = float4(U0, ru.x) * i0, x1 = (float4(U1, ru.y) - l10 * x0) * i1, x2 = (float4(U2, ru.z) - l20 * x0 - l21 * x1) * i2;
++    float4 x3 = (float4(U3, ru.w) - l30 * x0 - l31 * x1 - l32 * x2) * i3;
++    float4 y0 = float4(V0, rv.x) * i0, y1 = (float4(V1, rv.y) - l10 * y0) * i1, y2 = (float4(V2, rv.z) - l20 * y0 - l21 * y1) * i2;
++    float4 y3 = (float4(V3, rv.w) - l30 * y0 - l31 * y1 - l32 * y2) * i3;
++    // Schur complement S d = t
++    const float3 S0 = E0 - x0.x * x0.xyz - x1.x * x1.xyz - x2.x * x2.xyz - x3.x * x3.xyz - y0.x * y0.xyz - y1.x * y1.xyz - y2.x * y2.xyz - y3.x * y3.xyz;
++    const float3 S1 = E1 - x0.y * x0.xyz - x1.y * x1.xyz - x2.y * x2.xyz - x3.y * x3.xyz - y0.y * y0.xyz - y1.y * y1.xyz - y2.y * y2.xyz - y3.y * y3.xyz;
++    const float3 S2 = E2 - x0.z * x0.xyz - x1.z * x1.xyz - x2.z * x2.xyz - x3.z * x3.xyz - y0.z * y0.xyz - y1.z * y1.xyz - y2.z * y2.xyz - y3.z * y3.xyz;
++    const float3 t = rc - x0.w * x0.xyz - x1.w * x1.xyz - x2.w * x2.xyz - x3.w * x3.xyz - y0.w * y0.xyz - y1.w * y1.xyz - y2.w * y2.xyz - y3.w * y3.xyz;
++    const float3 k0 = cross(S1, S2), k1 = cross(S2, S0), k2 = cross(S0, S1);
++    const float  det = dot(S0, k0);
++    const float3 d = abs(det) > 1e-30 ? (k0 * t.x + k1 * t.y + k2 * t.z) / det : 0.0;
++    // back substitution
++    float4 fu = float4(x0.w - dot(x0.xyz, d), x1.w - dot(x1.xyz, d), x2.w - dot(x2.xyz, d), x3.w - dot(x3.xyz, d));
++    float4 fv = float4(y0.w - dot(y0.xyz, d), y1.w - dot(y1.xyz, d), y2.w - dot(y2.xyz, d), y3.w - dot(y3.xyz, d));
++    fu.w *= i3; fu.z = (fu.z - l32 * fu.w) * i2; fu.y = (fu.y - l21 * fu.z - l31 * fu.w) * i1; fu.x = (fu.x - l10 * fu.y - l20 * fu.z - l30 * fu.w) * i0;
++    fv.w *= i3; fv.z = (fv.z - l32 * fv.w) * i2; fv.y = (fv.y - l21 * fv.z - l31 * fv.w) * i1; fv.x = (fv.x - l10 * fv.y - l20 * fv.z - l30 * fv.w) * i0;
++    pu += fu; pv += fv; cs.xyz += d;
++    // The first round takes whatever is roughly right (40 px at 960 wide); from then on what
++    // counts as agreement narrows from 8 px to under half a pixel.
++    cs.w = cs.w > 20.0 / 960.0 ? 8.0 / 960.0 : max(MFG_CAM_END, cs.w * 0.6);
++}
++
++void PS_MfgCamStepA(float4 vpos : SV_Position, float2 uv : TEXCOORD,
++                    out float4 O0 : SV_Target0, out float4 O1 : SV_Target1, out float4 O2 : SV_Target2)
++{
++    O0 = tex2Dfetch(sMFG_CamA0, int2(0, 0)); O1 = tex2Dfetch(sMFG_CamA1, int2(0, 0)); O2 = tex2Dfetch(sMFG_CamA2, int2(0, 0));
++    MfgSolve(O0, O1, O2);
++}
++void PS_MfgCamStepB(float4 vpos : SV_Position, float2 uv : TEXCOORD,
++                    out float4 O0 : SV_Target0, out float4 O1 : SV_Target1, out float4 O2 : SV_Target2)
++{
++    O0 = tex2Dfetch(sMFG_CamB0, int2(0, 0)); O1 = tex2Dfetch(sMFG_CamB1, int2(0, 0)); O2 = tex2Dfetch(sMFG_CamB2, int2(0, 0));
++    MfgSolve(O0, O1, O2);
++}
++
++// The answer, and how many of the points agree with it.
++void PS_MfgCamDone(float4 vpos : SV_Position, float2 uv : TEXCOORD,
++                   out float4 O0 : SV_Target0, out float4 O1 : SV_Target1, out float4 O2 : SV_Target2, out float4 O3 : SV_Target3)
++{
++    const float4 K = tex2Dfetch(sMFG_CamK, int2(0, 0)), n = MfgAdd(3);
++    O0 = tex2Dfetch(sMFG_CamA0, int2(0, 0)); O1 = tex2Dfetch(sMFG_CamA1, int2(0, 0)); O2 = float4(tex2Dfetch(sMFG_CamA2, int2(0, 0)).xyz, 0.0);
++    // (The comparisons are false for "not a number".)
++    const bool ok = K.w > 0.5 && n.w > 1.0 && all(abs(O0) < 1e3) && all(abs(O1) < 1e3) && all(abs(O2) < 1e3);
++    O3 = ok ? float4(n.z / n.w, K.y, K.z, K.w) : 0.0;
++    if (!ok) { O0 = 0.0; O1 = 0.0; O2 = 0.0; }
++}
++
++float2 PredictMV(float2 uv, float d) { return MfgCamMV(uv); }
++bool   FitIsUsable() { return MfgCamOK(); }
++
+ float FeatureLuma(float3 c)
+ {
+ #if BUFFER_COLOR_SPACE == 2
+@@ -2006,7 +2175,7 @@ DLSS5_FLOW_LEVEL(1, 1.0, sDLSS5_Flow2L, true)
+ #endif
+ // BASE_CAM: the camera fit inside the estimator (see BaseLevel). 1 = where a cell starts
+ // from; 2 = and what it ends on wherever that fits about as well. OFF BY DEFAULT, for the same
+-// reason as CAMERA_MODEL: on tools/fx-testbed it makes the vectors more exact (under a pan
++// reason as the camera fit once was: on tools/fx-testbed it makes the vectors more exact (under a pan
+ // 0.93 -> 0.78 px on textured surfaces, 4.0 -> 3.0 at outlines; with depth it also helps a
+ // strafe) and the DLAA picture no better -- 0.57 from the input against 0.51 under the pan,
+ // the turning point of the pan 1.37 times as restless as the input against 1.32. Something
+@@ -2361,10 +2530,6 @@ float4 PS_FlowDbg(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+     return FlowAgree(sDLSS5_Flow5Raw, uv, 5.0);
+     #elif FLOWDBG == 26
+     return FlowAgree(sDLSS5_Flow6Raw, uv, 6.0);
+-    #elif FLOWDBG == 42
+-    return float4(tex2Dlod(sDLSS5_Cam5, float4(0.5, 0.5, 0.0, 0.0)).zw / 16.0, 0.0, 0.0);
+-    #elif FLOWDBG == 43
+-    return float4(tex2Dlod(sDLSS5_Cam5, float4(0.5, 0.5, 0.0, 0.0)).y * 8.0, tex2Dlod(sDLSS5_Cam4, float4(0.5, 0.5, 0.0, 0.0)).w, 0.0, 0.0);
+     #elif FLOWDBG == 47
+     return FitIsUsable() ? float4(PredictMV(uv, 0.0) * BUFFER_SCREEN_SIZE, 1.0, 0.0) : float4(0.0, 0.0, 0.0, 0.0);
+     #elif FLOWDBG == 48
+@@ -2844,302 +3009,9 @@ float2 TrackStep(float2 uv, float2 v, float cell, float lod, out float lmin, out
+ // PS_FitSolve is a ONE-pixel shader that runs 2 x 920 iterations (6 x 920 for the per-pixel
+ // stage's camera vector) with two fetches each and a 9x9 Gauss-Jordan solve every time -- a
+ // long serial chain on a single lane, half a millisecond of it, every frame. Both consumers
+-// (GEOM_ENABLE, CAMERA_MODEL) are off by default.
++// (GEOM_ENABLE) is off by default.
+ // (The built-in estimator is a third consumer, and always on: it starts its cells from the fit,
+ // see BASE_CAM.)
+-#if DLSS5_MV_BUILTIN
+-  #if BASE && BASE_CAM
+-    #define DLSS5_FIT_ALWAYS 1
+-  #endif
+-#endif
+-#ifndef DLSS5_FIT_ALWAYS
+-    #define DLSS5_FIT_ALWAYS 0
+-#endif
+-bool FitWanted() { return DLSS5_FIT_ALWAYS || GEOM_ENABLE || (CamModelOn() && MV_PIPELINE == 0); }
+-void PS_FitSamples(float4 vpos : SV_Position, float2 uv : TEXCOORD, out float4 A : SV_Target0, out float4 B : SV_Target1)
+-{
+-    if (!FitWanted()) { A = 0.0; B = 0.0; return; }
+-    float2 suv = (floor(vpos.xy) + 0.5) / float2(DLSS5_FIT_W, DLSS5_FIT_H);
+-    float2 mv  = ProviderMV(suv);
+-    bool  valid  = true;
+-    float weight = 1.0;
+-    if (FitWanted())
+-    {
+-        // For the per-pixel stage's camera vector the samples are made exact first. A provider's
+-        // errors are not noise that a fit averages away -- LumeniteFX reads a 0.64 px pan as
+-        // 0.50 nearly everywhere, and a model fitted to that says 0.50 too. So each sample is
+-        // moved to the most structured of five spots in its cell (a vector on a blank wall is
+-        // a guess) and TRACKED against the two frames themselves, starting from the provider's
+-        // vector: one step on 4 px cells to get within reach, three on 2 px cells. It is kept
+-        // only if its window pins the motion down in both directions, the tracking settled,
+-        // and the result explains the window -- about one sample in eight, on fx-testbed's
+-        // courtyard.
+-        // Half resolution is where it ends on purpose. Steps at full resolution were tried,
+-        // through the sampler and with a Catmull-Rom spline from whole pixels, and were worse
+-        // either way (a slow pan right to a quarter pixel on 53% of the frame against 77%):
+-        // the pixel-scale detail of a rendered 4K frame is not a shifted copy of the last
+-        // frame's. Even started from EXACT vectors no version of this tracker kept more than
+-        // about two samples in three within a quarter pixel; it is the fit over all of them
+-        // that makes them usable.
+-        // Fitted to exact vectors the model is right to a quarter pixel on 96% of a panning
+-        // frame (tools/fx-testbed, fxlab_Oracle.fx); fitted to these samples, on 73-83%.
+-        const float2 px   = BUFFER_PIXEL_SIZE;
+-        const float2 step = 0.25 / float2(DLSS5_FIT_W, DLSS5_FIT_H);
+-        // (Structure is judged on 4 px cells: at 4K a 3x3 of single pixels is flat nearly
+-        // everywhere in a rendered scene, and a first version that asked for contrast there
+-        // was left with 27 samples of 920.)
+-        float2 at = (floor(suv * BUFFER_SCREEN_SIZE) + 0.5) * px;
+-        P9     c0 = Patch9(sDLSS5_CurLuma, at, px * 4.0, 2.0);
+-        float  detail = P9Contrast(c0, P9Mean(c0));
+-        [unroll] for (int k = 0; k < 4; ++k)
+-        {
+-            const float2 o  = float2(k < 2 ? -1.0 : 1.0, (k & 1) ? 1.0 : -1.0) * step;
+-            const float2 a2 = (floor((suv + o) * BUFFER_SCREEN_SIZE) + 0.5) * px;
+-            const P9     c2 = Patch9(sDLSS5_CurLuma, a2, px * 4.0, 2.0);
+-            const float  d2 = P9Contrast(c2, P9Mean(c2));
+-            if (d2 > detail) { at = a2; detail = d2; }
+-        }
+-        suv = at;
+-        // What did not change at all is left out: a still HUD is not the camera, and under a
+-        // slow pan it sits well inside any outlier tolerance -- a fifth of the samples at zero
+-        // made a 0.64 px pan come out as 0.55. (A still frame leaves nothing to fit, and the
+-        // per-pixel stage then has no camera vector, which is right: it needs none.)
+-        const P9 s0 = Patch9(sDLSS5_CurLuma, suv, px, 0.0), s2 = Patch9(sDLSS5_CurLuma, suv, px * 4.0, 2.0);
+-        valid = !(P9MaxDiff(s0, Patch9(sDLSS5_PrevLuma, suv, px, 0.0)) <= STATIC_NOISE
+-               && P9MaxDiff(s2, Patch9(sDLSS5_PrevLuma, suv, px * 4.0, 2.0)) <= 0.25 * STATIC_NOISE);
+-        // Nor anything within the window that the feed pass has marked as a still element over
+-        // a moving picture (last frame's map: this frame's is written after the fit).
+-        {
+-            const float2 h = px * 6.0;
+-            const float hud = max(tex2Dlod(sDLSS5_PrevHud, float4(suv, 0.0, 0.0)).x,
+-                              max(max(tex2Dlod(sDLSS5_PrevHud, float4(suv + float2(-h.x, -h.y), 0.0, 0.0)).x, tex2Dlod(sDLSS5_PrevHud, float4(suv + float2(h.x, -h.y), 0.0, 0.0)).x),
+-                                  max(tex2Dlod(sDLSS5_PrevHud, float4(suv + float2(-h.x,  h.y), 0.0, 0.0)).x, tex2Dlod(sDLSS5_PrevHud, float4(suv + float2(h.x,  h.y), 0.0, 0.0)).x)));
+-            valid = valid && hud < 0.25;
+-        }
+-        if (valid)
+-        {
+-            float lmin, res, dev;
+-            float2 v = ProviderMV(suv) * BUFFER_SCREEN_SIZE;
+-            float2 v1 = v;
+-            [loop] for (int it = 0; it < 4; ++it)
+-            {
+-                const float lod = it == 0 ? 2.0 : 1.0;
+-                v  = v1;
+-                v1 = TrackStep(suv, v, exp2(lod), lod, lmin, res, dev);
+-            }
+-            // Gradients are small numbers in a rendered frame: asking for 6 noise floors left 30
+-            // samples of 920, 1.5 leaves a hundred, and below that the vectors get worse faster
+-            // than they get more.
+-            const float  g  = 1.5 * FLOW_NOISE;
+-            valid = lmin >= g * g && all(abs(v1 - v) <= 0.25) && res <= 0.35 * dev + 2.0 * FLOW_NOISE;
+-            // The error of a tracked vector goes with one over the gradient energy, so a window
+-            // with a corner in it counts for more than one with a faint texture.
+-            const float g1 = 2.0 * FLOW_NOISE;
+-            weight = lmin / (lmin + g1 * g1);
+-            mv = v1 * px;
+-        }
+-    }
+-    // (A capture has no depth; the fit without parallax terms must not wait for one.)
+-    valid = valid && all(abs(mv * BUFFER_SCREEN_SIZE) < 512.0);
+-    A = float4(suv.x - 0.5, suv.y - 0.5, ParallaxRaw(suv), valid ? weight : 0.0);
+-    B = float4(mv, 0.0, 0.0);
+-}
+-
+-// Pass 2 (one pixel): robust least squares. Pass one fits everything; pass two refits on the
+-// samples the first fit explains to within GEOM_OUTLIER_PX, which drops moving objects,
+-// flames and the weapon from the camera estimate.
+-void PS_FitSolve(float4 vpos : SV_Position, float2 uv : TEXCOORD,
+-                 out float4 P0 : SV_Target0, out float4 P1 : SV_Target1, out float4 P2 : SV_Target2,
+-                 out float4 P3 : SV_Target3, out float4 P4 : SV_Target4, out float4 P5 : SV_Target5)
+-{
+-    // See PS_FitSamples. P5.z is the sample count FitIsUsable() tests against 40, so a zeroed
+-    // P5 also reads as "no usable fit" for anything that looks at it anyway.
+-    if (!FitWanted()) { P0 = 0.0; P1 = 0.0; P2 = 0.0; P3 = 0.0; P4 = 0.0; P5 = 0.0; return; }
+-    float p[18];
+-    [unroll] for (int z = 0; z < 18; ++z) p[z] = 0.0;
+-    float inlier = 0.0, rms = 0.0, used = 0.0;
+-    const int total = DLSS5_FIT_W * DLSS5_FIT_H;
+-
+-    // Tracked samples (the per-pixel stage's camera vector) get four more passes that keep only
+-    // what the one before explains closely, down to a quarter of the motion at the middle of
+-    // the frame (between 0.2 and 1 px). A moving object is thrown out by the second pass; what
+-    // sits a little off the model -- something half transparent over the scene, parallax
+-    // without depth -- by these. The tolerance closes in a step at a time -- 4 px, 2, 1, then
+-    // twice at the tight one -- so that each pass is judged against a fit that the worst of
+-    // the samples have already left.
+-    const int passes = 6;
+-    float valid = 0.0;
+-    float wlo = 1e9, whi = -1e9, vsum = 0.0, vn = 0.0;
+-    [loop] for (int s0 = 0; s0 < total; ++s0)
+-    {
+-        const int2   c0 = int2(s0 % DLSS5_FIT_W, s0 / DLSS5_FIT_W);
+-        const float4 a0 = tex2Dfetch(sDLSS5_FitA, c0);
+-        if (a0.w > 0.0)
+-        {
+-            wlo = min(wlo, a0.z); whi = max(whi, a0.z);
+-            vsum += length(tex2Dfetch(sDLSS5_FitB, c0).xy * BUFFER_SCREEN_SIZE); vn += 1.0;
+-        }
+-    }
+-    // How much the picture moves, typically: what the last passes' tolerance is a quarter of.
+-    // (It was the motion at the middle of the frame -- which a camera travelling forwards does
+-    // not have: the tolerance closed to a fifth of a pixel, the tracked samples are not that
+-    // good, and every travelling shot was refused.)
+-    const float vtyp = vsum / max(vn, 1.0);
+-    const float wk = whi - wlo > 1e-7 ? 1.0 / (whi - wlo) : 0.0;
+-    if (wlo > 1e8) wlo = 0.0;
+-    [loop] for (int it = 0; it < 6; ++it)
+-    {
+-        if (it >= passes) break;
+-        const float tight = clamp(0.25 * vtyp, 0.2, 1.0);
+-        const float limit = it < 2 ? GEOM_OUTLIER_PX : max(tight, it == 2 ? 2.0 : it == 3 ? 1.0 : 0.0);
+-        float M[45];   // upper triangle of the 9x9 normal matrix
+-        float ru[9], rv[9];
+-        [unroll] for (int z0 = 0; z0 < 45; ++z0) M[z0] = 0.0;
+-        [unroll] for (int z1 = 0; z1 < 9;  ++z1) { ru[z1] = 0.0; rv[z1] = 0.0; }
+-        int   n  = 0;
+-        float se = 0.0;
+-
+-        // The number of samples, by way of a texture: B.w is always 0, so this is `total`, but the
+-        // compiler cannot know. Where it does know, it plays all 920 rounds through in advance:
+-        // ReShade 6.9 passes [loop] on as [loop] (6.8 made it [fastopt], which skips that), and
+-        // this one loop took five minutes and most of a 32-bit game's address space.
+-        const int last = tex2Dfetch(sDLSS5_FitB, int2(0, 0)).w > 0.5 ? 0 : total;
+-        [loop] for (int s = 0; s < last; ++s)
+-        {
+-            const int2   cell = int2(s % DLSS5_FIT_W, s / DLSS5_FIT_W);
+-            const float4 a = tex2Dfetch(sDLSS5_FitA, cell);
+-            const float4 b = tex2Dfetch(sDLSS5_FitB, cell);
+-            if (a.w <= 0.0) continue;
+-            if (it == 0) valid += 1.0;
+-            float B[9]; DLSS5_BASIS(B, a.x, a.y, (a.z - wlo) * wk)
+-            if (it > 0)
+-            {
+-                float pu = 0.0, pv = 0.0;
+-                [unroll] for (int i0 = 0; i0 < 9; ++i0) { pu += p[i0] * B[i0]; pv += p[9 + i0] * B[i0]; }
+-                const float r = length((float2(pu, pv) - b.xy) * BUFFER_SCREEN_SIZE);
+-                if (r > limit) continue;
+-                se += r * r;
+-            }
+-            ++n;
+-            int k = 0;
+-            [unroll] for (int i = 0; i < 9; ++i)
+-            {
+-                ru[i] += a.w * B[i] * b.x;
+-                rv[i] += a.w * B[i] * b.y;
+-                [unroll] for (int j = i; j < 9; ++j) { M[k] += a.w * B[i] * B[j]; ++k; }
+-            }
+-        }
+-        if (n < 40) break;   // not enough evidence: keep whatever the previous pass produced
+-
+-        // Augmented 9 x (9 + 2) system, Gauss-Jordan with partial pivoting, tiny ridge for
+-        // the degenerate cases (flat depth makes w collinear with 1; a still camera makes
+-        // everything zero).
+-        float G[99];
+-        {
+-            int k2 = 0;
+-            [unroll] for (int i = 0; i < 9; ++i)
+-            {
+-                [unroll] for (int j = i; j < 9; ++j) { G[i * 11 + j] = M[k2]; G[j * 11 + i] = M[k2]; ++k2; }
+-                G[i * 11 + i] += 1e-5 * n;
+-                G[i * 11 + 9]  = ru[i];
+-                G[i * 11 + 10] = rv[i];
+-            }
+-        }
+-        bool singular = false;
+-        [loop] for (int col = 0; col < 9; ++col)
+-        {
+-            int   piv  = col;
+-            float best = abs(G[col * 11 + col]);
+-            [loop] for (int r0 = col + 1; r0 < 9; ++r0)
+-            {
+-                const float v0 = abs(G[r0 * 11 + col]);
+-                if (v0 > best) { best = v0; piv = r0; }
+-            }
+-            if (best < 1e-12) { singular = true; break; }
+-            if (piv != col)
+-                [unroll] for (int c0 = 0; c0 < 11; ++c0) { const float t = G[col * 11 + c0]; G[col * 11 + c0] = G[piv * 11 + c0]; G[piv * 11 + c0] = t; }
+-            const float inv = 1.0 / G[col * 11 + col];
+-            [unroll] for (int c1 = 0; c1 < 11; ++c1) G[col * 11 + c1] *= inv;
+-            [loop] for (int r1 = 0; r1 < 9; ++r1)
+-            {
+-                if (r1 == col) continue;
+-                const float f = G[r1 * 11 + col];
+-                if (f == 0.0) continue;
+-                [unroll] for (int c2 = 0; c2 < 11; ++c2) G[r1 * 11 + c2] -= f * G[col * 11 + c2];
+-            }
+-        }
+-        if (singular) break;
+-        [unroll] for (int i2 = 0; i2 < 9; ++i2) { p[i2] = G[i2 * 11 + 9]; p[9 + i2] = G[i2 * 11 + 10]; }
+-        // With depth: a camera has ONE forward speed. It moves a point by (position x speed) /
+-        // distance on both axes, so the x.w term of the horizontal motion and the y.w term of the
+-        // vertical one are the same number, and the two cross terms (y.w in the horizontal, x.w
+-        // in the vertical) do not exist. Left free, those four are fitted to the few samples
+-        // close to the camera and the model is wrong exactly there, where everything it says
+-        // is multiplied by the largest w in the frame. So: the shared term is the two estimates
+-        // weighed by what each rests on, the cross terms are zero, and the other seven of each
+-        // axis are solved again with that taken off their right-hand sides.
+-#ifndef FITPHYS
+-    #define FITPHYS 1
+-#endif
+-        if (FITPHYS && CamDepthOn() && wk > 0.0)
+-        {
+-            // packed upper triangle: (i, j), i <= j  ->  i * 9 - i * (i - 1) / 2 + j - i
+-            const float su = M[42], sv = M[44];                       // (7,7), (8,8)
+-            const float tz = (su * p[7] + sv * p[17]) / max(su + sv, 1e-20);
+-            float H[63];
+-            [unroll] for (int i3 = 0; i3 < 7; ++i3)
+-            {
+-                [unroll] for (int j3 = 0; j3 < 7; ++j3)
+-                {
+-                    const int lo = min(i3, j3), hi = max(i3, j3);
+-                    H[i3 * 9 + j3] = M[lo * 9 - lo * (lo - 1) / 2 + hi - lo];
+-                }
+-                H[i3 * 9 + i3] += 1e-5 * n;
+-                H[i3 * 9 + 7] = ru[i3] - tz * M[i3 * 9 - i3 * (i3 - 1) / 2 + 7 - i3];
+-                H[i3 * 9 + 8] = rv[i3] - tz * M[i3 * 9 - i3 * (i3 - 1) / 2 + 8 - i3];
+-            }
+-            bool bad = false;
+-            [loop] for (int col3 = 0; col3 < 7; ++col3)
+-            {
+-                int   piv3  = col3;
+-                float best3 = abs(H[col3 * 9 + col3]);
+-                [loop] for (int r3 = col3 + 1; r3 < 7; ++r3)
+-                {
+-                    const float v3 = abs(H[r3 * 9 + col3]);
+-                    if (v3 > best3) { best3 = v3; piv3 = r3; }
+-                }
+-                if (best3 < 1e-12) { bad = true; break; }
+-                if (piv3 != col3)
+-                    [unroll] for (int c3 = 0; c3 < 9; ++c3) { const float t3 = H[col3 * 9 + c3]; H[col3 * 9 + c3] = H[piv3 * 9 + c3]; H[piv3 * 9 + c3] = t3; }
+-                const float inv3 = 1.0 / H[col3 * 9 + col3];
+-                [unroll] for (int c4 = 0; c4 < 9; ++c4) H[col3 * 9 + c4] *= inv3;
+-                [loop] for (int r4 = 0; r4 < 7; ++r4)
+-                {
+-                    if (r4 == col3) continue;
+-                    const float f3 = H[r4 * 9 + col3];
+-                    if (f3 == 0.0) continue;
+-                    [unroll] for (int c5 = 0; c5 < 9; ++c5) H[r4 * 9 + c5] -= f3 * H[col3 * 9 + c5];
+-                }
+-            }
+-            if (!bad)
+-            {
+-                [unroll] for (int i4 = 0; i4 < 7; ++i4) { p[i4] = H[i4 * 9 + 7]; p[9 + i4] = H[i4 * 9 + 8]; }
+-                p[7] = tz; p[8] = 0.0; p[16] = 0.0; p[17] = tz;
+-            }
+-        }
+-        used   = n;
+-        inlier = float(n) / float(total);
+-        if (it > 0) rms = sqrt(se / max(n, 1));
+-    }
+-
+-    P0 = float4(p[0],  p[1],  p[2],  p[3]);
+-    P1 = float4(p[4],  p[5],  p[6],  p[7]);
+-    P2 = float4(p[8],  p[9],  p[10], p[11]);
+-    P3 = float4(p[12], p[13], p[14], p[15]);
+-    P4 = float4(p[16], p[17], wlo, wk);
+-    P5 = float4(inlier, rms, used, valid);
+-}
+-
+ // Per-pixel decision: x = final delta-UV vector, .z = 0 model / 1 provider (moving object) /
+ // 2 provider rejected, .w = mask contribution from that decision.
+ float4 GeometryDecide(float2 uv, float d, float2 flow)
+@@ -3509,9 +3381,7 @@ float3 PS_Debug(float4 vpos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+     }
+     if (DEBUG_VIEW == 8)
+     {
+-        const float4 s = tex2Dlod(sDLSS5_Cam5, float4(0.5, 0.5, 0.0, 0.0));
+-        if (uv.y < 0.05) return saturate(s.y / 8.0).xxx;   // fit error strip
+-        return s.x.xxx;                                    // inlier share
++        return tex2Dlod(sDLSS5_Cam3, float4(0.5, 0.5, 0.0, 0.0)).xxx;   // share of points that agree
+     }
+     if (DEBUG_VIEW == 9)
+     {
+@@ -3804,8 +3674,32 @@ technique DLSS5_Feed
+ #endif
+ #endif
+     pass DepthCheck    { VertexShader = PostProcessVS; PixelShader = PS_DepthCheck;    RenderTarget0 = DLSS5_DepthOK; }
+-    pass FitSamples    { VertexShader = PostProcessVS; PixelShader = PS_FitSamples;    RenderTarget0 = DLSS5_FitA; RenderTarget1 = DLSS5_FitB; }
+-    pass FitSolve      { VertexShader = PostProcessVS; PixelShader = PS_FitSolve;      RenderTarget0 = DLSS5_Cam0; RenderTarget1 = DLSS5_Cam1; RenderTarget2 = DLSS5_Cam2; RenderTarget3 = DLSS5_Cam3; RenderTarget4 = DLSS5_Cam4; RenderTarget5 = DLSS5_Cam5; }
++    pass CamSamples    { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSamples; RenderTarget0 = MFG_CamS; }
++    pass CamRow        { VertexShader = PostProcessVS; PixelShader = PS_MfgCamRow; RenderTarget0 = MFG_CamR; }
++    pass CamScale      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamScale; RenderTarget0 = MFG_CamK; }
++    pass CamStart      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStart; RenderTarget0 = MFG_CamA0; RenderTarget1 = MFG_CamA1; RenderTarget2 = MFG_CamA2; }
++    pass CamSum0       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumA; RenderTarget0 = MFG_CamN; }
++    pass CamStep0      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepA; RenderTarget0 = MFG_CamB0; RenderTarget1 = MFG_CamB1; RenderTarget2 = MFG_CamB2; }
++    pass CamSum1       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumB; RenderTarget0 = MFG_CamN; }
++    pass CamStep1      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepB; RenderTarget0 = MFG_CamA0; RenderTarget1 = MFG_CamA1; RenderTarget2 = MFG_CamA2; }
++    pass CamSum2       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumA; RenderTarget0 = MFG_CamN; }
++    pass CamStep2      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepA; RenderTarget0 = MFG_CamB0; RenderTarget1 = MFG_CamB1; RenderTarget2 = MFG_CamB2; }
++    pass CamSum3       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumB; RenderTarget0 = MFG_CamN; }
++    pass CamStep3      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepB; RenderTarget0 = MFG_CamA0; RenderTarget1 = MFG_CamA1; RenderTarget2 = MFG_CamA2; }
++    pass CamSum4       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumA; RenderTarget0 = MFG_CamN; }
++    pass CamStep4      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepA; RenderTarget0 = MFG_CamB0; RenderTarget1 = MFG_CamB1; RenderTarget2 = MFG_CamB2; }
++    pass CamSum5       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumB; RenderTarget0 = MFG_CamN; }
++    pass CamStep5      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepB; RenderTarget0 = MFG_CamA0; RenderTarget1 = MFG_CamA1; RenderTarget2 = MFG_CamA2; }
++    pass CamSum6       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumA; RenderTarget0 = MFG_CamN; }
++    pass CamStep6      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepA; RenderTarget0 = MFG_CamB0; RenderTarget1 = MFG_CamB1; RenderTarget2 = MFG_CamB2; }
++    pass CamSum7       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumB; RenderTarget0 = MFG_CamN; }
++    pass CamStep7      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepB; RenderTarget0 = MFG_CamA0; RenderTarget1 = MFG_CamA1; RenderTarget2 = MFG_CamA2; }
++    pass CamSum8       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumA; RenderTarget0 = MFG_CamN; }
++    pass CamStep8      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepA; RenderTarget0 = MFG_CamB0; RenderTarget1 = MFG_CamB1; RenderTarget2 = MFG_CamB2; }
++    pass CamSum9       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumB; RenderTarget0 = MFG_CamN; }
++    pass CamStep9      { VertexShader = PostProcessVS; PixelShader = PS_MfgCamStepB; RenderTarget0 = MFG_CamA0; RenderTarget1 = MFG_CamA1; RenderTarget2 = MFG_CamA2; }
++    pass CamSumEnd     { VertexShader = PostProcessVS; PixelShader = PS_MfgCamSumA; RenderTarget0 = MFG_CamN; }
++    pass CamDone       { VertexShader = PostProcessVS; PixelShader = PS_MfgCamDone; RenderTarget0 = DLSS5_Cam0; RenderTarget1 = DLSS5_Cam1; RenderTarget2 = DLSS5_Cam2; RenderTarget3 = DLSS5_Cam3; }
+     pass Changed       { VertexShader = PostProcessVS; PixelShader = PS_Changed;       RenderTarget0 = DLSS5_Changed; }
+     pass Global        { VertexShader = PostProcessVS; PixelShader = PS_Global;        RenderTarget0 = DLSS5_Global; }
+     pass Guides        { VertexShader = PostProcessVS; PixelShader = PS_MotionVectors; RenderTarget0 = DLSS5_MV; RenderTarget1 = DLSS5_Mask; RenderTarget2 = DLSS5_Depth; RenderTarget3 = DLSS5_StaticNow; RenderTarget4 = DLSS5_VecNow; RenderTarget5 = DLSS5_Hud; RenderTarget6 = DLSS5_Vol; }

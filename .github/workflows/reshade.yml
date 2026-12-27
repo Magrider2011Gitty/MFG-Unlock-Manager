@@ -7,7 +7,7 @@ on:
     inputs:
       fassungen: { description: 'Nur prüfen, z. B. „RESHADE=v6.10.0 FEEDER=v2.1.0“ (kein Release)', required: false, default: '' }
   push:
-    branches: [ main, mfg-reshade, mfg-dxvk, dxvk-ende, frueh ]   # Arbeitszweige: nur bauen und prüfen
+    branches: [ main, bewegung, mfg-reshade, mfg-dxvk, dxvk-ende, frueh ]   # Arbeitszweige: nur bauen und prüfen
     paths: [ 'reshade-mfg/**', 'feeder-patches/**', 'probe/**', 'tools/fxwarm/**', 'tools/quelle.sh', '.github/workflows/reshade.yml' ]
 permissions:
   contents: write
