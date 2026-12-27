@@ -32,7 +32,7 @@ jobs:
             find $x/bin -mindepth 1 -not -name '*.dll' -delete
             find $f/docs -mindepth 1 -not -name license.md -delete 2>/dev/null || true
             find $f/Kits/FidelityFX -mindepth 1 -maxdepth 1 -not -name api -not -name signedbin -exec rm -rf {} +
-            find $f/Kits/FidelityFX/signedbin -name '*_vk.dll' -delete; rm -f $f/Kits/FidelityFX/signedbin/*{denoiser,radiancecache}*
+            rm -f $f/Kits/FidelityFX/signedbin/*{denoiser,radiancecache}*
             echo "Gekürzt, siehe optiscaler-mfg/README.md" >> q/STAND.txt
           }
           sichere() {   # name url ref [immer]
@@ -53,4 +53,4 @@ jobs:
           sichere dlss5-bridge "https://github.com/NIGos/dlss5-bridge.git" "$BRIDGE"
           sichere dlss5-bridge "https://github.com/NIGos/dlss5-bridge.git" main immer   # dort liegen neuere Tests und Korrekturen
           sichere presentmon "https://github.com/GameTechDev/PresentMon.git" "$PRESENTMON"
-          sichere optiscaler "https://github.com/optiscaler/OptiScaler.git" "$(sed -n 's/^OPTISCALER=//p' optiscaler-mfg/VERSIONEN)"
+          sichere optiscaler "https://github.com/optiscaler/OptiScaler.git" "$(sed -n 's/^OPTISCALER=//p' optiscaler-mfg/VERSIONEN)" immer

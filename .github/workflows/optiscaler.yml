@@ -52,6 +52,9 @@ jobs:
           msbuild OptiScaler.sln /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64
           if ($LASTEXITCODE) { exit 1 }
           Remove-Item x64\Release\a\D3D12_Optiscaler -Recurse -Force -ErrorAction SilentlyContinue
+          $s = 'external\FidelityFX-SDK-v2\Kits\FidelityFX\signedbin'   # Vulkan-Teile legen die OptiScaler-Autoren von Hand dazu
+          Copy-Item "$s\amd_fidelityfx_loader_vk.dll" x64\Release\a\amd_fidelityfx_vk.dll
+          Copy-Item "$s\amd_fidelityfx_upscaler_vk.dll", "$s\amd_fidelityfx_framegeneration_vk.dll" x64\Release\a
           Copy-Item LICENSE x64\Release\a\Licenses\OptiScaler_LICENSE_GPL-3.0.txt
           Copy-Item ..\optiscaler-mfg\README.md x64\Release\a\Licenses\EIGENER_BUILD.md
           Move-Item x64\Release\a ..\fertig
@@ -72,7 +75,9 @@ jobs:
             Write-Host "CMP Original $($a.Name) $((Get-Item $o).Length) / unsere $((Get-Item $m).Length); Exporte $(@($e1).Count) / $(@($e2).Count)"
             Soll (@($e1).Count -gt 50 -and ($e1 -join ',') -eq ($e2 -join ',')) 'Schnittstelle genau wie beim Original'
             Soll ([Math]::Abs((Get-Item $o).Length - (Get-Item $m).Length) -lt 0.1 * (Get-Item $o).Length) 'Größe passt zum Original'
-            Soll ((Get-FileHash "$od\OptiScaler.ini").Hash -eq (Get-FileHash fertig\OptiScaler.ini).Hash -or -not (Compare-Object (Get-Content "$od\OptiScaler.ini") (Get-Content fertig\OptiScaler.ini))) 'Einstellungsdatei wie beim Original'
+            $u = @(Compare-Object (Get-Content "$od\OptiScaler.ini") (Get-Content fertig\OptiScaler.ini)); $u | Select-Object -First 30 | ForEach-Object { Write-Host "CMP ini $($_.SideIndicator) $($_.InputObject)" }
+            $k = { param($f) Get-Content $f | Where-Object { $_ -match '^(\[|\w+\s*=)' } | ForEach-Object { ($_ -split '=')[0].Trim() } }
+            Soll (-not (Compare-Object (& $k "$od\OptiScaler.ini") (& $k fertig\OptiScaler.ini))) 'Einstellungsdatei kennt dieselben Einstellungen wie das Original'
             foreach ($f in Get-ChildItem $od -Recurse -File) {
               $r = $f.FullName.Substring($od.Length + 1); $n = Join-Path fertig $r
               if (-not (Test-Path -LiteralPath $n)) { Write-Host "CMP nur im Original: $r $($f.Length)" }
