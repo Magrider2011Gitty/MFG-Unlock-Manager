@@ -1,4 +1,4 @@
-# Baut OptiScaler (GPL-3.0) selbst und vergleicht das Ergebnis mit dem Original. Siehe optiscaler-mfg/README.md.
+# Baut OptiScaler (GPL-3.0) selbst (aus unserer Quellcode-Sicherung) und vergleicht das Ergebnis mit dem Original. Siehe optiscaler-mfg/README.md.
 name: OptiScaler bauen
 run-name: "${{ inputs.fassungen && format('Probe: {0}', inputs.fassungen) || github.event.head_commit.message || 'OptiScaler bauen' }}"
 on:
