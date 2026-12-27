@@ -450,7 +450,8 @@ namespace MFGUnlockManager
             if (!File.Exists(Path.Combine(dir, tool)))
             {
                 string p = Path.Combine(dir, tool + ".part");
-                Util.DownloadFile("https://codeload.github.com/" + repo + "/zip/refs/tags/v" + Program.AppVersion, p);
+                try { Util.DownloadFile("https://codeload.github.com/" + repo + "/zip/refs/tags/v" + Program.AppVersion, p); }
+                catch { Util.DownloadFile("https://codeload.github.com/" + repo + "/zip/refs/heads/main", p); }   // selbst gebaute Fassung ohne Release
                 File.Move(p, Path.Combine(dir, tool)); n++;
             }
             IDictionary<string, object> rel = Js().DeserializeObject(Util.DownloadString("https://api.github.com/repos/" + repo + "/releases/tags/quellen")) as IDictionary<string, object>;
