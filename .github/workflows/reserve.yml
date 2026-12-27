@@ -78,7 +78,7 @@ jobs:
           $h = & $p --help 2>&1 | Out-String
           Soll ($h -match [regex]::Escape($env:PM)) "PresentMon meldet Version $env:PM"
           & $p --output_file cap.csv --timed 4 --terminate_after_timed --session_name MfgTest --no_console_stats 2>&1 | Out-Null
-          Soll ((Test-Path cap.csv) -and (Get-Content cap.csv -TotalCount 1) -match 'Application|ProcessID') 'PresentMon misst und schreibt seine Tabelle'
+          Soll ((Test-Path cap.csv) -and (Get-Content cap.csv -TotalCount 1) -match 'DisplayedTime|MsBetweenPresents|FrameTime') "PresentMon schreibt die Spalten, die das Tool auswertet: $(if (Test-Path cap.csv) { Get-Content cap.csv -TotalCount 1 })"
           $src = Get-Content src\UI.Session.cs, src\UI.Extras.cs -Raw
           foreach ($opt in [regex]::Matches(($src -join ''), '--([a-z_0-9]+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique) { if ($h -notmatch "--$opt\b") { Write-Host "CMP ℹ Option --$opt steht nicht in der Hilfe" } }
           if ($fehler) { exit 1 }

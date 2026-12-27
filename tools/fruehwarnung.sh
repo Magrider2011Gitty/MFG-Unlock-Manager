@@ -12,7 +12,6 @@ TEILE='RESHADE|crosire/reshade|reshade.yml
 FEEDER|jlrouzies-fr/DLSS5-Feeder|reshade.yml
 DXVK|doitsujin/dxvk|dxvk.yml
 BRIDGE|NIGos/dlss5-bridge|reserve.yml
-PRESENTMON|GameTechDev/PresentMon|reserve.yml
 OPTISCALER|optiscaler/OptiScaler|optiscaler.yml'
 
 melde() {   # titel text
