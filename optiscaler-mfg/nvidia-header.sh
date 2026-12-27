@@ -12,6 +12,8 @@ git -C "$t" sparse-checkout set --no-cone '/include/**'; git -C "$t" checkout -q
 mkdir -p "$z"; cp "$t"/include/nvsdk_ngx{,_defs,_params,_vk,_helpers_vk}.h "$z/"
 # OptiScaler spricht mit dem Treiber wie ein DLSS-Baustein: Dort sind die Parameter beschreibbar, …
 sed -i -E '/(Evaluate|Create)Feature\(/s/const NVSDK_NGX_Parameter \*/NVSDK_NGX_Parameter */' "$z/nvsdk_ngx.h" "$z/nvsdk_ngx_vk.h"
+# … die Einstiege werden selbst angeboten (exportiert) …
+sed -i -E '/Init(_with_ProjectID)?\(/s/^NVSDK_NGX_Result /NVSDK_NGX_API NVSDK_NGX_Result /' "$z/nvsdk_ngx.h" "$z/nvsdk_ngx_vk.h"
 # … und es gibt drei Einstiege mehr, die NVIDIA im öffentlichen Header nicht nennt.
 cat > "$t.txt" <<'H'
 NVSDK_NGX_API NVSDK_NGX_Result NVSDK_NGX_VULKAN_Init_Ext(unsigned long long, const wchar_t *, VkInstance, VkPhysicalDevice, VkDevice, NVSDK_NGX_Version, const NVSDK_NGX_FeatureCommonInfo *);
