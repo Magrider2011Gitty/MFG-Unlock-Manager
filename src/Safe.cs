@@ -234,7 +234,9 @@ namespace MFGUnlockManager
                 }
                 SafeState last = List(dir).FirstOrDefault(x => x.Pc == s.Pc);
                 if (!always && last != null && Fingerprint(last) == Fingerprint(s)) return null;
-                s.Id = Utc(s.Time) + "_" + Regex.Replace(s.Pc, @"[^\w\-]+", "_");
+                string name = Utc(s.Time) + "_" + Regex.Replace(s.Pc, @"[^\w\-]+", "_");
+                s.Id = name;
+                for (int i = 2; File.Exists(Path.Combine(dir, "staende", s.Id + ".json")); i++) s.Id = name + "_" + i;
                 Extras(dir);
                 string js = Path.Combine(dir, "staende", s.Id + ".json");
                 File.WriteAllText(js + ".part", Js().Serialize(s), Encoding.UTF8);
