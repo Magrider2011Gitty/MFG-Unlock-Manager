@@ -96,13 +96,31 @@ namespace MFGUnlockManager
         {
             return (log ?? "").Split('\n').Select(x => x.TrimEnd('\r'))
                 .Where(x => Regex.IsMatch(x, @"error|fail|0x(8|bad|c0)[0-9a-f]+\b", RegexOptions.IgnoreCase)
-                    && !Regex.IsMatch(x, @"0x0000000[01]\b|shared set ready|Vulkan capture frame|no error|errors?: 0|\bok\b", RegexOptions.IgnoreCase)).ToList();
+                    && !Regex.IsMatch(x, @"0x0000000[01]\b|shared set ready|the query itself failed|Vulkan capture frame|no error|errors?: 0|\bok\b", RegexOptions.IgnoreCase)).ToList();
         }
 
         // Der Feeder hat sich herausgehalten, weil das Spiel eigenes DLSS mitbringt (RenoDX arbeitet dann direkt damit)
         public static bool NativeDlss(string feedLog)
         {
             return Regex.IsMatch(feedLog ?? "", @"not opening a second DLSS contract|the game has DLSS of its own: DLSS5_Feed", RegexOptions.IgnoreCase);
+        }
+
+        // Endete der letzte Lauf laut RenoDX-DLSS5-crash.log mit einem Zugriffsfehler? Modul, in dem es passierte, sonst leer
+        public static string CrashModule(string crashLog)
+        {
+            string t = crashLog ?? "";
+            int i = t.LastIndexOf("[session]", StringComparison.Ordinal);
+            if (i < 0) return "";
+            t = t.Substring(i);
+            if (t.IndexOf("[exit]", StringComparison.Ordinal) >= 0) return "";
+            Match m = Regex.Match(t, @"\[[^\]]*(?:chance|crash|fault|unhandled)[^\]]*\][^\n]*?\bat=([^\s+]+)", RegexOptions.IgnoreCase);
+            return m.Success ? m.Groups[1].Value : "";
+        }
+
+        // Der Feeder hat in einem Spiel mit eigenem DLSS zuerst bei NGX angeklopft (bis r4), danach startet das DLSS des Spiels nicht mehr
+        public static bool FeederTookNgx(string feedLog, string reshadeLog)
+        {
+            return Regex.IsMatch(feedLog ?? "", @"feed: session open \(same-device") && Regex.IsMatch(reshadeLog ?? "", @"the GAME's own NGX feature did not start", RegexOptions.IgnoreCase);
         }
 
         // Meldet das MFG-Addon wirklich einen Fehler? Die Suche nach Intels Frame Generation (xmx, libxess_fg.dll) geht auf NVIDIA-Karten immer leer aus.

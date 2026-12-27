@@ -50,6 +50,11 @@ static class Tests
         e = LogParse.CompileErrors(F("header_missing.log"));
         Check("Fehlender ReShade.fxh-Header erkannt", e.ContainsKey("DLSS5_Feed.fx") && e["DLSS5_Feed.fx"].Any(x => x.Contains("X1507")));
 
+        string crash = F("rdr_crash.log"), feedCrash = F("rdr_feed_crash.log");
+        Eq("RDR-Absturz: Modul erkannt", "sl.dlss_g.dll", LogParse.CrashModule(crash));
+        Eq("Sauber beendet ist kein Absturz", "", LogParse.CrashModule("[session] v10 pid=1\n[first-chance] v10 at=a.dll+0x1\n[exit] v10 process-exit"));
+        Check("RDR-Absturz: Ursache erkannt", LogParse.FeederTookNgx(feedCrash, "result=-1 (failed) 0xBAD0000B: the GAME's own NGX feature did not start, so") && !LogParse.FeederTookNgx(F("rdr_feed_native.log"), "the GAME's own NGX feature did not start"));
+        Check("Vorabfrage „NotImplemented“ ist kein Fehler", LogParse.FeedErrors(feedCrash).Count == 0);
         string rdr = F("rdr_feed_native.log");
         Check("RDR: eigenes DLSS erkannt", LogParse.NativeDlss(rdr) && LogParse.OwnBuild(rdr) == "r3" && LogParse.FeedErrors(rdr).Count == 0);
         Check("CoD4: kein eigenes DLSS", !LogParse.NativeDlss(F("cod4_feed_vulkan.log")));

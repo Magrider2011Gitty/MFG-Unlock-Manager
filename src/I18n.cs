@@ -1375,6 +1375,12 @@ namespace MFGUnlockManager
             "  DLSS muss im Spiel eingeschaltet sein. Taste ", "  DLSS must be switched on in the game. Key ",
             " schaltet DLSS 5 an/aus, F8 öffnet das Menü.", " switches DLSS 5 on/off, F8 opens the menu.",
             " – Feeder, Probe und Menü stecken jetzt in einer Datei. Im Spiel öffnet F8 das Menü, F6 schaltet DLSS 5.", " – Feeder, Probe and menu are now in one file. In game F8 opens the menu, F6 switches DLSS 5.",
+            "nur 2x möglich", "2x only",
+            "NUR 2X MÖGLICH", "2X ONLY",
+            "✗ LETZTER LAUF: Absturz in ", "✗ LAST RUN: crash in ",
+            "  → Ursache: Der Feeder hat sich vor dem Spiel bei NVIDIAs DLSS angemeldet, danach startete das DLSS des Spiels nicht mehr. Behoben ab „ReShade mit MFG“ r5 – bitte aktualisieren.", "  → Cause: the Feeder signed in to NVIDIA's DLSS before the game did, after which the game's own DLSS no longer started. Fixed from \"ReShade with MFG\" r5 on – please update.",
+            "Dieses Spiel kann nur 2x: Sein Streamline", "This game can only do 2x: its Streamline",
+            " kennt noch keine Multi Frame Generation (die gibt es ab 2.7). „Erzwingen“ hat hier keine Wirkung.", " has no multi frame generation yet (available from 2.7). \"Force\" has no effect here.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

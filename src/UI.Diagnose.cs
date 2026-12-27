@@ -203,6 +203,12 @@ namespace MFGUnlockManager
                     foreach (string h in hits.Skip(Math.Max(0, hits.Count - 15))) sb.AppendLine("    " + h.Trim());
                 }
 
+                string crash = Path.Combine(g.AddonDir ?? dir, "RenoDX-DLSS5-crash.log"), feedNow = Path.Combine(dir, "dlss5-feed.log");
+                string crashIn = File.Exists(crash) && !g.Running && Math.Abs((File.GetLastWriteTime(crash) - File.GetLastWriteTime(rl)).TotalMinutes) < 2 ? LogParse.CrashModule(ReadShared(crash)) : "";
+                bool took = File.Exists(feedNow) && LogParse.FeederTookNgx(ReadShared(feedNow), rsText);
+                if (crashIn.Length > 0) { sb.AppendLine(); sb.AppendLine("✗ LETZTER LAUF: Absturz in " + crashIn + "."); }
+                if (took) sb.AppendLine("  → Ursache: Der Feeder hat sich vor dem Spiel bei NVIDIAs DLSS angemeldet, danach startete das DLSS des Spiels nicht mehr. Behoben ab „ReShade mit MFG“ r5 – bitte aktualisieren.");
+
                 // --- Auswertung bekannter Meldungen des MFG-Addons
                 List<string> tips = new List<string>();
                 if (rsText.IndexOf("NOT forcing the multiplier", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -210,6 +216,8 @@ namespace MFGUnlockManager
                         + "Diese Option ist nur für Freezes gedacht – in der Checkliste „Beheben“ klicken, dann greift " + (g.IniForce >= 2 ? g.IniForce + "x" : "das Erzwingen") + " beim nächsten Start.");
                 if (rsText.IndexOf("leaving slDLSSGGetState native", StringComparison.OrdinalIgnoreCase) >= 0)
                     tips.Add("Für dieses Spiel lässt das Addon das Frame-Generation-Menü des Spiels unverändert. Das Spielmenü zeigt daher nur die eigenen Stufen (oft bis 4x) – mehr geht über „Erzwingen“.");
+                if (rsText.IndexOf("has no multi-frame generation; not forcing more than 2x", StringComparison.OrdinalIgnoreCase) >= 0)
+                    tips.Add("Dieses Spiel kann nur 2x: Sein Streamline" + (g.SlVersion != null ? " " + Util.VerText(g.SlVersion) : "") + " kennt noch keine Multi Frame Generation (die gibt es ab 2.7). „Erzwingen“ hat hier keine Wirkung.");
                 // Hat das Erzwingen tatsächlich gegriffen?
                 int forcedTo = 0, forcedFrom = 0, maxPresented = 0;
                 foreach (Match fm in Regex.Matches(rsText, @"overriding DLSS-G numFramesToGenerate from \d+ \((\d+)x\) to \d+ \((\d+)x\)\. slDLSSGSetOptions accepted", RegexOptions.IgnoreCase))

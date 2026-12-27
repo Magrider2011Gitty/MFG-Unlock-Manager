@@ -112,6 +112,16 @@ namespace MFGUnlockManager
             Profiles.Accept(dest);
         }
 
+        // Sagt dem Feeder vor dem ersten Bild, dass das Spiel eigenes DLSS mitbringt (es lädt es oft erst nach dem Hauptmenü)
+        public static void NativeHint(GameEntry g)
+        {
+            if (g.ExeDir == null || g.Is32) return;
+            string ini = Path.Combine(g.ExeDir, "ReShade.ini"), now = Ini.Read(ini, Section, "NativeDlss") ?? "";
+            if (now == "0" || now == "1") return;   // von Hand festgelegt
+            string want = g.ShipsDlss ? "2" : "";
+            if (now != want) Ini.Write(ini, Section, "NativeDlss", want, true);
+        }
+
         public static void Enable(GameEntry g, Action<string> log)
         {
             if (g.ExeDir == null) throw new Exception("Keine Spiel-EXE bekannt – bitte über „Ändern…“ wählen.");
@@ -138,6 +148,7 @@ namespace MFGUnlockManager
                 string ini = Path.Combine(g.ExeDir, "ReShade.ini");
                 Ini.Write(ini, Section, "Feeder", feeder ? "1" : "0", true);
                 Ini.Write(ini, Section, "Language", I18n.En ? "en" : "de", true);
+                NativeHint(g);
                 Put(Dll(g.Is32), rs[0]);
                 if (feeder)
                 {
@@ -234,6 +245,7 @@ namespace MFGUnlockManager
         {
             string f = FileIn(g.ExeDir), host = Path.Combine(g.ExeDir, "host64", Host);
             if (f == null) return;
+            if (FeederOn(g.ExeDir)) NativeHint(g);
             File.Copy(Dll(g.Is32), f, true);
             Profiles.Accept(f);
             if (FeederOn(g.ExeDir) && File.Exists(host)) { File.Copy(HostFile, host, true); Profiles.Accept(host); }

@@ -1,0 +1,48 @@
+diff --git a/src/dlss5-feed.cpp b/src/dlss5-feed.cpp
+index 97dbbcb..75ddc6d 100644
+--- a/src/dlss5-feed.cpp
++++ b/src/dlss5-feed.cpp
+@@ -5375,6 +5375,34 @@ static bool FeedFindNativeDlss(wchar_t *found, size_t found_len)
+     if (wchar_t *sl = wcsrchr(self_dir, L'\\')) *(sl + 1) = L'\0';
+     const size_t self_len = wcslen(self_dir);
+ 
++    // MFG: loaded is too late a sign. Red Dead Redemption loads sl.dlss.dll half a minute after its first frame, when a
++    // save is opened; by then this feed had initialised NGX on the game's device, the game's own features failed with
++    // 0xBAD0000B and sl.dlss_g.dll crashed. So the FILES count too: Streamline's DLSS plugin beside the exe or beside the
++    // sl.interposer.dll the game runs, and what the MFG Unlock Manager found while scanning the game's folders
++    // (ReShade.ini, [MFG_UNLOCK] NativeDlss: 1 or 2 = has its own, 0 = trust only what is loaded).
++    char hint[8] = "";
++    size_t hint_len = sizeof(hint) - 1;
++    if (!reshade::get_config_value(nullptr, "MFG_UNLOCK", "NativeDlss", hint, &hint_len)) hint[0] = '\0';
++    if (hint[0] == '1' || hint[0] == '2') { wcsncpy_s(found, found_len, L"DLSS found in the game's folders (NativeDlss)", _TRUNCATE); return true; }
++    auto plugin_beside = [&](HMODULE m) -> bool {
++        wchar_t dir[MAX_PATH] = {};
++        if (GetModuleFileNameW(m, dir, MAX_PATH - 16) == 0) return false;
++        wchar_t *sl = wcsrchr(dir, L'\\');
++        if (sl == nullptr) return false;
++        for (const wchar_t *n : { L"sl.dlss.dll", L"sl.dlss_d.dll" })
++        {
++            wcscpy_s(sl + 1, MAX_PATH - (sl + 1 - dir), n);
++            if (GetFileAttributesW(dir) != INVALID_FILE_ATTRIBUTES) { wcsncpy_s(found, found_len, dir, _TRUNCATE); return true; }
++        }
++        return false;
++    };
++    if (hint[0] != '0')
++    {
++        if (plugin_beside(nullptr)) return true;
++        const HMODULE inter = GetModuleHandleW(L"sl.interposer.dll");
++        if (inter != nullptr && plugin_beside(inter)) return true;
++    }
++
+     HMODULE mods[1024];
+     DWORD bytes = 0;
+     if (!K32EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &bytes)) return false;
+@@ -5417,7 +5445,7 @@ static bool InitSession12(reshade::api::effect_runtime *rt)
+     wchar_t native[MAX_PATH] = {};
+     if (FeedFindNativeDlss(native, MAX_PATH))
+     {
+-        Log("[feed] this game has DLSS of its own: %ls is loaded, and it is not this add-on's copy (#130)", native);
++        Log("[feed] this game has DLSS of its own: %ls -- and it is not this add-on's copy (#130)", native);
+         if (!g_cfg.native_dlss_ok)
+         {
+             Log("[feed] not opening a second DLSS contract on the game's device: the neural consumer hooks the game's "

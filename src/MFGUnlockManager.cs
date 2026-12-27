@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.56";
+        public const string AppVersion = "3.57";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -125,9 +125,23 @@ namespace MFGUnlockManager
         public bool HasFg { get { return Dlls.Count > 0 || Backups.Count > 0; } }
         public bool DllOk { get { return DllVersion != null && DllVersion.Major >= 310; } }
         public string ExeDir { get { return Exe != null ? System.IO.Path.GetDirectoryName(Exe) : null; } }
+        // Bringt das Spiel DLSS in eigenen Ordnern mit? (nvngx_dlss.dll direkt neben EXE oder Add-ons kann auch von uns stammen)
+        public bool ShipsDlss
+        {
+            get
+            {
+                return SrFiles.Any(f =>
+                {
+                    string d = System.IO.Path.GetDirectoryName(f);
+                    return !Util.SamePath(d, ExeDir) && !Util.SamePath(d, AddonDir) && f.IndexOf("host64", StringComparison.OrdinalIgnoreCase) < 0 && f.IndexOf("Backup", StringComparison.OrdinalIgnoreCase) < 0;
+                });
+            }
+        }
+        // Streamline vor 2.7 kennt nur ein Zwischenbild: Das MFG-Addon erzwingt dort nicht mehr als 2x
+        public bool OnlyTwo { get { return SlVersion != null && SlVersion < new Version(2, 7); } }
         public string MultText
         {
-            get { return IniForce >= 2 ? IniForce + "x erzwungen" : "bis " + IniMax + "x"; }
+            get { return OnlyTwo && !OptiInstalled ? "nur 2x möglich" : IniForce >= 2 ? IniForce + "x erzwungen" : "bis " + IniMax + "x"; }
         }
     }
 
@@ -180,6 +194,11 @@ namespace MFGUnlockManager
     // ------------------------------------------------------------------ Hilfsfunktionen
     static class Util
     {
+        public static bool SamePath(string a, string b)
+        {
+            return a != null && b != null && a.TrimEnd('\\').Equals(b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        }
+
         public const string AddonName = "renodx-mfgunlock.addon64";
         public const string DllName = "nvngx_dlssg.dll";
         public const string BackupExt = ".mfgbak";

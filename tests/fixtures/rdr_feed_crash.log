@@ -1,0 +1,49 @@
+00:48:59.684  dlss5-feed 2.0.0 commit mfg-r4 (built Dec 27 2026 22:16:33) attached.
+00:48:59.684    host: F:\SteamLibrary\steamapps\common\Red Dead Redemption\RDR.exe
+00:48:59.844  [feed] DLSS 5 add-on: renodx-dlss5.addon64 v0.2026.1020.1459 (file version 0.2026.1020.1459) -- v4.7+ (per-present rescan, lazy adoption, reversible colour bridge, fenced workset pool) engine
+00:48:59.844  [feed] EnableHooks=2 (user-set; leaving it alone)
+00:48:59.844  [feed] NeuralUplift=1 (user-set; leaving it alone)
+00:48:59.844  [feed] NREnableUpscaling=0 (user-set; leaving it alone)
+00:48:59.844  [feed] Alex's Toolkit: not present -- DLSS 5 runs a single neural pass
+00:48:59.844  [feed] Deep Fried Chicken: not present
+00:48:59.844  [feed] OptiScaler: not present
+00:49:02.300  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+00:49:05.310  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+00:49:05.313  [feed] effect runtime 00000223900BC430 initialised (device 00000223D212E450, window class 'Red Dead Redemption'; 1 runtime in this process)
+00:49:05.313  [feed] effects: DLSS5_Feed.fx technique MISSING, ColorInput MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_Mask absent (older shader: no bias mask), DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+00:49:05.313  [feed] DLSS5_Feed.fx has not resolved yet (ReShade may still be compiling); waiting 10 s before calling it missing
+00:49:05.335  [feed] effect runtime 00000223900BC430 destroyed -- it was the bound one (0 runtimes left)
+00:49:05.338  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+00:49:05.340  [feed] effect runtime 00000223900BC430 initialised (device 00000223D212E450, window class 'Red Dead Redemption'; 1 runtime in this process)
+00:49:06.172  [feed] effects: DLSS5_Feed.fx technique found, ColorInput found, DLSS5_MV found, DLSS5_Depth found, DLSS5_Mask found, DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+00:49:06.173  DLSS5_Feed.fx is compiled for motion-vector provider 0 (texMotionVectors) but no known texMotionVectors shader is installed: motion vectors will be zero (still images only). Install one, or change the DLSS5_MV_PROVIDER preprocessor definition.
+00:49:06.176  [feed] depth source: Generic Depth gives the shader a 2560x1440 buffer, 1 sample(s), at the 2560x1440 back buffer -- the right size
+00:49:06.176  [feed] first frame fed from thread 18104
+00:49:06.176  ################ feed: opening same-device D3D12 session ################
+00:49:06.178  [feed] same (the game's) device adapter: NVIDIA GeForce RTX 4090  LUID 00000000:00013FB6  PCI 10DE:2684  driver 621.47
+00:49:06.178  [feed] NGX init: transport same-device D3D12, device created with none -- this is the game's own device, not one we created, DRED not armed, D3D12 debug layer off (#47: these are the variables that differ between this call and the one host64 makes)
+00:49:06.179  [feed] NGX runtime nvngx_dlssnr.dll: 310.8.0.0, NVIDIA DLSSNR | NVIDIA DLSSNR - DVS PRODUCTION, build CL 38718415
+00:49:06.300  [feed] NGX runtime nvngx_dlss.dll: 310.9.16.0, NVIDIA Deep Learning SuperSampling | NVIDIA DLSS - DVS PRODUCTION, build CL 38955375
+00:49:08.638  [feed] NGX feature requirements: SuperSampling (DLSS, what this project creates) -> the query itself failed 0xBAD00012 (NotImplemented)
+00:49:10.352  [feed] NGX feature requirements: feature 18 (neural rendering, what nvngx_dlssnr.dll backs) -> the query itself failed 0xBAD00012 (NotImplemented)
+00:49:10.353  [feed] NGX init attempt 1/2: data path F:\SteamLibrary\steamapps\common\Red Dead Redemption\ (the add-on's folder (what every build before this one used); writable)
+00:49:10.355  [feed] NVSDK_NGX_D3D12_Init -> 0x00000001 (Success)
+00:49:10.355  [feed] NGX SuperSampling.FeatureInitResult: 0x00000001 (Success)
+00:49:10.355  [feed] NGX capabilities: SuperSampling.Available=1 SuperSamplingDenoising.Available=1 NeedsUpdatedDriver=0 MinDriver=470.0
+00:49:10.356  [feed] session ready (same-device): dev=00000223D212E450 queue=00000223491C5350 list=000002242651C450 fence=00000223C39F0EF0
+00:49:10.356  ############# feed: session open (same-device D3D12) #############
+00:49:10.356  [feed] holding the feature (re)build for 60 frames (the DLSS 5 add-on re-arms its hooks asynchronously)
+00:49:10.356  [panel] the game has DLSS of its own: DLSS5_Feed.fx is not needed here and was switched off
+00:49:41.171  [feed] effect runtime 00000223900BC430 destroyed -- it was the bound one (0 runtimes left)
+00:49:41.175  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+00:49:41.177  [feed] effect runtime 00000223900BC430 initialised (device 00000223D212E450, window class 'Red Dead Redemption'; 1 runtime in this process)
+00:49:41.177  [feed] effects: DLSS5_Feed.fx technique MISSING, ColorInput MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_Mask absent (older shader: no bias mask), DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+00:49:41.177  [feed] DLSS5_Feed.fx handles gone during an effect reload; waiting for the recompile
+00:49:41.247  [feed] effect runtime 00000223900BC430 destroyed -- it was the bound one (0 runtimes left)
+00:49:41.258  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+00:49:41.260  [feed] effect runtime 00000224561ADBF0 initialised (device 00000223D212E450, window class 'Red Dead Redemption'; 1 runtime in this process)
+00:49:41.261  [feed] effects: DLSS5_Feed.fx technique MISSING, ColorInput MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_Mask absent (older shader: no bias mask), DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+00:49:41.261  [feed] DLSS5_Feed.fx handles gone during an effect reload; waiting for the recompile
+00:49:41.291  [feed] effect runtime 00000224561ADBF0 destroyed -- it was the bound one (0 runtimes left)
+00:49:41.295  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+00:49:41.297  [feed] effect runtime 00000224561ADBF0 initialised (device 00000223D212E450, window class 'Red Dead Redemption'; 1 runtime in this process)

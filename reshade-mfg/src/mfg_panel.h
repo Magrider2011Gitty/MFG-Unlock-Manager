@@ -154,7 +154,7 @@ static bool MfgRow(int i, float w, const ImVec4 &muted, bool star)
 
 // Bringt ein DirectX-12-Spiel sein eigenes DLSS mit, hält sich der Feeder heraus: RenoDX hängt sich direkt an das DLSS des
 // Spiels. Dann schaltet der große Schalter RenoDX und nicht den Effekt, der dort nur Rechenzeit kosten würde.
-// [MFG_UNLOCK] NativeDlss=0|1 legt es von Hand fest.
+// [MFG_UNLOCK] NativeDlss=0|1 legt es von Hand fest; 2 trägt das Tool ein, wenn es DLSS in den Spielordnern gefunden hat.
 #ifdef MFG_PANEL_NATIVE
 static bool FeedFindNativeDlss(wchar_t *found, size_t found_len);
 static bool MfgNativeAllowed();     // native_dlss_ok=1: Der Feeder soll trotzdem arbeiten
@@ -173,7 +173,7 @@ static bool MfgNative(reshade::api::effect_runtime *rt)
         size_t n = sizeof(v) - 1;
         const bool set = reshade::get_config_value(nullptr, "MFG_UNLOCK", "NativeDlss", v, &n) && v[0] != '\0';
         wchar_t found[MAX_PATH] = {};
-        native = set ? v[0] == '1' : rt->get_device()->get_api() == reshade::api::device_api::d3d12 && !MfgNativeAllowed() && FeedFindNativeDlss(found, MAX_PATH);
+        native = set && v[0] != '2' ? v[0] == '1' : rt->get_device()->get_api() == reshade::api::device_api::d3d12 && !MfgNativeAllowed() && FeedFindNativeDlss(found, MAX_PATH);
     }
     if (native)
     {

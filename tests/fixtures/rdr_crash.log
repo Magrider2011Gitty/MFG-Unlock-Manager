@@ -1,0 +1,42 @@
+[session] v10.8.0 pid=17004 ends=logged exe=RDR.exe
+[phase] detach:begin pid=17004 up_ms=1484
+[phase] detach:end pid=17004 up_ms=1484
+[exit] v10.8.0 pid=17004 up_ms=1484 unload
+[session] v10.8.0 pid=17004 ends=logged exe=RDR.exe
+[phase] detach:begin pid=17004 up_ms=1110
+[phase] detach:end pid=17004 up_ms=1110
+[exit] v10.8.0 pid=17004 up_ms=1110 unload
+[session] v10.8.0 pid=17004 ends=logged exe=RDR.exe
+[phase] detach:begin pid=17004 up_ms=1015
+[phase] detach:end pid=17004 up_ms=1015
+[exit] v10.8.0 pid=17004 up_ms=1015 unload
+[session] v10.8.0 pid=17004 ends=logged exe=RDR.exe
+[phase] shutdown:begin pid=17004 up_ms=174250
+[phase] shutdown:unmap-runtime pid=17004 up_ms=174281
+[phase] shutdown:release-bridge pid=17004 up_ms=174281
+[phase] shutdown:end pid=17004 up_ms=174281
+[phase] detach:begin pid=17004 up_ms=174531
+[phase] detach:end pid=17004 up_ms=174531
+[exit] v10.8.0 pid=17004 up_ms=174531 process-exit
+[session] v10.8.0 pid=30240 ends=logged exe=RDR.exe
+[phase] detach:begin pid=30240 up_ms=6250
+[phase] detach:end pid=30240 up_ms=6250
+[exit] v10.8.0 pid=30240 up_ms=6250 unload
+[session] v10.8.0 pid=30240 ends=logged exe=RDR.exe
+[phase] shutdown:begin pid=30240 up_ms=176234
+[phase] shutdown:unmap-runtime pid=30240 up_ms=176265
+[phase] shutdown:release-bridge pid=30240 up_ms=176281
+[phase] shutdown:end pid=30240 up_ms=176281
+[phase] detach:begin pid=30240 up_ms=176703
+[phase] detach:end pid=30240 up_ms=176703
+[exit] v10.8.0 pid=30240 up_ms=176703 process-exit
+[session] v10.8.0 pid=5928 ends=logged exe=RDR.exe
+[phase] shutdown:begin pid=5928 up_ms=135766
+[phase] shutdown:unmap-runtime pid=5928 up_ms=135797
+[phase] shutdown:release-bridge pid=5928 up_ms=135813
+[phase] shutdown:end pid=5928 up_ms=135813
+[phase] detach:begin pid=5928 up_ms=136047
+[phase] detach:end pid=5928 up_ms=136047
+[exit] v10.8.0 pid=5928 up_ms=136047 process-exit
+[session] v10.8.0 pid=19840 ends=logged exe=RDR.exe
+[first-chance] v10.8.0 pid=19840 tid=18104 up_ms=41484 code=0xC0000005 (access-violation) READ at 0x0 addr=0x7ffc328e6f8b at=sl.dlss_g.dll+0x36f8b addon-module=no marks=attach:begin,ngx:hooks-installed,device:first-seen,present:armed

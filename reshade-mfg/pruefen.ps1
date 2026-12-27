@@ -58,6 +58,28 @@ if ($Bits -eq 64) {
   Soll ($fn -match 'DLSS 5 switched off' -and $in -match 'NeuralUplift=0') 'Eigenes DLSS: Schalter im Menü steuert RenoDX'
 }
 
+# 1c. DirectX 12: Der Feeder-Effekt ist beim Start an, und das Spiel lädt sein DLSS erst später (Absturz in RDR mit r4).
+#     Der Feeder darf NVIDIAs Schnittstelle dann nicht anfassen. Gegenprobe: ohne die Dateien versucht er es.
+if ($Bits -eq 64) {
+  Remove-Item env:MFG_STEPS -ErrorAction SilentlyContinue
+  foreach ($fall in 'daneben', 'interposer', 'gefunden', 'gegenprobe') {
+    $dx = Neu "zwoelf-$fall" ("[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n" + $(if ($fall -eq 'gefunden') { "NativeDlss=2`r`n" } else { '' }))
+    Remove-Item "$dx\iw3sp.exe"; Copy-Item mfg-d3d12test.exe "$dx\Spiel.exe"
+    $arg = @('240')
+    if ($fall -eq 'daneben') { Set-Content "$dx\sl.dlss.dll" 'Attrappe' }
+    if ($fall -eq 'interposer') { $sl = "$dx\Engine\Streamline"; New-Item -ItemType Directory -Force $sl | Out-Null; Copy-Item "$env:WINDIR\System32\version.dll" "$sl\sl.interposer.dll"; Set-Content "$sl\sl.dlss.dll" 'Attrappe'; $arg += "$sl\sl.interposer.dll" }
+    Push-Location $dx; $o = & "$dx\Spiel.exe" @arg; $e12 = $LASTEXITCODE; Pop-Location
+    $f12 = if (Test-Path "$dx\dlss5-feed.log") { Get-Content "$dx\dlss5-feed.log" -Raw } else { '' }
+    $p12 = Get-Content "$dx\ReShadePreset.ini" -Raw
+    Write-Host "CMP DX12 ${fall}: Ende=$e12 $o"
+    $ngx = $f12 -match 'NGX init|session open'
+    if ($fall -eq 'gegenprobe') { Soll ($e12 -eq 0 -and $ngx) "DX12 ${fall}: ohne eigenes DLSS arbeitet der Feeder wie bisher" }
+    else { Soll ($e12 -eq 0 -and -not $ngx -and $f12 -match 'not opening a second DLSS contract') "DX12 ${fall}: Feeder fasst NVIDIAs Schnittstelle nicht an"
+           Soll ($p12 -notmatch '(?m)^Techniques=.*DLSS5_Feed@') "DX12 ${fall}: Effekt wird abgeschaltet" }
+    if ($e12 -ne 0 -or $ngx) { $f12 -split "`n" | Select-Object -Last 25 | ForEach-Object { Write-Host "CMP   $_" } }
+  }
+}
+
 # 2. Ohne Schalter bleibt der Feeder aus (ReShade allein, z. B. für MFG)
 Remove-Item env:MFG_TWICE -ErrorAction SilentlyContinue; $env:MFG_STEPS = "k119 w300 s$PWD\ohne\bild.bmp"
 $d2 = Neu 'ohne' ''
