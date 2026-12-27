@@ -152,7 +152,7 @@ namespace MFGUnlockManager
                 Restore(g);
                 throw;
             }
-            log("✓ " + g.Name + ": ReShade mit MFG eingerichtet (" + Path.GetFileName(rs[0]) + ")" + (feeder ? " – Feeder, Probe und Menü stecken jetzt in einer Datei. Im Spiel öffnet F8 das Menü, F7 schaltet DLSS 5." : " – die MFG Probe ist eingebaut."));
+            log("✓ " + g.Name + ": ReShade mit MFG eingerichtet (" + Path.GetFileName(rs[0]) + ")" + (feeder ? " – Feeder, Probe und Menü stecken jetzt in einer Datei. Im Spiel öffnet F8 das Menü, " + (g.SrVersion != null && !g.Is32 && (g.Api ?? "").Contains("DX12") ? "F6" : "F7") + " schaltet DLSS 5." : " – die MFG Probe ist eingebaut."));
         }
 
         // F8 = eigenes Menü; das große Panel des Helfers wandert auf Umschalt+F8

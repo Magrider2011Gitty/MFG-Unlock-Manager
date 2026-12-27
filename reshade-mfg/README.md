@@ -14,4 +14,4 @@ Nur für Einzelspieler-Spiele. Fehler bitte hier melden, nicht bei den Originalp
 | `src/mfg_panel.h` | Das Menü im Spiel. |
 | `pruefen.ps1` | Prüfung nach jedem Bau in einem Testprogramm. |
 
-Schalter in `ReShade.ini`: `[MFG_UNLOCK] Feeder=1` (ohne ihn bleibt der Feeder aus), `Probe=0`, `Language=de|en`.
+Schalter in `ReShade.ini`: `[MFG_UNLOCK] Feeder=1` (ohne ihn bleibt der Feeder aus), `Probe=0`, `Language=de|en`, `NativeDlss=0|1` (Spiel hat eigenes DLSS: Der Schalter im Menü steuert dann RenoDX statt des Feeder-Effekts; normalerweise automatisch).

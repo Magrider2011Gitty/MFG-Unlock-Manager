@@ -130,6 +130,11 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.56 – Spiele mit eigenem DLSS (z. B. Red Dead Redemption)
+- **Menü im Spiel (F8), „ReShade mit MFG“ r4:** Hat ein DirectX-12-Spiel eigenes DLSS, steuert der große Schalter jetzt RenoDX. Bisher schaltete er dort den Feeder-Effekt ein, den solche Spiele nicht brauchen und der nur Rechenzeit kostet. Läuft dieser Effekt noch, schaltet r4 ihn dort ab.
+- **Diagnose:** In solchen Spielen gibt es keine Warnungen mehr zu Tiefenrichtung, Bewegungsvektoren und fehlender Taste, denn das alles kommt vom Spiel. „Das MFG-Addon konnte nicht geladen werden“ erscheint nicht mehr, nur weil Intels `libxess_fg.dll` fehlt.
+- „Funktionierender Stand“ vermisst keine Effekte mehr, deren Datei es im Spiel gar nicht mehr gibt.
+
 ## Änderungen in 3.55 – ReShade-Fassung wählen, einzelnes Spiel aktualisieren
 - **ReShade-Fassung per Klick:** Die Zeile „ReShade“ der Checkliste zeigt jetzt, was im Spiel liegt (Original mit Versionsnummer oder „ReShade mit MFG“). „ReShade ▾“ schaltet zwischen beiden um, auch bei ReShade, das nicht dieses Tool eingebaut hat. Die vorherigen Dateien werden nur zur Seite gelegt. Hat ein Spiel noch kein ReShade, lässt sich die Fassung beim Installieren wählen.
 - **Nur dieses Spiel aktualisieren:** neuer Knopf „↑ Aktualisieren“ oben rechts, wenn es für das gewählte Spiel etwas gibt. „Alle aktualisieren“ bleibt wie bisher.

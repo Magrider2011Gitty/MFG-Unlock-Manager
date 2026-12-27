@@ -50,6 +50,10 @@ static class Tests
         e = LogParse.CompileErrors(F("header_missing.log"));
         Check("Fehlender ReShade.fxh-Header erkannt", e.ContainsKey("DLSS5_Feed.fx") && e["DLSS5_Feed.fx"].Any(x => x.Contains("X1507")));
 
+        string rdr = F("rdr_feed_native.log");
+        Check("RDR: eigenes DLSS erkannt", LogParse.NativeDlss(rdr) && LogParse.OwnBuild(rdr) == "r3" && LogParse.FeedErrors(rdr).Count == 0);
+        Check("CoD4: kein eigenes DLSS", !LogParse.NativeDlss(F("cod4_feed_vulkan.log")));
+        Check("MFG: fehlendes XeSS ist kein Fehler", !LogParse.MfgFailed("[MFG Unlock] mfgunlock: xmx failed: libxess_fg.dll not found") && LogParse.MfgFailed("Failed to load add-on renodx-mfgunlock.addon64 with error code 126"));
         string vk = F("cod4_feed_vulkan.log");
         Eq("Vulkan-Lauf ohne Fehlalarm", "", string.Join("|", LogParse.FeedErrors(vk).ToArray()));
         Eq("Fassung des eigenen Builds", "r3", LogParse.OwnBuild(vk));

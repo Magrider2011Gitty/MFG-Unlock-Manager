@@ -1,0 +1,62 @@
+23:04:31.432  dlss5-feed 2.0.0 commit mfg-r3 (built Dec 27 2026 14:10:42) attached.
+23:04:31.433    host: F:\SteamLibrary\steamapps\common\Red Dead Redemption\RDR.exe
+23:04:31.584  [feed] DLSS 5 add-on: renodx-dlss5.addon64 v0.2026.1020.1459 (file version 0.2026.1020.1459) -- v4.7+ (per-present rescan, lazy adoption, reversible colour bridge, fenced workset pool) engine
+23:04:31.584  [feed] EnableHooks=2 (user-set; leaving it alone)
+23:04:31.584  [feed] NeuralUplift=1 (user-set; leaving it alone)
+23:04:31.584  [feed] NREnableUpscaling=0 (user-set; leaving it alone)
+23:04:31.584  [feed] Alex's Toolkit: not present -- DLSS 5 runs a single neural pass
+23:04:31.584  [feed] Deep Fried Chicken: not present
+23:04:31.584  [feed] OptiScaler: not present
+23:04:34.709  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+23:04:37.820  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+23:04:37.836  [feed] effect runtime 0000023379A0CBD0 initialised (device 0000023372A831F0, window class 'Red Dead Redemption'; 1 runtime in this process)
+23:04:37.836  [feed] effects: DLSS5_Feed.fx technique MISSING, ColorInput MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_Mask absent (older shader: no bias mask), DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+23:04:37.836  [feed] DLSS5_Feed.fx has not resolved yet (ReShade may still be compiling); waiting 10 s before calling it missing
+23:04:37.898  [feed] effect runtime 0000023379A0CBD0 destroyed -- it was the bound one (0 runtimes left)
+23:04:37.903  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+23:04:37.905  [feed] effect runtime 0000023379A0CBD0 initialised (device 0000023372A831F0, window class 'Red Dead Redemption'; 1 runtime in this process)
+23:04:48.109  DLSS5_Feed.fx is not loaded (technique/textures missing) -- install it into reshade-shaders\Shaders.
+23:05:15.290  [feed] effect runtime 0000023379A0CBD0 destroyed -- it was the bound one (0 runtimes left)
+23:05:15.294  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+23:05:15.296  [feed] effect runtime 0000023379A0CBD0 initialised (device 0000023372A831F0, window class 'Red Dead Redemption'; 1 runtime in this process)
+23:05:15.392  [feed] effect runtime 0000023379A0CBD0 destroyed -- it was the bound one (0 runtimes left)
+23:05:15.403  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+23:05:15.405  [feed] effect runtime 000002337A2E1EC0 initialised (device 0000023372A831F0, window class 'Red Dead Redemption'; 1 runtime in this process)
+23:05:15.405  [feed] effects: DLSS5_Feed.fx technique MISSING, ColorInput MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_Mask absent (older shader: no bias mask), DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+23:05:15.428  [feed] effect runtime 000002337A2E1EC0 destroyed -- it was the bound one (0 runtimes left)
+23:05:15.431  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+23:05:15.433  [feed] effect runtime 000002337A2E1EC0 initialised (device 0000023372A831F0, window class 'Red Dead Redemption'; 1 runtime in this process)
+23:05:37.027  [panel] shown (shortcut)
+23:05:37.028  [panel] RenoDX control interface: 27 of this panel's settings are taken while it runs
+23:05:37.028  [panel] tool behind the panel: RenoDX DLSS5 Generic (in this process); it reads its file at start only: changes wait for the next start of the game
+23:05:41.101  [panel] DLSS 5 switched on
+23:05:41.694  [feed] effects: DLSS5_Feed.fx technique found, ColorInput found, DLSS5_MV found, DLSS5_Depth found, DLSS5_Mask found, DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+23:05:41.694  [feed] DLSS5_Feed.fx is loaded after all -- the warning above was written before ReShade finished compiling. Disregard it.
+23:05:41.694  DLSS5_Feed.fx is compiled for motion-vector provider 0 (texMotionVectors) but no known texMotionVectors shader is installed: motion vectors will be zero (still images only). Install one, or change the DLSS5_MV_PROVIDER preprocessor definition.
+23:05:41.695  [feed] depth source: Generic Depth gives the shader a 2560x1440 buffer, 1 sample(s), at the 2560x1440 back buffer -- the right size
+23:05:41.696  [feed] first frame fed from thread 33392
+23:05:41.696  ################ feed: opening same-device D3D12 session ################
+23:05:41.696  [feed] this game has DLSS of its own: F:\SteamLibrary\steamapps\common\Red Dead Redemption\sl.dlss.dll is loaded, and it is not this add-on's copy (#130)
+23:05:41.696  [feed] not opening a second DLSS contract on the game's device: the neural consumer hooks the game's own DLSS directly -- turn DLSS (or DLAA / Ray Reconstruction) on in the game's settings and remove dlss5-feed.addon64. native_dlss_ok=1 in dlss5-feed.cfg opens the session anyway
+23:05:41.696  stopped: this D3D12 game loads its own DLSS (see dlss5-feed.log): enable DLSS in the game's settings and let the DLSS 5 add-on use it; the feed is for games without DLSS. The game renders normally.. The game renders normally. See dlss5-feed.log for the detail.
+23:05:42.948  [panel] hidden (shortcut)
+23:05:57.812  [panel] shown (shortcut)
+23:05:57.812  [panel] RenoDX control interface: 27 of this panel's settings are taken while it runs
+23:05:57.812  [panel] tool behind the panel: RenoDX DLSS5 Generic (in this process); it reads its file at start only: changes wait for the next start of the game
+23:06:00.868  [panel] NRStyle=1 -> RenoDX control interface: taken
+23:06:00.868  [panel] applied LIVE to RenoDX DLSS5 Generic: NRStyle=1 (1 setting(s), no restart)
+23:06:02.921  [panel] NRStyle=2 -> RenoDX control interface: taken
+23:06:02.921  [panel] applied LIVE to RenoDX DLSS5 Generic: NRStyle=2 (1 setting(s), no restart)
+23:06:04.568  [panel] NRStyle=0 -> RenoDX control interface: taken
+23:06:04.568  [panel] applied LIVE to RenoDX DLSS5 Generic: NRStyle=0 (1 setting(s), no restart)
+23:06:06.616  [panel] NRPreset=1 -> RenoDX control interface: taken
+23:06:06.616  [panel] applied LIVE to RenoDX DLSS5 Generic: NRPreset=1 (1 setting(s), no restart)
+23:06:08.072  [panel] NRPreset=0 -> RenoDX control interface: taken
+23:06:08.072  [panel] applied LIVE to RenoDX DLSS5 Generic: NRPreset=0 (1 setting(s), no restart)
+23:06:09.365  [panel] hidden (shortcut)
+23:06:47.198  [feed] effect runtime 000002337A2E1EC0 destroyed -- it was the bound one (0 runtimes left)
+23:06:47.204  [feed] swapchain colour space: sRGB G2.2 BT.709 (SDR)
+23:06:47.206  [feed] effect runtime 000002337A2E1EC0 initialised (device 0000023372A831F0, window class 'Red Dead Redemption'; 1 runtime in this process)
+23:06:47.206  [feed] effects: DLSS5_Feed.fx technique MISSING, ColorInput MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_Mask absent (older shader: no bias mask), DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+23:06:47.206  [feed] DLSS5_Feed.fx handles gone during an effect reload; waiting for the recompile
+23:06:47.354  [feed] effect runtime 000002337A2E1EC0 destroyed -- it was the bound one (0 runtimes left)

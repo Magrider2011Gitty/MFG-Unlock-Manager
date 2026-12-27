@@ -286,9 +286,24 @@ namespace MFGUnlockManager
             m.Items.Add(MenuStyle.Icon(sub, "\uE790", Theme.Accent));
         }
 
+        // Lief der Feeder zuletzt in einem Spiel mit eigenem DLSS? Dann gelten seine Regeln (Tiefe, Bewegung, Taste) hier nicht.
+        internal static bool NativeRun(GameEntry g)
+        {
+            try { string f = g.FeedPresent && g.ExeDir != null ? Path.Combine(g.AddonDir ?? g.ExeDir, "dlss5-feed.log") : null; return f != null && File.Exists(f) && LogParse.NativeDlss(ReadShared(f)); }
+            catch { return false; }
+        }
+
         void AppendQuality(StringBuilder sb, GameEntry g)
         {
             if (!g.FeedPresent) return;
+            if (NativeRun(g))
+            {
+                sb.AppendLine("DLSS 5 in diesem Spiel:");
+                sb.AppendLine("  ✓ Das Spiel hat eigenes DLSS, RenoDX arbeitet direkt damit. Bewegung und Tiefe kommen vom Spiel, der Feeder hält sich heraus.");
+                sb.AppendLine("  DLSS muss im Spiel eingeschaltet sein. Taste " + (g.FeedToggle == null ? g.NrHotkey : "F6") + " schaltet DLSS 5 an/aus" + (Bundle.FeederOn(g.ExeDir) ? ", F8 öffnet das Menü." : "."));
+                sb.AppendLine();
+                return;
+            }
             try
             {
                 List<string> l = PresetLines(g);

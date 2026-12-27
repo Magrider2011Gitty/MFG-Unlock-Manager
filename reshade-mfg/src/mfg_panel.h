@@ -152,9 +152,56 @@ static bool MfgRow(int i, float w, const ImVec4 &muted, bool star)
     return commit;
 }
 
+// Bringt ein DirectX-12-Spiel sein eigenes DLSS mit, hält sich der Feeder heraus: RenoDX hängt sich direkt an das DLSS des
+// Spiels. Dann schaltet der große Schalter RenoDX und nicht den Effekt, der dort nur Rechenzeit kosten würde.
+// [MFG_UNLOCK] NativeDlss=0|1 legt es von Hand fest.
+#ifdef MFG_PANEL_NATIVE
+static bool FeedFindNativeDlss(wchar_t *found, size_t found_len);
+static bool MfgNativeAllowed();     // native_dlss_ok=1: Der Feeder soll trotzdem arbeiten
+#endif
+static bool MfgNative(reshade::api::effect_runtime *rt)
+{
+#ifdef MFG_PANEL_NATIVE
+    static ULONGLONG next = 0;
+    static bool      native = false;
+    const ULONGLONG  now = GetTickCount64();
+    if (now < next) return native;
+    next = now + 2000;
+    if (!native)
+    {
+        char v[8] = "";
+        size_t n = sizeof(v) - 1;
+        const bool set = reshade::get_config_value(nullptr, "MFG_UNLOCK", "NativeDlss", v, &n) && v[0] != '\0';
+        wchar_t found[MAX_PATH] = {};
+        native = set ? v[0] == '1' : rt->get_device()->get_api() == reshade::api::device_api::d3d12 && !MfgNativeAllowed() && FeedFindNativeDlss(found, MAX_PATH);
+    }
+    if (native)
+    {
+        const reshade::api::effect_technique tech = rt->find_technique(kMfgFx, kMfgTech);
+        if (tech.handle != 0 && rt->get_technique_state(tech))
+        {
+            rt->set_technique_state(tech, false);
+            rt->save_current_preset();
+            if (g_panel_env.log != nullptr) g_panel_env.log("[panel] the game has DLSS of its own: DLSS5_Feed.fx is not needed here and was switched off");
+        }
+    }
+    return native;
+#else
+    (void)rt;
+    return false;
+#endif
+}
+
+static int MfgNeuralRow()
+{
+    for (int i = 0; i < kBridgeCount; ++i) if (strcmp(kBridge[i].label, "Neural rendering") == 0 && BridgeKey(i) != nullptr) return i;
+    return -1;
+}
+
 static void FeedPanelDraw(reshade::api::effect_runtime *rt)
 {
     ImGuiIO &io = ImGui::GetIO();
+    const bool native = MfgNative(rt);
     if (g_panel_t <= 0.0f)
     {
         if (g_br_cursor_forced) { io.MouseDrawCursor = false; g_br_cursor_forced = false; }
@@ -215,7 +262,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
     ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, IM_COL32(80, 87, 102, 255));
     ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive,  c_accent);
     const float cw = w - S(40.0f);
-    bool apply = false;
+    bool apply = false, neural_apply = false;
 
     if (ImGui::Begin("##mfg_panel", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                                              ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar))
@@ -250,7 +297,8 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
 
         // ---- Großer Schalter: DLSS 5 an/aus
         const reshade::api::effect_technique tech = rt->find_technique(kMfgFx, kMfgTech);
-        const bool have = tech.handle != 0, on = have && rt->get_technique_state(tech);
+        const int  nrow = native && g_br_backend != BR_BACKEND_NONE ? MfgNeuralRow() : -1;
+        const bool have = native ? nrow >= 0 : tech.handle != 0, on = native ? nrow >= 0 && g_br[nrow] != 0.0f : have && rt->get_technique_state(tech);
         const bool running  = g_panel_env.running == nullptr || g_panel_env.running();
         const bool starting = g_panel_env.starting != nullptr && g_panel_env.starting();
         // Der Helfer: fehlt er ganz, oder meldet er sich seit einer Weile nicht?
@@ -270,8 +318,17 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
             const float  h = S(64.0f);
             if (ImGui::InvisibleButton("##mfgtoggle", ImVec2(cw, h), ImGuiButtonFlags_None) && have)
             {
-                rt->set_technique_state(tech, !on);
-                rt->save_current_preset();
+                if (native)
+                {
+                    g_br[nrow] = on ? 0.0f : 1.0f;
+                    neural_apply = true;
+                    if (!BridgeLive() && !g_br_rowlive[nrow]) g_br_apply_full = true;
+                }
+                else
+                {
+                    rt->set_technique_state(tech, !on);
+                    rt->save_current_preset();
+                }
                 if (g_panel_env.log != nullptr) g_panel_env.log("[panel] DLSS 5 switched %s", on ? "off" : "on");
             }
             const bool   hot = ImGui::IsItemHovered(ImGuiHoveredFlags_None) && have;
@@ -279,7 +336,11 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
             dl->AddRectFilled(p, q, on ? IM_COL32(40, 50, 32, 255) : c_card, S(8.0f));
             dl->AddRect(p, q, on || hot ? c_accent : c_border, S(8.0f), 1.2f * s, ImDrawFlags_None);
             const char *title = on ? MfgT("DLSS 5 ist an", "DLSS 5 is on") : MfgT("DLSS 5 ist aus", "DLSS 5 is off");
-            const char *sub = !have ? MfgT("Der Effekt wird noch übersetzt …", "The effect is still compiling …")
+            const char *sub = native && nrow < 0 ? MfgT("RenoDX DLSS5 fehlt", "RenoDX DLSS5 is missing")
+                            : native && !on ? MfgT("Du siehst das normale Spielbild", "You see the game's normal picture")
+                            : native && !BridgeLive() && !g_br_rowlive[nrow] ? MfgT("gilt ab dem nächsten Spielstart", "counts from the next start of the game")
+                            : native ? MfgT("über das DLSS des Spiels", "through the game's own DLSS")
+                            : !have ? MfgT("Der Effekt wird noch übersetzt …", "The effect is still compiling …")
                             : !on ? MfgT("Du siehst das normale Spielbild", "You see the game's normal picture")
                             : g_br_backend == BR_BACKEND_NONE ? MfgT("RenoDX DLSS5 fehlt", "RenoDX DLSS5 is missing")
                             : running ? MfgT("läuft", "running")
@@ -302,11 +363,11 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
             sprintf_s(v[0], "%.0f", io.Framerate);
             if (on && gpu > 0.0f) sprintf_s(v[1], "%.1f ms", gpu); else strcpy_s(v[1], "-");
             const int mode = g_panel_env.mv_mode != nullptr ? g_panel_env.mv_mode() : -1;
-            strcpy_s(v[2], mode < 0 ? "-" : mode == 5 ? MfgT("eingebaut", "built in") : g_panel_env.mv_name());
+            strcpy_s(v[2], native ? MfgT("vom Spiel", "from the game") : mode < 0 ? "-" : mode == 5 ? MfgT("eingebaut", "built in") : g_panel_env.mv_name());
             char dv[16] = "";
             const bool dh = rt->get_preprocessor_definition_for_effect(kMfgFx, "RESHADE_DEPTH_INPUT_IS_REVERSED", dv) ||
                             rt->get_preprocessor_definition("RESHADE_DEPTH_INPUT_IS_REVERSED", dv);
-            strcpy_s(v[3], !have ? "-" : dh && atoi(dv) == 0 ? MfgT("üblich", "normal") : MfgT("umgekehrt", "reversed"));
+            strcpy_s(v[3], native ? MfgT("vom Spiel", "from the game") : !have ? "-" : dh && atoi(dv) == 0 ? MfgT("üblich", "normal") : MfgT("umgekehrt", "reversed"));
             const char *k[4] = { MfgT("Bilder/s", "Frames/s"), MfgT("Kosten je Bild", "Cost per frame"), MfgT("Bewegung", "Motion"), MfgT("Tiefe", "Depth") };
             const ImVec2 p = ImGui::GetCursorScreenPos();
             const float  gap = S(8.0f), bw = (cw - gap) * 0.5f, bh = fs * 2.0f + S(20.0f);
@@ -418,7 +479,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
             ImGui::Dummy(ImVec2(cw, fs * 2.0f));
         }
 
-        if (apply)
+        if (apply || neural_apply)
         {
             if (g_panel_env.schedule_apply != nullptr) g_panel_env.schedule_apply();
             else FeedPanelApply();

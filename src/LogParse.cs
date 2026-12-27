@@ -99,6 +99,18 @@ namespace MFGUnlockManager
                     && !Regex.IsMatch(x, @"0x0000000[01]\b|shared set ready|Vulkan capture frame|no error|errors?: 0|\bok\b", RegexOptions.IgnoreCase)).ToList();
         }
 
+        // Der Feeder hat sich herausgehalten, weil das Spiel eigenes DLSS mitbringt (RenoDX arbeitet dann direkt damit)
+        public static bool NativeDlss(string feedLog)
+        {
+            return Regex.IsMatch(feedLog ?? "", @"not opening a second DLSS contract|the game has DLSS of its own: DLSS5_Feed", RegexOptions.IgnoreCase);
+        }
+
+        // Meldet das MFG-Addon wirklich einen Fehler? Die Suche nach Intels Frame Generation (xmx, libxess_fg.dll) geht auf NVIDIA-Karten immer leer aus.
+        public static bool MfgFailed(string line)
+        {
+            return Regex.IsMatch(line ?? "", "fail|error|unable", RegexOptions.IgnoreCase) && !Regex.IsMatch(line, @"xmx failed|libxess_fg", RegexOptions.IgnoreCase);
+        }
+
         // Fassung unseres eigenen Builds, wie sie der Feeder beim Start nennt („… commit mfg-r3 …“), sonst leer
         public static string OwnBuild(string feedLog)
         {

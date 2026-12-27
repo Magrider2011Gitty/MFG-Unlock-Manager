@@ -184,7 +184,7 @@ namespace MFGUnlockManager
                     string l = raw.TrimEnd('\r');
                     if (LogParse.IsMfgLine(l))
                     {
-                        if (Regex.IsMatch(l, "fail|error|unable", RegexOptions.IgnoreCase)) mfgErr = true; else mfg = true;
+                        if (LogParse.MfgFailed(l)) mfgErr = true; else mfg = true;
                         hits.Add(l);
                     }
                     else if (Regex.IsMatch(l, @"Reference count for|vtable::|DLSS 5 Neural Rendering|DLSS5 Generic", RegexOptions.IgnoreCase)) { }
@@ -381,7 +381,7 @@ namespace MFGUnlockManager
             sb.AppendLine("  Neural-Consumer: " + (g.Consumer ?? (strayConsumer != null ? "FEHLT im AddonPath – " + strayConsumer + " liegt im falschen Ordner (siehe oben)" : "FEHLT (kein renodx-dlss5, Deep Fried Chicken oder OptiScaler-DLSS-NR-Fork gefunden)")));
             if (!(g.Is32 || hostConsumer != null)) sb.AppendLine("  nvngx_dlssnr.dll: " + (g.HasDlssnr ? "vorhanden" : "FEHLT"));
             bool route = g.FeedTag.Length > 0 || g.BridgeTag.Length > 0 || g.FeedPresent || g.BridgePresent;
-            sb.AppendLine("  Route: " + (g.FeedPresent ? "DLSS5-Feeder" : g.BridgePresent ? "DLSS5-Bridge" : "keine"));
+            sb.AppendLine("  Route: " + (NativeRun(g) ? "direkt über das DLSS des Spiels (RenoDX) – der Feeder wird hier nicht gebraucht" : g.FeedPresent ? "DLSS5-Feeder" : g.BridgePresent ? "DLSS5-Bridge" : "keine"));
             if (g.OptiInstalled && Components.OptiOrderProblem(dir))
                 sb.AppendLine("  → OptiScaler-Menü (Einfg) erscheint nicht: ReShade belegt dxgi.dll, OptiScaler läuft nur als " + Components.OptiSideProxy(dir)
                     + ". Abhilfe: in der Checkliste bei OptiScaler „Reparieren ▾“ › „Ladereihenfolge reparieren“ (OptiScaler wird dxgi.dll und lädt ReShade über LoadReshade=true).");
@@ -399,7 +399,7 @@ namespace MFGUnlockManager
             // Feeder-Hinweise aus der ReShade.log: Bewegungsvektoren, MSAA
             string rlog = Path.Combine(dir, "ReShade.log");
             string rtext = File.Exists(rlog) ? ReadShared(rlog) : "";
-            if (rtext.IndexOf("no known texMotionVectors shader is installed", StringComparison.OrdinalIgnoreCase) >= 0 || (g.FeedPresent && g.MvProvider == null))
+            if (!NativeRun(g) && (rtext.IndexOf("no known texMotionVectors shader is installed", StringComparison.OrdinalIgnoreCase) >= 0 || (g.FeedPresent && g.MvProvider == null)))
                 sb.AppendLine("  ✗ Kein Bewegungsvektor-Effekt – DLSS 5 bekommt Bewegungsvektoren = 0 (Schlieren/Ghosting). Abhilfe: Knopf „LumeniteFX“ in der Checkliste (setzt DLSS5_MV_PROVIDER=3 und die Reihenfolge).");
             if (Regex.IsMatch(rtext, @"multisampled depth|depth buffer with \d+ samples", RegexOptions.IgnoreCase))
                 sb.AppendLine("  ✗ Das Spiel nutzt MSAA – ReShade kann diese Tiefe nicht lesen. Im Spiel Kantenglättung/MSAA ausschalten (DLSS glättet selbst, das kostet nichts).");

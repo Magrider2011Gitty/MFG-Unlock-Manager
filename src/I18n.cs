@@ -1369,6 +1369,12 @@ namespace MFGUnlockManager
             " · Update auf ", " · update to ",
             "Aktualisiert nur dieses Spiel: ", "Updates only this game: ",
             ".\nEinstellungen und Backups bleiben erhalten.", ".\nSettings and backups are kept.",
+            "direkt über das DLSS des Spiels (RenoDX) – der Feeder wird hier nicht gebraucht", "directly through the game's own DLSS (RenoDX) – the Feeder is not needed here",
+            "DLSS 5 in diesem Spiel:", "DLSS 5 in this game:",
+            "  ✓ Das Spiel hat eigenes DLSS, RenoDX arbeitet direkt damit. Bewegung und Tiefe kommen vom Spiel, der Feeder hält sich heraus.", "  ✓ The game has its own DLSS and RenoDX works with it directly. Motion and depth come from the game, the Feeder stays out of it.",
+            "  DLSS muss im Spiel eingeschaltet sein. Taste ", "  DLSS must be switched on in the game. Key ",
+            " schaltet DLSS 5 an/aus, F8 öffnet das Menü.", " switches DLSS 5 on/off, F8 opens the menu.",
+            " – Feeder, Probe und Menü stecken jetzt in einer Datei. Im Spiel öffnet F8 das Menü, F6 schaltet DLSS 5.", " – Feeder, Probe and menu are now in one file. In game F8 opens the menu, F6 switches DLSS 5.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

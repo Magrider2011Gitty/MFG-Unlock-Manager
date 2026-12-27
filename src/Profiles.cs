@@ -81,6 +81,20 @@ namespace MFGUnlockManager
             catch { return null; }
         }
 
+        // Gibt es die Datei zu einem Effekt („Name@Datei.fx“) noch, und wird er in diesem Spiel gebraucht?
+        static bool HasEffect(GameEntry g, string technique)
+        {
+            string fx = technique.Substring(technique.IndexOf('@') + 1);
+            if (fx.Equals("DLSS5_Feed.fx", StringComparison.OrdinalIgnoreCase))
+            {
+                if (MainForm.NativeRun(g)) return false;
+                if (Bundle.Active(g)) return true;   // steckt in der DLL
+            }
+            string dir = Path.Combine(g.ExeDir, "reshade-shaders");
+            try { return !Directory.Exists(dir) || Directory.GetFiles(dir, Path.GetFileName(fx), SearchOption.AllDirectories).Length > 0; }
+            catch { return true; }
+        }
+
         static string PresetTechniques(GameEntry g)
         {
             try
@@ -311,6 +325,7 @@ namespace MFGUnlockManager
                 string now = PresetTechniques(g) ?? "";
                 List<string> missing = s.Techniques.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0)
                     .Where(x => !now.Split(',').Any(y => y.Trim().Equals(x, StringComparison.OrdinalIgnoreCase))).ToList();
+                missing.RemoveAll(x => !HasEffect(g, x));   // Effekt eines anderen Tools, dessen Datei es nicht mehr gibt
                 if (missing.Count > 0)
                 {
                     string want = s.Techniques;

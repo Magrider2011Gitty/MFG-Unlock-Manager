@@ -25,7 +25,10 @@ static HRESULT WINAPI mfg_d3d11_create_device(IDXGIAdapter *a, D3D_DRIVER_TYPE t
 #pragma comment(lib, "mfg\\feeder\\external\\ngx\\libs\\nvsdk_ngx_s.lib")
 
 #define MFG_PANEL   1
+#define MFG_PANEL_NATIVE 1
 #define NAME        mfg_feed_name
 #define DESCRIPTION mfg_feed_description
 #define DllMain     mfg_feed_main
 #include "feeder/src/dlss5-feed.cpp"
+
+static bool MfgNativeAllowed() { return g_cfg.native_dlss_ok != 0; }

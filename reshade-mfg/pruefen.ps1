@@ -46,8 +46,20 @@ $ini = Get-Content "$t\ReShade.ini" -Raw
 Soll ($ini -match 'NRIntensity=0\.[123]' -and $fl -match 'applied to RenoDX') 'Änderung der Stärke kommt bei RenoDX an'
 Soll ($js.Count -gt 0) 'Probe schreibt ihren Status'
 
+# 1b. Spiel mit eigenem DLSS (RDR): Der Schalter steuert RenoDX, der Feeder-Effekt bleibt aus
+if ($Bits -eq 64) {
+  Remove-Item env:MFG_TWICE; $dn = Neu 'eigenes' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`nNativeDlss=1`r`n"
+  Set-Content "$dn\renodx-dlss5x.addon64" 'Platzhalter'; Add-Content "$dn\ReShade.ini" $rx
+  $env:MFG_STEPS = "w9000 k119 w1500 s$d\eigenes.bmp c1240,110 w900 s$d\eigenes-aus.bmp k119 w800"
+  $o = & "$dn\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $en = $LASTEXITCODE
+  $fn = Get-Content "$dn\dlss5-feed.log" -Raw; $pn = Get-Content "$dn\ReShadePreset.ini" -Raw; $in = Get-Content "$dn\ReShade.ini" -Raw
+  Write-Host "CMP Eigenes DLSS: Ende=$en"
+  Soll ($en -eq 0 -and $fn -match 'is not needed here and was switched off' -and $pn -notmatch '(?m)^Techniques=.*DLSS5_Feed@') 'Eigenes DLSS: Feeder-Effekt wird abgeschaltet'
+  Soll ($fn -match 'DLSS 5 switched off' -and $in -match 'NeuralUplift=0') 'Eigenes DLSS: Schalter im Menü steuert RenoDX'
+}
+
 # 2. Ohne Schalter bleibt der Feeder aus (ReShade allein, z. B. für MFG)
-Remove-Item env:MFG_TWICE; $env:MFG_STEPS = "k119 w300 s$PWD\ohne\bild.bmp"
+Remove-Item env:MFG_TWICE -ErrorAction SilentlyContinue; $env:MFG_STEPS = "k119 w300 s$PWD\ohne\bild.bmp"
 $d2 = Neu 'ohne' ''
 New-Item -ItemType Directory -Force "$d2\reshade-shaders\Shaders" | Out-Null
 Set-Content "$d2\reshade-shaders\Shaders\Mini.fx" 'float4 P(float4 p:SV_Position):SV_Target{return p.x;} void V(uint i:SV_VertexID,out float4 p:SV_Position){p=float4(i==2?3:-1,i==1?-3:1,0,1);} technique T{pass{VertexShader=V;PixelShader=P;}}'
