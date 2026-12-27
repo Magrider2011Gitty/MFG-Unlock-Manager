@@ -86,7 +86,7 @@ namespace MFGUnlockManager
             Must(!Bundle.Active(g) && g.FeedPresent, "zurückgeschaltet");
             Must(Equal(before, Snap(d)), "jede Datei ist wieder die ursprüngliche");
             DxvkTest(g, log);
-            OptiTest(dir, log);
+            OptiTest(Path.GetDirectoryName(g.Root), log);
             RefreshGameState(g);
             g.AntiCheat = "Test"; bool blocked = false;
             try { Bundle.Enable(g, log); } catch { blocked = true; }

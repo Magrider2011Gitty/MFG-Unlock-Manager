@@ -7,7 +7,7 @@ on:
       fassungen: { description: 'Nur prüfen, z. B. „OPTISCALER=v0.9.6“ (kein Release)', required: false, default: '' }
   push:
     branches: [ main, eigenes-opti ]
-    paths: [ 'optiscaler-mfg/**', '.github/workflows/optiscaler.yml' ]
+    paths: [ 'optiscaler-mfg/**', 'tools/quelle.sh', '.github/workflows/optiscaler.yml' ]
 permissions:
   contents: write
 jobs:

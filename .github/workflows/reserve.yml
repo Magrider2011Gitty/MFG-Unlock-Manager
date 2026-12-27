@@ -7,8 +7,8 @@ on:
     inputs:
       fassungen: { description: 'Nur prüfen, z. B. „RESHADE=v6.10.0 FEEDER=v2.1.0“ (kein Release)', required: false, default: '' }
   push:
-    branches: [ main, frueh ]
-    paths: [ 'reserve/**', '.github/workflows/reserve.yml' ]
+    branches: [ main, eigenes-opti, frueh ]
+    paths: [ 'reserve/**', 'tools/quelle.sh', '.github/workflows/reserve.yml' ]
 permissions:
   contents: write
 jobs:

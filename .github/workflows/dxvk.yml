@@ -7,7 +7,7 @@ on:
     inputs:
       fassungen: { description: 'Nur prüfen, z. B. „RESHADE=v6.10.0 FEEDER=v2.1.0“ (kein Release)', required: false, default: '' }
   push:
-    branches: [ main, mfg-dxvk, dxvk-schicht, dxvk-ende, frueh ]   # mfg-dxvk: nur bauen und prüfen
+    branches: [ main, eigenes-opti, mfg-dxvk, dxvk-schicht, dxvk-ende, frueh ]   # mfg-dxvk: nur bauen und prüfen
     paths: [ 'mfg-dxvk/**', 'tools/d3d9test/**', 'tools/vkexit/**', '.github/workflows/dxvk.yml' ]
 permissions:
   contents: write

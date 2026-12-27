@@ -8,10 +8,14 @@ original() {
   rm -rf "$ziel"
   git clone -q --branch "$ref" --recurse-submodules --shallow-submodules "$url" "$ziel" && echo "ok $name $ref (Original)"
 }
+# (tar bekommt das Archiv über die Standardeingabe: „D:\…“ hielte es sonst für einen Rechnernamen.)
 sicherung() {
   rm -rf "$ziel"; mkdir -p "$ziel"
   local f="${RUNNER_TEMP:-/tmp}/$name-$ref.tar.gz"
   curl -sSfL -o "$f" "https://github.com/$GITHUB_REPOSITORY/releases/download/quellen/$name-$ref.tar.gz" &&
-    tar -xzf "$f" -C "$ziel" && git -C "$ziel" init -q && echo "ok $name $ref (eigene Sicherung)"
+    tar -xzf - -C "$ziel" < "$f" && git -C "$ziel" init -q && echo "ok $name $ref (eigene Sicherung)"
 }
-if [ "${QUELLEN_ZUERST:-}" = sicherung ]; then sicherung || original; else original || sicherung; fi
+if [ "${QUELLEN_ZUERST:-}" = sicherung ]; then
+  # Auf Arbeitszweigen nicht still ausweichen: Sonst fällt eine unbrauchbare Sicherung erst auf, wenn das Original weg ist.
+  sicherung || { echo "::error::Sicherung von $name $ref ist nicht benutzbar"; [ "${GITHUB_REF_NAME:-}" = main ] && original; }
+else original || sicherung; fi
