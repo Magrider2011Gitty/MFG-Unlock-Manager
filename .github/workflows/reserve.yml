@@ -77,7 +77,7 @@ jobs:
           $p = (Get-ChildItem fertig -Filter 'PresentMon-*.exe')[0].FullName
           $h = & $p --help 2>&1 | Out-String
           Soll ($h -match [regex]::Escape($env:PM)) "PresentMon meldet Version $env:PM"
-# Etwas, das Bilder ausgibt: ein kleines DirectX-Fenster, gemessen mit genau den Optionen des Tools
+          # Etwas, das Bilder ausgibt: ein kleines DirectX-Fenster, gemessen mit genau den Optionen des Tools
           cl /nologo /utf-8 /O2 /MT /EHsc /std:c++17 tools\d3d9test\d3d9test.cpp /Fe:messung.exe /link d3d9.lib user32.lib gdi32.lib advapi32.lib | Out-Null
           foreach ($q in @($p) + @(Get-ChildItem original -Filter 'PresentMon*.exe' | ForEach-Object FullName)) {
             Remove-Item cap.csv -ErrorAction SilentlyContinue
