@@ -1356,6 +1356,7 @@ namespace MFGUnlockManager
             "✓ Stand vom ", "✓ Backup from ",
             "Sichert Tool, Bausteine und eingerichtete Spiele auf NAS oder zweite Platte.", "Backs up the tool, components and your set-up games to a NAS or second drive.",
             "Wiederherstellen geht auch ohne Internet.", "Restoring works without internet, too.",
+            "ReShade mit MFG, zuletzt gelaufene Fassung: ", "ReShade with MFG, version last run: ",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

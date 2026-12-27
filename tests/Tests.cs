@@ -50,6 +50,10 @@ static class Tests
         e = LogParse.CompileErrors(F("header_missing.log"));
         Check("Fehlender ReShade.fxh-Header erkannt", e.ContainsKey("DLSS5_Feed.fx") && e["DLSS5_Feed.fx"].Any(x => x.Contains("X1507")));
 
+        string vk = F("cod4_feed_vulkan.log");
+        Eq("Vulkan-Lauf ohne Fehlalarm", "", string.Join("|", LogParse.FeedErrors(vk).ToArray()));
+        Eq("Fassung des eigenen Builds", "r3", LogParse.OwnBuild(vk));
+        Check("Echte Fehlercodes zählen weiter", LogParse.FeedErrors("a evaluate -> 0xBAD00012\nb device removed 0x887A0005\nc copy failed\nd color import=0x1C2FA878").Count == 3);
         Check("Noch am Übersetzen erkannt (4 min ohne Ergebnis)", LogParse.CompilePending(F("cod4_reshade_compiling.log"), "DLSS5_Feed.fx"));
         Check("Fertig übersetzt: nicht mehr ausstehend", !LogParse.CompilePending(F("cod4_reshade_cached.log"), "DLSS5_Feed.fx"));
         Check("Fehlgeschlagen: nicht mehr ausstehend", !LogParse.CompilePending(F("cod4_reshade_oom.log"), "DLSS5_Feed.fx"));

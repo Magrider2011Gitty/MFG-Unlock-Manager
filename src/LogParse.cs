@@ -90,6 +90,22 @@ namespace MFGUnlockManager
             return r;
         }
 
+        // Fehlerzeilen im Log von Feeder oder Bridge. Als Fehlercode zählt nur, was einer sein kann (0x8…, 0xBAD…, 0xC0…):
+        // Die ersten Bilder unter Vulkan werden mit Speicheradressen protokolliert, die genauso lang sind.
+        public static List<string> FeedErrors(string log)
+        {
+            return (log ?? "").Split('\n').Select(x => x.TrimEnd('\r'))
+                .Where(x => Regex.IsMatch(x, @"error|fail|0x(8|bad|c0)[0-9a-f]+\b", RegexOptions.IgnoreCase)
+                    && !Regex.IsMatch(x, @"0x0000000[01]\b|shared set ready|Vulkan capture frame|no error|errors?: 0|\bok\b", RegexOptions.IgnoreCase)).ToList();
+        }
+
+        // Fassung unseres eigenen Builds, wie sie der Feeder beim Start nennt („… commit mfg-r3 …“), sonst leer
+        public static string OwnBuild(string feedLog)
+        {
+            MatchCollection m = Regex.Matches(feedLog ?? "", @"commit mfg-(r\d+)\b");
+            return m.Count == 0 ? "" : m[m.Count - 1].Groups[1].Value;
+        }
+
         // Fehlerzeilen im Helfer-Log, ohne bekannte harmlose Meldungen
         public static List<string> HostErrors(string hostLog)
         {

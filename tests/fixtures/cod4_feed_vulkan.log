@@ -1,0 +1,216 @@
+14:50:02.501  dlss5-feed32 2.0.0 commit mfg-r3 (built Dec 27 2026 14:10:32) attached.
+14:50:02.501    host game: H:\SteamLibrary\steamapps\common\Call of Duty 4\iw3sp.exe
+14:50:02.501  [feed32] config: enabled=1 mode=2 hdr=-1 depth_inverted=-1 flags=-1 reset_every=0 log_frames=3 host_window=3 host_gpu_priority=0 work_resolution=100% work_upscale=0 work_sharpness=0.30 async_home=1 mv_scale=1.000,1.000 cast_key=119 cast_mods=4 cast_scale=100 cast_mode=1 cast_anchor=1 host_creates=0 wine_fence_import=0 settle_evals=0 hold=0.00/0.040 d3d10_pipeline=1 preset=5
+14:50:02.502  [feed32] Deep Fried Chicken: not present in host64\
+14:50:02.502  [feed32] OptiScaler: not present in host64\
+14:50:02.502  [feed32] registered with ReShade at 5C4A0000 (H:\SteamLibrary\steamapps\common\Call of Duty 4\mfg-reshade32.dll)
+14:50:02.535  [feed] vkCreateDevice hook installed on vulkan-1!vkCreateDevice (63C9CE80): the KHR external-interop extensions will be appended to every device this game creates
+14:50:02.568  [feed] vkQueuePresentKHR hook installed (63C99890): counting presents against frames fed, to detect an external frame pacer (Smooth Motion is invisible to a module check on Vulkan)
+14:50:02.772  [feed] vkCreateDevice hook removed
+14:50:02.772  shut down cleanly.
+14:50:04.935  dlss5-feed32 2.0.0 commit mfg-r3 (built Dec 27 2026 14:10:32) attached AGAIN in the same process (ReShade loaded the add-on a second time; the log above is the earlier attach).
+14:50:04.935    host game: H:\SteamLibrary\steamapps\common\Call of Duty 4\iw3sp.exe
+14:50:04.935  [feed32] config: enabled=1 mode=2 hdr=-1 depth_inverted=-1 flags=-1 reset_every=0 log_frames=3 host_window=3 host_gpu_priority=0 work_resolution=100% work_upscale=0 work_sharpness=0.30 async_home=1 mv_scale=1.000,1.000 cast_key=119 cast_mods=4 cast_scale=100 cast_mode=1 cast_anchor=1 host_creates=0 wine_fence_import=0 settle_evals=0 hold=0.00/0.040 d3d10_pipeline=1 preset=5
+14:50:04.935  [feed32] Deep Fried Chicken: not present in host64\
+14:50:04.935  [feed32] OptiScaler: not present in host64\
+14:50:04.935  [feed32] registered with ReShade at 5BE60000 (H:\SteamLibrary\steamapps\common\Call of Duty 4\mfg-reshade32.dll)
+14:50:04.970  [feed] vkCreateDevice hook installed on vulkan-1!vkCreateDevice (5C77CE80): the KHR external-interop extensions will be appended to every device this game creates
+14:50:05.003  [feed] vkQueuePresentKHR hook installed (5C779890): counting presents against frames fed, to detect an external frame pacer (Smooth Motion is invisible to a module check on Vulkan)
+14:50:05.037  [feed] vkCreateDevice #1: app asked for 49 extension(s), added 5, timelineSemaphore already enabled by the app, graphics queue family 0
+14:50:05.037  [feed]   VK_KHR_external_memory                   ADDED
+14:50:05.037  [feed]   VK_KHR_external_memory_win32             (app)
+14:50:05.037  [feed]   VK_KHR_external_semaphore                ADDED
+14:50:05.037  [feed]   VK_KHR_external_semaphore_win32          (app)
+14:50:05.037  [feed]   VK_KHR_dedicated_allocation              ADDED
+14:50:05.037  [feed]   VK_KHR_get_memory_requirements2          ADDED
+14:50:05.037  [feed]   VK_KHR_timeline_semaphore                ADDED
+14:50:05.138  [feed] vkCreateDevice -> 0
+14:50:06.858  [feed32] effect runtime 17BEDC58 initialised (device 184C0078, window class 'CoD4'; 1 runtime in this process)
+14:50:06.859  [feed32] host DLSS 5 settings loaded into the overlay page: NeuralUplift=1 NREnableUpscaling=0 NRPreset=0 NRStyle=0 NRIntensity=1 NRGlobalTone=1(default) NRLocalTone=1 NRLocalStructure=1 NRSkinStructure=-1 NRAutoMask=0 NRUICorrection=0 NRDiffuseWhiteNits=203 NRPaperWhiteScale=2.5375 NRTransferStrength=1 NRColorStrength=1 NRDepthMode=0 NRMVecScaleX=1 NRMVecScaleY=1
+14:50:06.859  [feed32] effects: technique MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_MV_PROVIDER=0 (texMotionVectors) -> none (not installed), depth reversed=1
+14:50:11.122  [feed32] effects: technique found, DLSS5_MV found, DLSS5_Depth found, DLSS5_MV_PROVIDER=5 (built in) -> DLSS5_Feed.fx's own estimator (nothing to enable), depth reversed=0
+14:50:11.123  [feed32] restore pass: the picture coming home is last frame's; pairing it with last frame's detail
+14:50:11.123  [feed32] first frame fed from thread 35460
+14:50:11.123  [feed32] Vulkan: interop entry points resolved on device 184C0078 (thread 35460)
+14:50:11.123  [feed32] starting the 64-bit host in the background (the game keeps rendering)
+14:50:11.535  [feed32] host spawned (pid 25748): "H:\SteamLibrary\steamapps\common\Call of Duty 4\host64\dlss5-feed-host64.exe" 11420 --behind
+14:50:17.070  [feed32] host connected in 5954 ms (protocol v12, Vulkan client)
+14:50:17.071  [feed32] building: 2560x1440 backbuffer B8G8R8A8_TYPELESS (Vulkan, depth reversed=0, mode=2) -- handed to the host, the game keeps rendering
+14:50:17.911  [feed32] the host answered the build in 843 ms
+14:50:17.912  [feed32] D3D12 fence -> Vulkan timeline semaphore import: in=OK out=OK
+14:50:17.913  [feed32] cast: host panel texture imported (Vulkan, 900x1352)
+14:50:17.913  [feed32] copy home: raw vkCmdCopyImage (output B8G8R8A8_UNORM -> backbuffer B8G8R8A8_TYPELESS)
+14:50:17.913  [feed32] shared set ready (Vulkan): 2560x1440 color B8G8R8A8_UNORM output B8G8R8A8_UNORM (host ngx 0x00000001, DLSS)
+14:50:17.913  [feed32] Vulkan capture frame 1: backbuffer image=0x1A878578, last presented index=0, command buffer=0x19491878, queue family=0, presents seen=0, color import=0x1C2FA878, output import=0x1C2FA378
+14:50:17.928  [feed32] Vulkan capture frame 2: backbuffer image=0x1A878A78, last presented index=0, command buffer=0x19480078, queue family=0, presents seen=0, color import=0x1C2FA878, output import=0x1C2FA378
+14:50:17.928  [feed32] frame 1 delivered (2560x1440, reset=0, Vulkan)
+14:50:17.944  [feed32] Vulkan capture frame 3: backbuffer image=0x1A878F78, last presented index=0, command buffer=0x1948A878, queue family=0, presents seen=0, color import=0x1C2FA878, output import=0x1C2FA378
+14:50:17.944  [feed32] frame 2 delivered (2560x1440, reset=0, Vulkan)
+14:50:17.959  [feed32] frame 3 delivered (2560x1440, reset=0, Vulkan)
+14:50:18.427  [feed] present probe rebased: the feed was paused for 469 ms and the game kept presenting; those presents are not surplus
+14:50:20.281  [feed] present probe: 0 presents / 116 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:21.409  [feed32] 600 frames: feed CPU 0.04 ms/frame | frame interval 17.14 ms (58.3 fps) | feed is 0% of the frame | pipe write 0.00 ms mean, 0.02 ms worst
+14:50:22.266  [feed] present probe: 0 presents / 236 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:23.117  [feed32] depth source: Generic Depth gives the shader a 2560x1440 buffer, 1 sample(s), at the 2560x1440 back buffer -- the right size
+14:50:24.253  [feed] present probe: 0 presents / 356 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:25.933  [feed] present probe rebased: the feed was paused for 281 ms and the game kept presenting; those presents are not surplus
+14:50:27.196  [feed] present probe: 0 presents / 38 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:28.742  [feed] present probe: 0 presents / 158 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:29.923  [feed] present probe: 0 presents / 278 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:30.583  [feed32] 600 frames: feed CPU 0.07 ms/frame | frame interval 15.29 ms (65.4 fps) | feed is 0% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:50:31.101  [feed] present probe: 0 presents / 398 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:32.341  [feed] present probe: 0 presents / 518 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:33.624  [feed] present probe: 0 presents / 638 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:34.926  [feed] present probe: 0 presents / 758 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:36.248  [feed] present probe: 0 presents / 878 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:36.993  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 10.68 ms (93.6 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:50:37.563  [feed] present probe: 0 presents / 998 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:38.862  [feed] present probe: 0 presents / 1118 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:40.144  [feed] present probe: 0 presents / 1238 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:41.413  [feed] present probe: 0 presents / 1358 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:41.425  [feed32] frame 1800 delivered (2560x1440, reset=0, Vulkan)
+14:50:42.692  [feed] present probe: 0 presents / 1478 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:43.419  [feed32] 600 frames: feed CPU 0.08 ms/frame | frame interval 10.71 ms (93.4 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:50:43.976  [feed] present probe: 0 presents / 1598 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:45.261  [feed] present probe: 0 presents / 1718 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:46.544  [feed] present probe: 0 presents / 1838 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:52.539  [feed] present probe rebased: the feed was paused for 5078 ms and the game kept presenting; those presents are not surplus
+14:50:52.856  [feed] present probe: 0 presents / 34 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:54.124  [feed] present probe: 0 presents / 154 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:54.853  [feed32] 600 frames: feed CPU 0.07 ms/frame | frame interval 19.06 ms (52.5 fps) | feed is 0% of the frame | pipe write 0.01 ms mean, 0.03 ms worst
+14:50:55.398  [feed] present probe: 0 presents / 274 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:50:56.660  [feed] present probe: 0 presents / 394 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:02.186  [feed] present probe rebased: the feed was paused for 4594 ms and the game kept presenting; those presents are not surplus
+14:51:02.463  [feed] present probe: 0 presents / 30 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:03.722  [feed] present probe: 0 presents / 150 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:05.013  [feed] present probe: 0 presents / 270 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:05.759  [feed32] 600 frames: feed CPU 0.08 ms/frame | frame interval 18.18 ms (55.0 fps) | feed is 0% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:51:06.330  [feed] present probe: 0 presents / 390 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:07.632  [feed] present probe: 0 presents / 510 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:08.917  [feed] present probe: 0 presents / 630 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:10.236  [feed] present probe: 0 presents / 750 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:10.247  [feed32] frame 3600 delivered (2560x1440, reset=0, Vulkan)
+14:51:11.554  [feed] present probe: 0 presents / 870 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:12.289  [feed32] 600 frames: feed CPU 0.07 ms/frame | frame interval 10.88 ms (91.9 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.05 ms worst
+14:51:12.853  [feed] present probe: 0 presents / 990 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:14.169  [feed] present probe: 0 presents / 1110 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:15.479  [feed] present probe: 0 presents / 1230 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:16.788  [feed] present probe: 0 presents / 1350 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:18.094  [feed] present probe: 0 presents / 1470 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:18.839  [feed32] 600 frames: feed CPU 0.07 ms/frame | frame interval 10.92 ms (91.6 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:51:19.422  [feed] present probe: 0 presents / 1590 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:20.761  [feed] present probe: 0 presents / 1710 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:22.117  [feed] present probe: 0 presents / 1830 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:23.486  [feed] present probe: 0 presents / 1950 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:24.844  [feed] present probe: 0 presents / 2070 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:25.597  [feed32] 600 frames: feed CPU 0.08 ms/frame | frame interval 11.26 ms (88.8 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.06 ms worst
+14:51:26.165  [feed] present probe: 0 presents / 2190 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:27.478  [feed] present probe: 0 presents / 2310 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:28.792  [feed] present probe: 0 presents / 2430 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:30.118  [feed] present probe: 0 presents / 2550 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:30.130  [feed32] frame 5400 delivered (2560x1440, reset=0, Vulkan)
+14:51:31.447  [feed] present probe: 0 presents / 2670 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:32.199  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 11.00 ms (90.9 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.03 ms worst
+14:51:32.784  [feed] present probe: 0 presents / 2790 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:34.122  [feed] present probe: 0 presents / 2910 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:35.469  [feed] present probe: 0 presents / 3030 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:36.748  [feed] present probe: 0 presents / 3150 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:38.019  [feed] present probe: 0 presents / 3270 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:38.736  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 10.90 ms (91.8 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:51:39.278  [feed] present probe: 0 presents / 3390 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:40.533  [feed] present probe: 0 presents / 3510 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:41.844  [feed] present probe: 0 presents / 3630 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:43.143  [feed] present probe: 0 presents / 3750 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:44.417  [feed] present probe: 0 presents / 3870 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:45.127  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 10.65 ms (93.9 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:51:45.684  [feed] present probe: 0 presents / 3990 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:46.968  [feed] present probe: 0 presents / 4110 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:48.263  [feed] present probe: 0 presents / 4230 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:49.555  [feed] present probe: 0 presents / 4350 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:49.565  [feed32] frame 7200 delivered (2560x1440, reset=0, Vulkan)
+14:51:50.861  [feed] present probe: 0 presents / 4470 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:51.613  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 10.81 ms (92.5 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:51:52.189  [feed] present probe: 0 presents / 4590 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:53.534  [feed] present probe: 0 presents / 4710 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:54.854  [feed] present probe: 0 presents / 4830 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:56.186  [feed] present probe: 0 presents / 4950 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:57.520  [feed] present probe: 0 presents / 5070 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:51:58.270  [feed32] 600 frames: feed CPU 0.07 ms/frame | frame interval 11.09 ms (90.1 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:51:58.845  [feed] present probe: 0 presents / 5190 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:00.160  [feed] present probe: 0 presents / 5310 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:01.480  [feed] present probe: 0 presents / 5430 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:02.795  [feed] present probe: 0 presents / 5550 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:04.090  [feed] present probe: 0 presents / 5670 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:04.823  [feed32] 600 frames: feed CPU 0.08 ms/frame | frame interval 10.92 ms (91.6 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:52:05.387  [feed] present probe: 0 presents / 5790 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:06.694  [feed] present probe: 0 presents / 5910 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:08.008  [feed] present probe: 0 presents / 6030 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:09.327  [feed] present probe: 0 presents / 6150 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:09.337  [feed32] frame 9000 delivered (2560x1440, reset=0, Vulkan)
+14:52:10.649  [feed] present probe: 0 presents / 6270 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:11.399  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 10.96 ms (91.2 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.03 ms worst
+14:52:11.968  [feed] present probe: 0 presents / 6390 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:13.276  [feed] present probe: 0 presents / 6510 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:14.580  [feed] present probe: 0 presents / 6630 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:15.896  [feed] present probe: 0 presents / 6750 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:17.204  [feed] present probe: 0 presents / 6870 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:17.937  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 10.90 ms (91.8 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:52:18.497  [feed] present probe: 0 presents / 6990 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:19.794  [feed] present probe: 0 presents / 7110 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:21.080  [feed] present probe: 0 presents / 7230 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:22.343  [feed] present probe: 0 presents / 7350 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:26.870  [feed] present probe rebased: the feed was paused for 4109 ms and the game kept presenting; those presents are not surplus
+14:52:27.647  [feed] present probe: 0 presents / 80 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:28.391  [feed32] 600 frames: feed CPU 0.08 ms/frame | frame interval 17.42 ms (57.4 fps) | feed is 0% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:52:28.941  [feed] present probe: 0 presents / 200 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:30.237  [feed] present probe: 0 presents / 320 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:31.526  [feed] present probe: 0 presents / 440 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:32.821  [feed] present probe: 0 presents / 560 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:32.832  [feed32] frame 10800 delivered (2560x1440, reset=0, Vulkan)
+14:52:34.154  [feed] present probe: 0 presents / 680 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:34.896  [feed32] 600 frames: feed CPU 0.07 ms/frame | frame interval 10.84 ms (92.2 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.03 ms worst
+14:52:35.471  [feed] present probe: 0 presents / 800 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:36.779  [feed] present probe: 0 presents / 920 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:38.094  [feed] present probe: 0 presents / 1040 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:39.411  [feed] present probe: 0 presents / 1160 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:40.722  [feed] present probe: 0 presents / 1280 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:41.467  [feed32] 600 frames: feed CPU 0.07 ms/frame | frame interval 10.95 ms (91.3 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.06 ms worst
+14:52:42.045  [feed] present probe: 0 presents / 1400 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:43.377  [feed] present probe: 0 presents / 1520 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:44.703  [feed] present probe: 0 presents / 1640 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:46.032  [feed] present probe: 0 presents / 1760 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:53.367  [feed] present probe rebased: the feed was paused for 6781 ms and the game kept presenting; those presents are not surplus
+14:52:54.062  [feed] present probe: 0 presents / 69 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:54.842  [feed32] 600 frames: feed CPU 0.07 ms/frame | frame interval 22.29 ms (44.9 fps) | feed is 0% of the frame | pipe write 0.01 ms mean, 0.06 ms worst
+14:52:55.402  [feed] present probe: 0 presents / 189 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:56.751  [feed] present probe: 0 presents / 309 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:58.097  [feed] present probe: 0 presents / 429 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:59.472  [feed] present probe: 0 presents / 549 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:52:59.483  [feed32] frame 12600 delivered (2560x1440, reset=0, Vulkan)
+14:53:00.817  [feed] present probe: 0 presents / 669 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:01.577  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 11.22 ms (89.1 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:53:02.151  [feed] present probe: 0 presents / 789 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:03.495  [feed] present probe: 0 presents / 909 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:04.832  [feed] present probe: 0 presents / 1029 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:06.173  [feed] present probe: 0 presents / 1149 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:07.511  [feed] present probe: 0 presents / 1269 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:08.269  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 11.15 ms (89.7 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:53:08.831  [feed] present probe: 0 presents / 1389 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:10.138  [feed] present probe: 0 presents / 1509 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:11.458  [feed] present probe: 0 presents / 1629 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:12.774  [feed] present probe: 0 presents / 1749 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:14.069  [feed] present probe: 0 presents / 1869 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:14.788  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 10.86 ms (92.0 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.03 ms worst
+14:53:15.337  [feed] present probe: 0 presents / 1989 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:16.631  [feed] present probe: 0 presents / 2109 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:17.880  [feed] present probe: 0 presents / 2229 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:19.134  [feed] present probe: 0 presents / 2349 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:19.145  [feed32] frame 14400 delivered (2560x1440, reset=0, Vulkan)
+14:53:20.734  [feed] present probe: 0 presents / 2469 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:21.862  [feed32] 600 frames: feed CPU 0.09 ms/frame | frame interval 11.79 ms (84.8 fps) | feed is 1% of the frame | pipe write 0.01 ms mean, 0.02 ms worst
+14:53:22.725  [feed] present probe: 0 presents / 2589 frames fed since the last rebase (0.00x), last swapchain image index 0
+14:53:23.806  [feed32] effect runtime 17BEDC58 destroyed -- it was the bound one (0 runtimes left)
+14:53:23.806  [feed32] runtime generation advanced to 2; asynchronous results from the destroyed runtime will be discarded
+14:53:23.872  [feed32] game device destroyed; shutting down
+14:53:24.320  [feed] vkCreateDevice hook removed
+14:53:24.320  shut down cleanly.

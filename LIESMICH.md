@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.54 – Diagnose ohne Fehlalarm
+- Läuft der Feeder über Vulkan, meldete die Diagnose bis zu drei „Fehlerzeilen“, die nur Speicheradressen enthielten. Behoben.
+- Die Diagnose nennt jetzt, welche Fassung von „ReShade mit MFG“ zuletzt im Spiel lief.
+
 ## Änderungen in 3.53 – unabhängiger: Bewegungserkennung, OptiScaler, Reserve
 - **Eigene Bewegungserkennung deutlich genauer** („ReShade mit MFG“ r3, eigener Feeder r4): Aus dem Tiefenbild wird jedes Bild die genaue Kamerabewegung berechnet, auch beim Laufen und Wackeln. Waffe, Anzeigen und Figuren behalten ihre eigene Bewegung. Auf dem Prüfstand (fünf künstliche Szenen mit bekannter Bewegung) sinkt der Anteil falscher Vektoren von 9,4 auf 5,9 %. Ohne brauchbares Tiefenbild bleibt alles wie vorher. Abschaltbar im ReShade-Menü bei DLSS5_Feed („Work out the camera's motion …“).
 - **OptiScaler auch selbst gebaut:** in der Komponentenliste „Selbst gebaut“ wählen, zurück geht es jederzeit mit „Stabil“. Gleicher Quellcode und gleiche Einstellungen wie beim Original. Drei Dateien für AMD-/Intel-Karten und ältere Windows-Fassungen fehlen im Paket, siehe `optiscaler-mfg/README.md`. Zum Entpacken ist kein 7-Zip nötig.

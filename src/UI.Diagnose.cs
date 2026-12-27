@@ -310,12 +310,12 @@ namespace MFGUnlockManager
                 string lg = Path.Combine(g.AddonDir ?? dir, lgName);
                 if (!File.Exists(lg)) lg = Path.Combine(dir, lgName);
                 if (!File.Exists(lg)) continue;
-                List<string> errs = ReadShared(lg).Split('\n').Select(x => x.TrimEnd('\r'))
-                    .Where(x => Regex.IsMatch(x, @"error|fail|0x[0-9a-f]{8}", RegexOptions.IgnoreCase)
-                        && !Regex.IsMatch(x, @"0x0000000[01]\b|shared set ready|no error|errors?: 0|\bok\b", RegexOptions.IgnoreCase)).ToList();
+                string lgText = ReadShared(lg);
+                List<string> errs = LogParse.FeedErrors(lgText);
                 sb.AppendLine();
                 string stale = StaleNote(lg, session);
                 sb.AppendLine(lgName + " vom " + File.GetLastWriteTime(lg).ToString("dd.MM.yyyy HH:mm:ss") + stale + ": " + (errs.Count == 0 ? "✓ keine Fehler" : errs.Count + " Fehlerzeile(n):"));
+                if (LogParse.OwnBuild(lgText).Length > 0) sb.AppendLine("  ReShade mit MFG, zuletzt gelaufene Fassung: " + LogParse.OwnBuild(lgText));
                 foreach (string h in errs.Skip(Math.Max(0, errs.Count - 8))) sb.AppendLine("    " + h.Trim());
                 if (errs.Any(x => Regex.IsMatch(x, "0xbad00001|0xbad00012", RegexOptions.IgnoreCase)))
                     sb.AppendLine("    → Feature 18 (Neural Rendering) wird von dieser GPU/DLL nicht unterstützt. Das Neural-Modell läuft offiziell nur auf RTX 50 – auf RTX 40 wird eine angepasste nvngx_dlssnr.dll benötigt.");
