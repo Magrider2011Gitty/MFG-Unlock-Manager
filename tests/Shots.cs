@@ -106,6 +106,9 @@ namespace MFGUnlockManager
             Directory.CreateDirectory(local);
             foreach (string badPath in new[] { "", "Sicherung", @"\\NAS", @"\Sicherung" }) { bool no = false; try { Safe.Normalize(badPath); } catch { no = true; } Must(no, "ungültiger Pfad abgelehnt: „" + badPath + "“"); }
             Must(Safe.Normalize(@"Z:\") == @"Z:\MFG-Backup" && Safe.Normalize(@"\\NAS\x\MFG-Backup\") == @"\\NAS\x\MFG-Backup", "eigener Unterordner, aber nicht doppelt");
+            using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Network\Q")) k.SetValue("RemotePath", @"\\DISKSTATION\daten");
+            Must(Safe.Normalize(@"Q:\Tools") == @"\\DISKSTATION\daten\Tools\MFG-Backup" && Safe.Normalize("Q:") == @"\\DISKSTATION\daten\MFG-Backup", "verbundenes Netzlaufwerk → Netzwerkpfad");
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Network\Q");
             bool refused = false; try { SafeChoose(d); } catch { refused = true; } Must(refused, "Spielordner als Ziel abgelehnt");
             refused = false; try { SafeChoose(@"C:\gibtesnicht\x"); } catch { refused = true; } Must(refused && !Safe.On(settings), "nicht erreichbares Ziel abgelehnt");
             SafeChoose(unc);

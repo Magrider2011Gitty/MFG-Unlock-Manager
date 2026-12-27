@@ -70,11 +70,27 @@ namespace MFGUnlockManager
         public static string Normalize(string chosen)
         {
             string d = (chosen ?? "").Trim().Trim('"').TrimEnd('\\', '/').Replace('/', '\\');
+            if (d.Length > 1 && d[1] == ':') d = Unmap(d);
             if (d.Length == 2 && d[1] == ':') d += "\\";
             if (d.Length == 0) throw new Exception("Kein Ordner angegeben.");
             if (!Path.IsPathRooted(d) || d.StartsWith("\\") && !d.StartsWith("\\\\")) throw new Exception("Bitte den vollständigen Pfad angeben, zum Beispiel \\\\NAS\\Sicherung oder Z:\\Sicherung.");
             if (d.StartsWith("\\\\") && d.Substring(2).Split('\\').Count(x => x.Length > 0) < 2) throw new Exception("Beim NAS fehlt der freigegebene Ordner, zum Beispiel \\\\NAS\\Sicherung.");
             return Path.GetFileName(d).Equals(FolderName, StringComparison.OrdinalIgnoreCase) ? d : Path.Combine(d, FolderName);
+        }
+
+        // Verbundene Netzlaufwerke (Z:) sieht ein Programm mit Adminrechten nicht. Der Netzwerkpfad dahinter funktioniert.
+        static string Unmap(string d)
+        {
+            try
+            {
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Network\" + d[0]))
+                {
+                    string unc = k == null ? null : k.GetValue("RemotePath") as string;
+                    if (!string.IsNullOrEmpty(unc) && unc.StartsWith("\\\\")) return (unc.TrimEnd('\\') + d.Substring(2)).TrimEnd('\\');
+                }
+            }
+            catch { }
+            return d;
         }
 
         static bool Under(string path, string dir) { return (path.TrimEnd('\\') + "\\").StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
@@ -84,7 +100,7 @@ namespace MFGUnlockManager
         {
             if (Under(dir, Settings.Dir) || gameRoots.Any(r => r != null && Under(dir, r))) throw new Exception("Die Sicherung darf nicht im Tool- oder in einem Spielordner liegen.");
             string parent = Path.GetDirectoryName(dir);
-            if (parent != null && !Directory.Exists(parent)) throw new Exception("„" + parent + "“ ist nicht erreichbar. Ist das NAS an? Im Explorer einmal öffnen und dort anmelden, dann noch einmal versuchen.");
+            if (parent != null && !Directory.Exists(parent)) throw new Exception("„" + parent + "“ ist nicht erreichbar. Ist das NAS an? Im Explorer einmal öffnen, anmelden und dabei „Anmeldedaten speichern“ ankreuzen, dann noch einmal versuchen.");
             Directory.CreateDirectory(Path.Combine(dir, "dateien"));
             Directory.CreateDirectory(Path.Combine(dir, "staende"));
             string t = Path.Combine(dir, "schreibtest.tmp");

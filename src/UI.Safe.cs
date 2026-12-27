@@ -134,7 +134,7 @@ namespace MFGUnlockManager
             Controls.Add(path);
             bPick = B("Durchsuchen …", 452, 59, 104, false, delegate { Pick(); });
             bSet = B("Übernehmen", 562, 59, 102, true, delegate { Choose(); });
-            L("Beispiel: \\\\DISKSTATION\\Sicherung. Das Tool legt dort den Ordner „" + Safe.FolderName + "“ an. Verlangt das NAS eine Anmeldung, den Ordner vorher einmal im Explorer öffnen.", 16, 90, 648, 32, Theme.Small, Theme.Muted);
+            L("Beispiel: \\\\DISKSTATION\\Sicherung. Das Tool legt dort den Ordner „" + Safe.FolderName + "“ an. Verlangt das NAS eine Anmeldung: den Ordner vorher im Explorer öffnen und „Anmeldedaten speichern“ ankreuzen.", 16, 90, 648, 32, Theme.Small, Theme.Muted);
 
             auto = new CheckBox();
             auto.Text = I18n.T("Automatisch sichern, wenn DLSS 5 oder MFG in einem Spiel lief (und wöchentlich)");
