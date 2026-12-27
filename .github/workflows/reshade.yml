@@ -67,7 +67,7 @@ jobs:
       - name: ReShade mit MFG bauen
         shell: pwsh
         run: |
-          msbuild rs\ReShade.sln /m /v:minimal /p:Configuration=Release "/p:Platform=${{ matrix.bits }}-bit" /t:ReShade
+          msbuild rs\ReShade.sln /m /v:minimal /p:Configuration=Release "/p:Platform=${{ matrix.bits }}-bit" "/p:GladReproducibleSwitch=--reproducible" /t:ReShade   # glad: mitgelieferte Beschreibungen statt Download von Khronos
           if ($LASTEXITCODE) { exit 1 }
           New-Item -ItemType Directory -Force fertig | Out-Null
           Copy-Item (Get-ChildItem rs\bin -Recurse -Filter "ReShade${{ matrix.bits }}.dll")[0].FullName "fertig\mfg-reshade${{ matrix.bits }}.dll"
