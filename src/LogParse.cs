@@ -129,6 +129,41 @@ namespace MFGUnlockManager
             return Regex.IsMatch(line ?? "", "fail|error|unable", RegexOptions.IgnoreCase) && !Regex.IsMatch(line, @"xmx failed|libxess_fg", RegexOptions.IgnoreCase);
         }
 
+        // Liegt der Ordner in dem anderen (oder ist es derselbe)?
+        public static bool Inside(string dir, string root)
+        {
+            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(root)) return false;
+            return (dir.Replace('/', '\\').TrimEnd('\\') + "\\").StartsWith(root.Replace('/', '\\').TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Begleitprogramm eines Spiels statt des Spiels selbst: Starter (PlayRDR.exe) oder Absturzmelder (RDRMessage.exe)?
+        public static bool Companion(string exe, string gameExe)
+        {
+            string a = System.IO.Path.GetFileNameWithoutExtension(exe ?? ""), b = System.IO.Path.GetFileNameWithoutExtension(gameExe ?? "");
+            if (b.Length == 0 || a.Equals(b, StringComparison.OrdinalIgnoreCase)) return false;
+            return a.Equals("Play" + b, StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(a, @"(Message|CrashReport(er)?|CrashHandler\w*|ErrorReport(er)?|BugReport(er)?)$", RegexOptions.IgnoreCase);
+        }
+
+        // Speicherfehler, die „ReShade mit MFG“ (ab r6) mitgeschrieben hat und die abgefangen wurden: Verursacher → Anzahl der Stellen.
+        // Windows-Module sind nie der Verursacher, dann zählt der erste fremde Aufrufer.
+        public static List<string> CaughtFaults(string reshadeLog)
+        {
+            List<string> r = new List<string>();
+            foreach (Match m in Regex.Matches(reshadeLog ?? "", @"MFG: caught access violation at ([^,\r\n]+),[^\r\n]*?Called from: ([^\r\n]*)"))
+            {
+                IEnumerable<string> chain = new[] { m.Groups[1].Value }.Concat(m.Groups[2].Value.Split(new[] { " < " }, StringSplitOptions.RemoveEmptyEntries));
+                string who = chain.Select(x => x.Trim()).FirstOrDefault(x => x.Length > 0 && !Regex.IsMatch(x, @"^(ntdll|kernel32|kernelbase|ucrtbase|vcruntime\w*|msvcp\w*|\?)(\.dll)?\+", RegexOptions.IgnoreCase));
+                r.Add(who ?? m.Groups[1].Value.Trim());
+            }
+            return r.Distinct().ToList();
+        }
+
+        // Hinweis des 64-Bit-Helfers vor dem ersten Bild („… is a combination measured to fail …“): Vermutung, kein Fehler
+        public static bool HostGuess(string line)
+        {
+            return (line ?? "").IndexOf("WARNING: renodx-dlss5", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         // Fassung unseres eigenen Builds, wie sie der Feeder beim Start nennt („… commit mfg-r3 …“), sonst leer
         public static string OwnBuild(string feedLog)
         {
@@ -219,7 +254,7 @@ namespace MFGUnlockManager
         // Zeile über das MFG-Addon (renodx-mfgunlock)? Der Ordnername „MFGUnlockManager“ (Statuspfad der MFG Probe) zählt nicht.
         public static bool IsMfgLine(string line)
         {
-            return Regex.IsMatch(line ?? "", @"mfgunlock(?!manager)", RegexOptions.IgnoreCase);
+            return (line ?? "").IndexOf("MFG: caught", StringComparison.Ordinal) < 0 && Regex.IsMatch(line ?? "", @"mfgunlock(?!manager)", RegexOptions.IgnoreCase);
         }
 
         public static int DepthDirection(int clearedToOne, int clearedToZero)

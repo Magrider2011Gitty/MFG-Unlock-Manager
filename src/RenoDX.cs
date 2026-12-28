@@ -221,6 +221,28 @@ namespace MFGUnlockManager
 
         public static string ShortTag(string tag) { return tag.StartsWith("renodx-dlss5-") ? tag.Substring(13) : tag; }
 
+        // ------------------------------------------------------------ 32-Bit-Spiele: RenoDX DLSS5 im 64-Bit-Helfer
+        public const string HostName = "RenoDX im Helfer";
+        static string HostFile(GameEntry g) { return g.ExeDir == null ? null : Path.Combine(g.ExeDir, "host64", Addon); }
+        static string CacheFile { get { return Path.Combine(Components.Dir, "renodx", Addon); } }
+
+        // Nur nach vorn: Eine neuere, selbst hineingelegte Fassung bleibt unangetastet
+        public static bool HostOutdated(GameEntry g)
+        {
+            string f = HostFile(g);
+            if (f == null || !g.Is32 || !File.Exists(f) || !File.Exists(CacheFile)) return false;
+            Version a = Util.GetVersion(f), b = Util.GetVersion(CacheFile);
+            return a != null && b != null && a < b;
+        }
+
+        public static void RefreshHost(GameEntry g, Action<string> log)
+        {
+            string f = HostFile(g);
+            Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
+            Components.Place(CacheFile, f, "feed", man, log, false, "RenoDX DLSS5 (Helfer)");
+            Util.WriteManifest(g.ExeDir, man);
+        }
+
         public static bool OptiNrEnabled(string exeDir)
         {
             if (exeDir == null) return false;

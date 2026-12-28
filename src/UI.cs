@@ -1286,6 +1286,7 @@ namespace MFGUnlockManager
             string rv;
             g.RdxTag = man.TryGetValue(RenoDX.MetaKey, out rv) ? rv : "";
             if (g.RdxTag.Length > 0 && settings.Get("rdx.tag").Length > 0 && g.RdxTag != settings.Get("rdx.tag")) od.Add("RenoDX");
+            if (RenoDX.HostOutdated(g)) od.Add(RenoDX.HostName);
             if (g.AddonInstalled && g.IniFlip && settings.Get("flipok:" + g.Root) != "1") od.Add("Pacing-Standard");
             g.Outdated = od;
         }

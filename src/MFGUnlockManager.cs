@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.58";
+        public const string AppVersion = "3.59";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -591,6 +591,8 @@ namespace MFGUnlockManager
                     using (RegistryKey gk = k.OpenSubKey(sub))
                     {
                         string dir = gk == null ? null : gk.GetValue("InstallFolder") as string;
+                        // Der Launcher nennt oft nur einen Unterordner (…\Grand Theft Auto IV\GTAIV), den Steam oder Epic schon kennt
+                        if (list.Any(x => LogParse.Inside(dir, x.Root))) continue;
                         if (Add(list, sub, "Rockstar", dir, null) != null) n++;
                     }
                 }

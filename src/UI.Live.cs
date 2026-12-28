@@ -36,7 +36,7 @@ namespace MFGUnlockManager
                         string runExe = run ? g.Exe : null;
                         if (!run && g.Exe != null)
                         {
-                            if (g.SiblingExes == null) g.SiblingExes = GameExes(g);
+                            if (g.SiblingExes == null) g.SiblingExes = GameExes(g).Where(x => !LogParse.Companion(x, g.Exe)).ToList();
                             foreach (string alt in g.SiblingExes)
                                 if (!alt.Equals(g.Exe, StringComparison.OrdinalIgnoreCase) && procs.TryGetValue(alt.ToLowerInvariant(), out start)) { run = true; runExe = alt; break; }
                         }
@@ -122,7 +122,7 @@ namespace MFGUnlockManager
                 foreach (string line in text.Split('\n'))
                 {
                     if (!LogParse.IsMfgLine(line)) continue;
-                    if (Regex.IsMatch(line, "fail|error|unable", RegexOptions.IgnoreCase)) return -1;
+                    if (LogParse.MfgFailed(line)) return -1;
                     state = 1;
                 }
                 return state;
@@ -334,7 +334,7 @@ namespace MFGUnlockManager
                     {
                         // NGX-Snippet-Scan: harmlos, RenoDX lädt die angepasste nvngx_dlssnr.dll selbst
                     }
-                    else if (Regex.IsMatch(l, @"\b(failed|fault|raised 0x)", RegexOptions.IgnoreCase) && l.IndexOf("evaluate", StringComparison.OrdinalIgnoreCase) >= 0 && !g.NrUpscaleBlocked)
+                    else if (!LogParse.HostGuess(l) && Regex.IsMatch(l, @"\b(failed|fault|raised 0x)", RegexOptions.IgnoreCase) && l.IndexOf("evaluate", StringComparison.OrdinalIgnoreCase) >= 0 && !g.NrUpscaleBlocked)
                     {
                         g.NrUpscaleBlocked = true;
                         if (ev == null) ev = "nr_err_feed";

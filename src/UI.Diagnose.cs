@@ -206,6 +206,13 @@ namespace MFGUnlockManager
                 string feedNow = Path.Combine(dir, "dlss5-feed.log"), crashIn = g.Running ? "" : LastCrash(g, rl);
                 bool took = File.Exists(feedNow) && LogParse.FeederTookNgx(ReadShared(feedNow), rsText);
                 if (crashIn.Length > 0) { sb.AppendLine(); sb.AppendLine("✗ LETZTER LAUF: Absturz in " + crashIn + "."); }
+                List<string> caught = LogParse.CaughtFaults(rsText);
+                if (caught.Count > 0)
+                {
+                    sb.AppendLine();
+                    sb.AppendLine("ℹ ABGEFANGENE SPEICHERFEHLER (kein Absturz), ausgelöst von: " + string.Join(", ", caught.Take(6).ToArray()));
+                    sb.AppendLine("  Manche Spiele (z. B. Red Dead Redemption) öffnen dafür ein Fehlerfenster, laufen aber normal weiter. Bitte diese Zeile weitergeben, falls das Fenster stört.");
+                }
                 if (took) sb.AppendLine("  → Ursache: Der Feeder hat sich vor dem Spiel bei NVIDIAs DLSS angemeldet, danach startete das DLSS des Spiels nicht mehr. Behoben ab „ReShade mit MFG“ r5 – bitte aktualisieren.");
 
                 // --- Auswertung bekannter Meldungen des MFG-Addons
@@ -387,6 +394,7 @@ namespace MFGUnlockManager
             else
             sb.AppendLine("  Neural-Consumer: " + (g.Consumer ?? (strayConsumer != null ? "FEHLT im AddonPath – " + strayConsumer + " liegt im falschen Ordner (siehe oben)" : "FEHLT (kein renodx-dlss5, Deep Fried Chicken oder OptiScaler-DLSS-NR-Fork gefunden)")));
             if (!(g.Is32 || hostConsumer != null)) sb.AppendLine("  nvngx_dlssnr.dll: " + (g.HasDlssnr ? "vorhanden" : "FEHLT"));
+            if (g.Outdated.Contains(RenoDX.HostName)) sb.AppendLine("  ⚠ Im Helfer (host64) steckt ein älteres RenoDX DLSS5. Mit dem neueren wirken die Regler im F8-Menü sofort – „↑ Aktualisieren“ oben rechts tauscht es aus.");
             bool route = g.FeedTag.Length > 0 || g.BridgeTag.Length > 0 || g.FeedPresent || g.BridgePresent;
             sb.AppendLine("  Route: " + (NativeRun(g) ? "direkt über das DLSS des Spiels (RenoDX) – der Feeder wird hier nicht gebraucht" : g.FeedPresent ? "DLSS5-Feeder" : g.BridgePresent ? "DLSS5-Bridge" : "keine"));
             if (g.OptiInstalled && Components.OptiOrderProblem(dir))

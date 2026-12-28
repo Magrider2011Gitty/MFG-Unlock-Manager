@@ -130,6 +130,13 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.59 – Schalter im Spiel, ruhiger Start
+- **Großer Schalter im F8-Menü (Spiele mit eigenem DLSS, „ReShade mit MFG“ r6):** schaltet RenoDX DLSS5 jetzt sofort, so wie F6. Bisher landete die Änderung nur in der Datei und galt erst ab dem nächsten Spielstart. Der Schalter zeigt den wahren Zustand, auch nach F6.
+- **Ruhiger Spielstart (r6):** Verwirft ein Spiel beim Start mehrere Grafikgeräte (Red Dead Redemption tut das dreimal), bleiben die Add-ons geladen, statt jedes Mal entladen und neu geladen zu werden. Abschalten: `KeepAddons=0` unter `[MFG_UNLOCK]` in der ReShade.ini.
+- **Fehlerfenster trotz laufendem Spiel:** r6 schreibt abgefangene Speicherfehler mit Verursacher in die ReShade.log, die Diagnose nennt ihn. RDR öffnet sein Fenster „exited unexpectedly“ beim ersten solchen Fehler, auch wenn nichts abgestürzt ist.
+- **32-Bit-Spiele:** Steckt im Helfer (`host64`) ein älteres RenoDX DLSS5, bietet das Tool das Update an. Die alte Datei wird gesichert.
+- Fehlalarme behoben: „Addon konnte nicht geladen werden“ bei RDR, „Feeder meldet einen Fehler“ bei GTA IV. Starter und Absturzmelder (`PlayRDR.exe`, `RDRMessage.exe`) zählen nicht mehr als laufendes Spiel. GTA IV steht nur noch einmal in der Liste.
+
 ## Änderungen in 3.58 – Diagnose und „Funktionierender Stand“
 - Spiele mit eigenem DLSS werden an ihren Dateien erkannt. Die Diagnose zeigt die Feeder-Warnungen dort auch dann nicht mehr, wenn der Feeder-Effekt von Anfang an aus war.
 - Ein Lauf, der laut RenoDX DLSS5 mit einem Absturz endete, wird nicht mehr als „Funktionierender Stand“ gemerkt.

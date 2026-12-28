@@ -143,6 +143,7 @@ namespace MFGUnlockManager
                 else Components.InstallFeeder(g, settings, Log, null);
                 n++;
             }
+            if (g.Outdated.Contains(RenoDX.HostName)) { RenoDX.RefreshHost(g, Log); n++; }
             if (g.Outdated.Contains("RenoDX")) { RenoDX.Install(g, settings, Rtx40, Log, null); n++; }
             if (g.Outdated.Contains("Pacing-Standard"))
             {

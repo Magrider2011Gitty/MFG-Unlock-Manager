@@ -146,6 +146,15 @@ static class Tests
         PresetEdit.Define(empty, "RESHADE_DEPTH_INPUT_IS_REVERSED", "0");
         Eq("Tiefenrichtung neben Provider", 5, PresetEdit.Provider(empty));
 
+        Console.WriteLine("Begleitprogramme, abgefangene Fehler, doppelte Einträge:");
+        Check("Starter und Absturzmelder sind nicht das Spiel", LogParse.Companion(@"F:\x\PlayRDR.exe", @"F:\x\RDR.exe") && LogParse.Companion(@"F:\x\RDRMessage.exe", @"F:\x\RDR.exe"));
+        Check("Zweite Spiel-EXE bleibt ein Spiel", !LogParse.Companion("iw3mp.exe", "iw3sp.exe") && !LogParse.Companion("RDR.exe", "RDR.exe"));
+        Check("GTA IV: Unterordner des Steam-Eintrags erkannt", LogParse.Inside(@"D:\S\Grand Theft Auto IV\GTAIV\", @"d:\s\Grand Theft Auto IV") && !LogParse.Inside(@"D:\S\Grand Theft Auto IV", @"D:\S\Grand Theft Auto"));
+        string cf = "MFG: caught access violation at KERNELBASE.dll+0x1234, reading 0x10, thread 4432. The game goes on. Called from: ntdll.dll+0x1 < renodx-mfgunlock.addon64+0x5555 < KERNEL32.dll+0x14f80\nMFG: caught access violation at mfg-renotest.dll+0x1060, writing 0x10, thread 1. The game goes on. Called from: ";
+        Eq("Verursacher statt Windows-Modul", "renodx-mfgunlock.addon64+0x5555|mfg-renotest.dll+0x1060", string.Join("|", LogParse.CaughtFaults(cf).ToArray()));
+        Check("Fehlerzeile zählt nicht als MFG-Addon-Zeile", !LogParse.IsMfgLine(cf.Split('\n')[0]) && LogParse.IsMfgLine("[MFG Unlock] mfgunlock: x"));
+        Check("Vermutung des Helfers ist kein Fehler", LogParse.HostGuess("18:09:52.977  [host] WARNING: renodx-dlss5 v4.6 with NVIDIA driver 621.47 is a combination measured to fail. The neural evaluate faults inside"));
+
         Console.WriteLine();
         Console.WriteLine(passed + " bestanden, " + failed + " fehlgeschlagen.");
         return failed == 0 ? 0 : 1;

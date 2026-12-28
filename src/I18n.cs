@@ -1383,6 +1383,11 @@ namespace MFGUnlockManager
             " kennt noch keine Multi Frame Generation (die gibt es ab 2.7). „Erzwingen“ hat hier keine Wirkung.", " has no multi frame generation yet (available from 2.7). \"Force\" has no effect here.",
             ": Absturz in ", ": crash in ",
             " – dieser Stand wird nicht als funktionierend gemerkt.", " – this state is not saved as working.",
+            "RenoDX im Helfer", "RenoDX in the helper",
+            "RenoDX DLSS5 (Helfer)", "RenoDX DLSS5 (helper)",
+            "ℹ ABGEFANGENE SPEICHERFEHLER (kein Absturz), ausgelöst von: ", "ℹ CAUGHT MEMORY FAULTS (no crash), caused by: ",
+            "  Manche Spiele (z. B. Red Dead Redemption) öffnen dafür ein Fehlerfenster, laufen aber normal weiter. Bitte diese Zeile weitergeben, falls das Fenster stört.", "  Some games (e.g. Red Dead Redemption) open an error window for these but keep running normally. Please pass this line on if the window bothers you.",
+            "  ⚠ Im Helfer (host64) steckt ein älteres RenoDX DLSS5. Mit dem neueren wirken die Regler im F8-Menü sofort – „↑ Aktualisieren“ oben rechts tauscht es aus.", "  ⚠ The helper (host64) contains an older RenoDX DLSS5. With the newer one the sliders in the F8 menu take effect at once – “↑ Update” at the top right replaces it.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",
