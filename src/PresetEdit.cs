@@ -67,8 +67,36 @@ namespace MFGUnlockManager
             return Items(lines, "Techniques").Concat(Items(lines, "TechniqueSorting")).FirstOrDefault(IsFeed);
         }
 
+        // Zeile „PreprocessorDefinitions“ im Abschnitt des Feeder-Effekts ([DLSS5_Feed.fx]), -1 = keine.
+        // Sie hat bei ReShade Vorrang vor der allgemeinen: Beide müssen zusammenpassen.
+        static int EffectDefs(List<string> lines)
+        {
+            bool inside = false;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string t = lines[i].Trim();
+                if (t.StartsWith("[")) inside = Has(t, "DLSS5") && Has(t, "Feed") && Has(t, ".fx");
+                else if (inside && t.StartsWith("PreprocessorDefinitions=", StringComparison.OrdinalIgnoreCase)) return i;
+            }
+            return -1;
+        }
+
+        static List<string> EffectItems(List<string> lines)
+        {
+            int i = EffectDefs(lines);
+            return i < 0 ? new List<string>() : lines[i].Substring(lines[i].IndexOf('=') + 1).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+        }
+
+        // Verlangt der Effekt LumeniteFX, obwohl es nicht eingeschaltet ist? Dann läuft DLSS 5 ganz ohne Bewegungsvektoren.
+        public static bool NoMotion(List<string> lines)
+        {
+            return Provider(lines) == Lumenite && Items(lines, "Techniques").Any(IsFeed) && !Items(lines, "Techniques").Any(x => Has(x, "lumenite_Kernel"));
+        }
+
         public static string Definition(List<string> lines, string name)
         {
+            string e = EffectItems(lines).FirstOrDefault(x => Same(x.Split('=')[0].Trim(), name));
+            if (e != null && e.Contains("=")) return e.Substring(e.IndexOf('=') + 1).Trim();
             string d = Items(lines, "PreprocessorDefinitions").FirstOrDefault(x => Same(x.Split('=')[0].Trim(), name));
             return d == null || !d.Contains("=") ? null : d.Substring(d.IndexOf('=') + 1).Trim();
         }
@@ -78,6 +106,11 @@ namespace MFGUnlockManager
             List<string> d = Items(lines, "PreprocessorDefinitions").Where(x => !Same(x.Split('=')[0].Trim(), name)).ToList();
             if (value != null) d.Add(name + "=" + value);
             Set(lines, "PreprocessorDefinitions", string.Join(",", d.ToArray()));
+            // Dieselbe Angabe beim Effekt selbst würde die neue überstimmen
+            int i = EffectDefs(lines);
+            if (i < 0) return;
+            List<string> e = EffectItems(lines).Where(x => !Same(x.Split('=')[0].Trim(), name)).ToList();
+            if (e.Count == 0) lines.RemoveAt(i); else lines[i] = "PreprocessorDefinitions=" + string.Join(",", e.ToArray());
         }
 
         public static int Provider(List<string> lines)

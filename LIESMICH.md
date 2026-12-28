@@ -130,6 +130,11 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.61 – Bewegungserkennung lief in manchen Spielen nicht
+- **Behoben:** Stand die Bewegungsquelle zusätzlich im Abschnitt `[DLSS5_Feed.fx]` des ReShade-Presets (zum Beispiel nach DLSS5 Autopilot), blieb „Empfohlen einstellen“ dort wirkungslos und schaltete zugleich LumeniteFX ab. DLSS 5 lief dann ganz ohne Bewegungsvektoren. Beide Stellen werden jetzt gemeinsam geändert.
+- **Diagnose:** meldet „Keine Bewegungserkennung aktiv“, wenn der Effekt LumeniteFX erwartet, es aber aus ist.
+- Die Einblendung im Spiel zeigt keine Bildrate „laut RenoDX“ mehr. Die Schätzung konnte weit danebenliegen, die gemessene Bildrate steht direkt darüber.
+
 ## Änderungen in 3.60 – Bildqualität vergleichen (32-Bit-Spiele)
 - **Grafikspeicher für das Spiel:** dgVoodoo2 meldete dem Spiel immer 1 GB. Spiele wie GTA IV können deshalb die Texturen senken. Neu im dgVoodoo-Menü: 1, 2 oder 4 GB. Ein höherer Wert aus einer früheren Einrichtung bleibt jetzt erhalten.
 - **RenoDX im Helfer alt/neu:** Nach einem Update lässt sich die vorherige Fassung mit einem Klick zurückholen (Rechtsklick auf „Diagnose“ › „DLSS 5: Bildqualität und Tasten“) und ebenso wieder wechseln. Die Einstellungen beider Fassungen bleiben getrennt.

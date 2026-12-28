@@ -1397,6 +1397,7 @@ namespace MFGUnlockManager
             " (sicher für alte Spiele)", " (safe for old games)",
             "dgVoodoo2 meldet dem Spiel jetzt ", "dgVoodoo2 now reports to the game ",
             " GB Grafikspeicher. Bitte im Spiel die Texturqualität prüfen.", " GB of video memory. Please check the texture quality in the game.",
+            "  ✗ Keine Bewegungserkennung aktiv: Der Effekt erwartet LumeniteFX, das ist aber ausgeschaltet. DLSS 5 läuft so mit schlechterem Bild in Bewegung.", "  ✗ No motion estimation active: the effect expects LumeniteFX, but that is switched off. DLSS 5 then looks worse in motion.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

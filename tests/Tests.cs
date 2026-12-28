@@ -143,6 +143,14 @@ static class Tests
         List<string> empty = new List<string>();
         PresetEdit.Configure(empty, PresetEdit.BuiltIn, "x@x.fx");
         Eq("Leeres Preset: Feed aktiv", "DLSS5_Feed@DLSS5_Feed.fx", PresetEdit.Get(empty, "Techniques"));
+        // GTA IV nach DLSS5 Autopilot: Die Angabe steht zusätzlich beim Effekt und hat dort Vorrang
+        List<string> gta = new List<string> { "PreprocessorDefinitions=DLSS5_MV_PROVIDER=3", "Techniques=Lumenite_Kernel@lumenite_Kernel.fx,DLSS5_Feed@DLSS5_Feed.fx", "", "[DLSS5_Feed.fx]", "CAMERA_EXACT=1", "PreprocessorDefinitions=DLSS5_MV_PROVIDER=3,X=1", "MV_SNAP=0" };
+        Check("GTA IV: Lumenite an ist kein Fehler", !PresetEdit.NoMotion(gta));
+        PresetEdit.Configure(gta, PresetEdit.BuiltIn, "Lumenite_Kernel@lumenite_Kernel.fx");
+        Eq("GTA IV: Provider 5 gilt wirklich", 5, PresetEdit.Provider(gta));
+        Eq("GTA IV: Angabe beim Effekt entfernt, andere bleibt", "PreprocessorDefinitions=X=1", gta.Skip(gta.IndexOf("[DLSS5_Feed.fx]")).First(x => x.StartsWith("Pre")));
+        gta[gta.IndexOf("PreprocessorDefinitions=X=1")] = "PreprocessorDefinitions=DLSS5_MV_PROVIDER=3";
+        Check("GTA IV: fehlende Bewegungserkennung erkannt", PresetEdit.NoMotion(gta));
         PresetEdit.Define(empty, "RESHADE_DEPTH_INPUT_IS_REVERSED", "0");
         Eq("Tiefenrichtung neben Provider", 5, PresetEdit.Provider(empty));
 

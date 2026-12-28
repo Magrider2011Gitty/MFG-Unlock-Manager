@@ -97,7 +97,7 @@ namespace MFGUnlockManager
                     string hrs = Path.Combine(g.ExeDir, "host64", "ReShade.log");
                     bool fresh = File.Exists(hrs) && (File.GetLastWriteTime(hrs) >= g.RunStart.AddSeconds(-5) || new FileInfo(hrs).Length != g.HostLen0);
                     NrVerdict v = fresh ? LogParse.Verdict(ReadShared(hrs)) : null;
-                    if (v != null && v.Engaged) add("nr", "DLSS 5 aktiv" + (v.FpsWith > 0 ? " · ca. " + v.FpsWith + " FPS laut RenoDX" : ""), StGreen);
+                    if (v != null && v.Engaged) add("nr", "DLSS 5 aktiv", StGreen);
                     else if (fresh) add("nr", "DLSS 5: Helfer läuft, wartet auf Bilder …", StYellow);
                     else if (secs > 90) add("nr", "DLSS 5: Helfer läuft nicht – Pos1 › Add-ons › DLSS 5 Feed", StRed);
                     else add("nr", "DLSS 5: Helfer startet …", StGray);

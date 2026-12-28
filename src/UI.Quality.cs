@@ -329,7 +329,8 @@ namespace MFGUnlockManager
                 if (dd < 0) r.Add("  Tiefenrichtung: noch nicht gemessen (MFG Probe ab 0.3.0, einmal eine Szene spielen).");
                 else if (dd == DepthSetting(g, l)) r.Add("  ✓ Tiefenrichtung stimmt (gemessen: " + (dd == 1 ? "umgekehrt" : "üblich") + ").");
                 else r.Add("  ✗ Tiefe wird falsch herum gelesen (gemessen: " + (dd == 1 ? "umgekehrt" : "üblich") + ") – Kanten bewegter Objekte ziehen dann nach.");
-                if (PresetEdit.Provider(l) == PresetEdit.Lumenite && FeedPanel.HasBuiltInMotion(g)) r.Add("  ⚠ Bewegungsvektoren kommen von LumeniteFX – der Feeder empfiehlt inzwischen seinen eingebauten Schätzer (genauer bei Bewegung).");
+                if (PresetEdit.NoMotion(l)) r.Add("  ✗ Keine Bewegungserkennung aktiv: Der Effekt erwartet LumeniteFX, das ist aber ausgeschaltet. DLSS 5 läuft so mit schlechterem Bild in Bewegung.");
+                else if (PresetEdit.Provider(l) == PresetEdit.Lumenite && FeedPanel.HasBuiltInMotion(g)) r.Add("  ⚠ Bewegungsvektoren kommen von LumeniteFX – der Feeder empfiehlt inzwischen seinen eingebauten Schätzer (genauer bei Bewegung).");
                 HotKey k = FeedPanel.ReadToggle(g);
                 r.Add(k != null ? "  Taste " + k + " schaltet DLSS 5 an/aus." : "  ⚠ Keine Taste für DLSS 5 an/aus eingerichtet.");
                 string cfg = FeedPanel.CfgPath(g);
