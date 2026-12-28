@@ -1316,7 +1316,11 @@ namespace MFGUnlockManager
                     : api.Contains("Vulkan") ? "Vulkan-Spiel: ReShade wird hier über den Vulkan-Layer des offiziellen Setups installiert – im Menü von „ReShade“ „Offizielles Setup starten“ wählen."
                     : "Grafik-API " + api + " wird vom automatischen Einrichten nicht unterstützt – bitte das offizielle ReShade-Setup nutzen.");
             string dest = Path.Combine(g.ExeDir, name);
-            if (File.Exists(dest) && !IsReShadeFile(dest))
+            // Eine 64-Bit-Datei in einem 32-Bit-Spiel (oder umgekehrt) kann das Spiel nie laden, z. B. ein von DLSS5-Autopilot
+            // zurückgelegtes RTXMFG in GTA IV: nicht davor kapitulieren, sondern sichern und ersetzen
+            if (File.Exists(dest) && !IsReShadeFile(dest) && (g.Is32 ? IsPe64(dest) : IsPe32(dest)))
+                say(name + " ist eine " + (g.Is32 ? "64" : "32") + "-Bit-Datei und in diesem Spiel nutzlos – sie wird gesichert und ersetzt.");
+            else if (File.Exists(dest) && !IsReShadeFile(dest))
             {
                 string alt = api.Contains("DX12") ? "d3d12.dll" : api.Contains("DX11") ? "d3d11.dll" : null;
                 if (alt == null || File.Exists(Path.Combine(g.ExeDir, alt)))

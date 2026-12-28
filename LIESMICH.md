@@ -130,6 +130,9 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.62 – Unpassende dxgi.dll blockiert nicht mehr
+- Liegt neben einem 32-Bit-Spiel eine 64-Bit-`dxgi.dll` (oder umgekehrt), kann das Spiel sie nie laden. Das Tool sichert sie jetzt und setzt ReShade an ihre Stelle, statt mit „gehört bereits einer anderen Mod“ abzubrechen. In GTA IV passierte das, nachdem DLSS5 Autopilot beim Entfernen ein altes RTXMFG zurückgelegt hatte.
+
 ## Änderungen in 3.61 – Bewegungserkennung lief in manchen Spielen nicht
 - **Behoben:** Stand die Bewegungsquelle zusätzlich im Abschnitt `[DLSS5_Feed.fx]` des ReShade-Presets (zum Beispiel nach DLSS5 Autopilot), blieb „Empfohlen einstellen“ dort wirkungslos und schaltete zugleich LumeniteFX ab. DLSS 5 lief dann ganz ohne Bewegungsvektoren. Beide Stellen werden jetzt gemeinsam geändert.
 - **Diagnose:** meldet „Keine Bewegungserkennung aktiv“, wenn der Effekt LumeniteFX erwartet, es aber aus ist.

@@ -1398,6 +1398,8 @@ namespace MFGUnlockManager
             "dgVoodoo2 meldet dem Spiel jetzt ", "dgVoodoo2 now reports to the game ",
             " GB Grafikspeicher. Bitte im Spiel die Texturqualität prüfen.", " GB of video memory. Please check the texture quality in the game.",
             "  ✗ Keine Bewegungserkennung aktiv: Der Effekt erwartet LumeniteFX, das ist aber ausgeschaltet. DLSS 5 läuft so mit schlechterem Bild in Bewegung.", "  ✗ No motion estimation active: the effect expects LumeniteFX, but that is switched off. DLSS 5 then looks worse in motion.",
+            " ist eine 64-Bit-Datei und in diesem Spiel nutzlos – sie wird gesichert und ersetzt.", " is a 64-bit file and useless in this game – it is backed up and replaced.",
+            " ist eine 32-Bit-Datei und in diesem Spiel nutzlos – sie wird gesichert und ersetzt.", " is a 32-bit file and useless in this game – it is backed up and replaced.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",
