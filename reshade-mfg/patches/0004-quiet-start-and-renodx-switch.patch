@@ -1,0 +1,113 @@
+diff --git a/ReShade.vcxproj b/ReShade.vcxproj
+index eff7f78..9983439 100644
+--- a/ReShade.vcxproj
++++ b/ReShade.vcxproj
+@@ -538,6 +538,9 @@
+     <ClCompile Include="mfg\mfg_bundle.cpp">
+       <AdditionalIncludeDirectories>$(SolutionDir)mfg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+     </ClCompile>
++    <ClCompile Include="mfg\mfg_guard.cpp">
++      <AdditionalIncludeDirectories>$(SolutionDir)mfg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
++    </ClCompile>
+     <ClCompile Include="mfg\mfg_probe.cpp">
+       <ForcedIncludeFiles>reshade.hpp;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+       <PreprocessorDefinitions>BUILTIN_ADDON;FEED_BUILD_ID="$(MfgFeedId)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
+diff --git a/source/addon.cpp b/source/addon.cpp
+index 105d9ee..e7703a5 100644
+--- a/source/addon.cpp
++++ b/source/addon.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include "reshade.hpp"
+ #include "addon_manager.hpp"
++#include "../mfg/mfg_guard.hpp"
+ #include "runtime.hpp"
+ #include "dll_log.hpp"
+ #include "ini_file.hpp"
+@@ -15,6 +16,7 @@
+ void ReShadeLogMessage([[maybe_unused]] void *module, int level, const char *message)
+ {
+ #if RESHADE_ADDON
++	mfg::renodx_log(message);
+ 	if (reshade::addon_info *const info = reshade::find_addon(module))
+ 		reshade::log::message(static_cast<reshade::log::level>(level), "[%.*s] %s", static_cast<int>(info->name.size()), info->name.c_str(), message);
+ 	else
+diff --git a/source/addon_manager.cpp b/source/addon_manager.cpp
+index d493d02..5536489 100644
+--- a/source/addon_manager.cpp
++++ b/source/addon_manager.cpp
+@@ -10,6 +10,7 @@
+ #include "dll_log.hpp"
+ #include "ini_file.hpp"
+ #include "../mfg/mfg_bundle.hpp"
++#include "../mfg/mfg_guard.hpp"
+ #include <algorithm> // std::find, std::find_if, std::remove, std::remove_if
+ #include <Windows.h>
+ 
+@@ -148,6 +149,9 @@ void reshade::load_addons()
+ 	// Only load add-ons the first time a reference is added
+ 	if (InterlockedIncrement(&s_reference_count) != 1)
+ 		return;
++	// MFG Unlock Manager: still there from a device the game dropped while it was starting
++	if (mfg::addons_kept())
++		return;
+ 
+ 	ini_file &config = global_config();
+ 
+@@ -350,6 +354,8 @@ void reshade::unload_addons()
+ 	// Only unload add-ons after the last reference to the manager was released
+ 	if (InterlockedDecrement(&s_reference_count) != 0)
+ 		return;
++	if (mfg::keep_addons())
++		return;
+ 
+ #if RESHADE_ADDON == 1
+ 	// There are no add-ons to unload ...
+diff --git a/source/runtime.cpp b/source/runtime.cpp
+index b64f201..27ac6e3 100644
+--- a/source/runtime.cpp
++++ b/source/runtime.cpp
+@@ -14,6 +14,7 @@
+ #include "ini_file.hpp"
+ #include "addon_manager.hpp"
+ #include "../mfg/mfg_bundle.hpp"
++#include "../mfg/mfg_guard.hpp"
+ #include "platform_utils.hpp"
+ #include "reshade_api_object_impl.hpp"
+ #include <set>
+@@ -675,6 +676,9 @@ void reshade::runtime::on_reset()
+ }
+ void reshade::runtime::on_present()
+ {
++#if RESHADE_ADDON
++	mfg::present();
++#endif
+ 	if (!_is_initialized)
+ 		return;
+ 
+diff --git a/source/windows/user32_input.cpp b/source/windows/user32_input.cpp
+index 48d3a57..50154eb 100644
+--- a/source/windows/user32_input.cpp
++++ b/source/windows/user32_input.cpp
+@@ -11,6 +11,8 @@
+ #include <concurrent_unordered_map.h>
+ #include <cstring> // std::memset
+ #include <algorithm> // std::any_of
++#include "../../mfg/mfg_guard.hpp"
++#include <intrin.h>
+ #include <Windows.h>
+ 
+ extern bool is_uwp_app();
+@@ -625,6 +627,12 @@ extern "C" auto WINAPI HookGetKeyState(int vKey) -> SHORT
+ }
+ extern "C" auto WINAPI HookGetAsyncKeyState(int vKey) -> SHORT
+ {
++#if RESHADE_ADDON
++	// MFG Unlock Manager: the menu switches RenoDX DLSS5 through the key that add-on polls
++	if (mfg::fake_key(vKey, _ReturnAddress()))
++		return static_cast<SHORT>(0x8000);
++#endif
++
+ 	// Valid keyboard keys are between 8 and 255
+ 	if ((vKey & 0xF8) != 0)
+ 	{

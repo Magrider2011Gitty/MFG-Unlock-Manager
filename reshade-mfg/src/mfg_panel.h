@@ -92,9 +92,30 @@ static bool MfgSimpleRow(int i)
     for (const char *r : kMfgRows) if (strcmp(kBridge[i].label, r) == 0) return BridgeKey(i) != nullptr;
     return false;
 }
+// Der wahre Zustand von RenoDX DLSS5 im laufenden Spiel (auch nach F6): 1 an, 0 aus, -1 unbekannt
+#ifdef MFG_PANEL_NATIVE
+#include "mfg_guard.hpp"
+static int  MfgRenoState() { return mfg::renodx_state(); }
+static int  MfgRenoKey()   // seine Umschalttaste, 0 = keine belegt
+{
+    static ULONGLONG next = 0;
+    static int       key = VK_F6;
+    const ULONGLONG  now = GetTickCount64();
+    if (now < next) return key;
+    next = now + 2000;
+    char v[16] = "";
+    size_t n = sizeof(v) - 1;
+    key = reshade::get_config_value(nullptr, "RenoDX.DLSS5", "NRToggleKey", v, &n) && v[0] != '\0' ? atoi(v) : VK_F6;
+    return key;
+}
+#else
+static int  MfgRenoState() { return -1; }
+#endif
+
 static bool MfgRowShown(int i, bool all)
 {
     if (BridgeKey(i) == nullptr) return false;
+    if (MfgRenoState() >= 0 && strcmp(kBridge[i].label, "Neural rendering") == 0) return false;   // dafür gibt es den großen Schalter
     if (MfgSimpleRow(i)) return !all;     // steht schon oben
     const BridgeItem &it = kBridge[i];
     return all && (it.need_row < 0 || static_cast<int>(g_br[it.need_row]) == it.need_item);
@@ -298,6 +319,19 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         // ---- Großer Schalter: DLSS 5 an/aus
         const reshade::api::effect_technique tech = rt->find_technique(kMfgFx, kMfgTech);
         const int  nrow = native && g_br_backend != BR_BACKEND_NONE ? MfgNeuralRow() : -1;
+#ifdef MFG_PANEL_NATIVE
+        // RenoDX nimmt das Umschalten im Spiel nur über seine Taste an; die Datei liest es erst beim nächsten Start
+        const bool live = native && nrow >= 0 && MfgRenoState() >= 0 && MfgRenoKey() != 0;
+        const bool busy = live && mfg::renodx_busy(), mute = live && !busy && mfg::renodx_failed();
+        if (live)
+        {
+            const float now = static_cast<float>(MfgRenoState());
+            if (now != g_br[nrow] && g_panel_env.log != nullptr) g_panel_env.log("[panel] RenoDX DLSS5 reports: %s", now != 0.0f ? "on" : "off");
+            g_br[nrow] = g_br_saved[nrow] = now;
+        }
+#else
+        const bool live = false, busy = false, mute = false;
+#endif
         const bool have = native ? nrow >= 0 : tech.handle != 0, on = native ? nrow >= 0 && g_br[nrow] != 0.0f : have && rt->get_technique_state(tech);
         const bool running  = g_panel_env.running == nullptr || g_panel_env.running();
         const bool starting = g_panel_env.starting != nullptr && g_panel_env.starting();
@@ -318,6 +352,10 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
             const float  h = S(64.0f);
             if (ImGui::InvisibleButton("##mfgtoggle", ImVec2(cw, h), ImGuiButtonFlags_None) && have)
             {
+#ifdef MFG_PANEL_NATIVE
+                if (live) mfg::renodx_toggle(MfgRenoKey());
+                else
+#endif
                 if (native)
                 {
                     g_br[nrow] = on ? 0.0f : 1.0f;
@@ -329,7 +367,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
                     rt->set_technique_state(tech, !on);
                     rt->save_current_preset();
                 }
-                if (g_panel_env.log != nullptr) g_panel_env.log("[panel] DLSS 5 switched %s", on ? "off" : "on");
+                if (g_panel_env.log != nullptr) g_panel_env.log(live ? "[panel] asked RenoDX DLSS5 to switch %s" : "[panel] DLSS 5 switched %s", on ? "off" : "on");
             }
             const bool   hot = ImGui::IsItemHovered(ImGuiHoveredFlags_None) && have;
             const ImVec2 q(p.x + cw, p.y + h);
@@ -337,6 +375,9 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
             dl->AddRect(p, q, on || hot ? c_accent : c_border, S(8.0f), 1.2f * s, ImDrawFlags_None);
             const char *title = on ? MfgT("DLSS 5 ist an", "DLSS 5 is on") : MfgT("DLSS 5 ist aus", "DLSS 5 is off");
             const char *sub = native && nrow < 0 ? MfgT("RenoDX DLSS5 fehlt", "RenoDX DLSS5 is missing")
+                            : mute ? MfgT("RenoDX reagiert nicht, bitte F6 drücken", "RenoDX does not answer, please press F6")
+                            : busy ? MfgT("wird umgeschaltet …", "switching …")
+                            : live && on ? MfgT("läuft über das DLSS des Spiels", "running through the game's own DLSS")
                             : native && !on ? MfgT("Du siehst das normale Spielbild", "You see the game's normal picture")
                             : native && !BridgeLive() && !g_br_rowlive[nrow] ? MfgT("gilt ab dem nächsten Spielstart", "counts from the next start of the game")
                             : native ? MfgT("über das DLSS des Spiels", "through the game's own DLSS")

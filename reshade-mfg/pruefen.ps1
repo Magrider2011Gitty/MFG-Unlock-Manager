@@ -80,6 +80,46 @@ if ($Bits -eq 64) {
   }
 }
 
+# 1d. RenoDX im laufenden Spiel umschalten: Der Schalter im Menü löst seine Taste aus und folgt seinem wahren Zustand
+if ($Bits -eq 64) {
+  $ds = Neu 'schalter' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`nNativeDlss=1`r`n"
+  Copy-Item mfg-renotest.dll "$ds\renodx-dlss5x.addon64"; Add-Content "$ds\ReShade.ini" $rx
+  $env:MFG_STEPS = "w9000 k119 w1500 s$d\umschalten-an.bmp c1240,110 w900 s$d\umschalten-aus.bmp c1240,110 w900 c1240,110 w900 k119 w800"
+  $o = & "$ds\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $es = $LASTEXITCODE
+  $ls = Get-Content "$ds\ReShade.log" -Raw; $fs = Get-Content "$ds\dlss5-feed.log" -Raw; $is = Get-Content "$ds\ReShade.ini" -Raw
+  $um = @([regex]::Matches($ls, 'NR toggled (ON|OFF)') | ForEach-Object { $_.Groups[1].Value }) -join ','
+  Write-Host "CMP Umschalten: Ende=$es RenoDX=$um"
+  Soll ($es -eq 0 -and $um -eq 'OFF,ON,OFF') 'Schalter im Menü schaltet RenoDX im laufenden Spiel'
+  Soll ($fs -match 'RenoDX DLSS5 reports: off' -and $fs -match 'RenoDX DLSS5 reports: on' -and $is -match 'NeuralUplift=1') 'Menü zeigt den wahren Zustand von RenoDX'
+  if ($um -ne 'OFF,ON,OFF') { $fs -split "`n" | Select-Object -Last 20 | ForEach-Object { Write-Host "CMP   $_" } }
+}
+
+# 1e. Spielstart wie in RDR: mehrere Geräte werden verworfen, und der Absturzmelder des Spiels hört bei jedem Speicherfehler mit
+if ($Bits -eq 64) {
+  Remove-Item env:MFG_STEPS -ErrorAction SilentlyContinue; $env:MFG_RDR = '1'
+  $mu = "$PWD\mfgu"; New-Item -ItemType Directory -Force $mu | Out-Null
+  gh release download -R mavismmg/MFGAdaUnlock-RenoDx -D $mu 2>&1 | Out-Host
+  Get-ChildItem $mu -Filter *.zip | ForEach-Object { Expand-Archive $_.FullName "$mu\zip" -Force }
+  $mfgu = Get-ChildItem $mu -Recurse -Filter '*mfgunlock*.addon64' | Select-Object -First 1
+  Write-Host "CMP MFG Unlock: $($mfgu.FullName) $($mfgu.Length)"
+  foreach ($fall in 'bisher', 'ruhig', 'schreiber') {
+    $dr = Neu "start-$fall" ("[MFG_UNLOCK]`r`nFeeder=1`r`nNativeDlss=1`r`n" + $(if ($fall -eq 'bisher') { "KeepAddons=0`r`n" } else { '' }))
+    Remove-Item "$dr\iw3sp.exe"; Copy-Item mfg-d3d12test.exe "$dr\Spiel.exe"
+    if ($mfgu) { Copy-Item $mfgu.FullName "$dr\renodx-mfgunlock.addon64" }
+    Copy-Item mfg-renotest.dll "$dr\renodx-dlss5x.addon64"
+    $env:RENOTEST_AV = $(if ($fall -eq 'schreiber') { '1' } else { $null })
+    Push-Location $dr; $o = & "$dr\Spiel.exe" 15; $er = $LASTEXITCODE; Pop-Location
+    $lr = Get-Content "$dr\ReShade.log" -Raw
+    $laden = ([regex]::Matches($lr, 'Loading add-on from .*renodx-dlss5x')).Count
+    Write-Host "CMP Start ${fall}: Ende=$er geladen=$laden $o"
+    $lr -split "`n" | Select-String 'MFG: ' | ForEach-Object { Write-Host "CMP   $_" }
+    if ($fall -eq 'bisher') { Soll ($er -eq 0 -and $laden -ge 3) 'Gegenprobe: ohne die Neuerung wird bei jedem Gerät neu geladen' }
+    if ($fall -eq 'ruhig') { Soll ($er -eq 0 -and $laden -eq 1 -and $lr -match 'the add-ons stay loaded') 'Add-ons werden beim Spielstart nur einmal geladen'; Soll ("$o" -match 'MELDER 0') 'Kein Speicherfehler beim Start, der Melder des Spiels bleibt still' }
+    if ($fall -eq 'schreiber') { Soll ($lr -match 'MFG: caught access violation at .*renotest') 'Abgefangener Fehler wird mit Verursacher aufgeschrieben' }
+  }
+  Remove-Item env:MFG_RDR, env:RENOTEST_AV -ErrorAction SilentlyContinue
+}
+
 # 2. Ohne Schalter bleibt der Feeder aus (ReShade allein, z. B. für MFG)
 Remove-Item env:MFG_TWICE -ErrorAction SilentlyContinue; $env:MFG_STEPS = "k119 w300 s$PWD\ohne\bild.bmp"
 $d2 = Neu 'ohne' ''

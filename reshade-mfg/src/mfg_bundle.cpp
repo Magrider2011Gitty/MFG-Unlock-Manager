@@ -10,6 +10,7 @@
 #include "dll_resources.hpp"
 #include "ini_file.hpp"
 #include "mfg_bundle.hpp"
+#include "mfg_guard.hpp"
 #include <algorithm>
 #include <cstring>
 #include <cwctype>
@@ -46,6 +47,7 @@ namespace
 
 void mfg::load(const std::vector<std::string> &disabled_addons)
 {
+	guard_start();
 	for (part &p : s_parts)
 	{
 		bool on = p.on_by_default;
@@ -90,6 +92,7 @@ void mfg::load(const std::vector<std::string> &disabled_addons)
 
 void mfg::unload()
 {
+	guard_flush();
 	for (part &p : s_parts)
 	{
 		if (!p.active)
@@ -116,6 +119,7 @@ void mfg::unload()
 
 void mfg::detach()
 {
+	guard_stop();
 	for (part &p : s_parts)
 	{
 		if (p.started)

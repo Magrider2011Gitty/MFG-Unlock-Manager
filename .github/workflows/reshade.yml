@@ -8,7 +8,7 @@ on:
       fassungen: { description: 'Nur prüfen, z. B. „RESHADE=v6.10.0 FEEDER=v2.1.0“ (kein Release)', required: false, default: '' }
   push:
     branches: [ main, eigenes-opti, bewegung, mfg-reshade, mfg-dxvk, dxvk-ende, frueh ]   # Arbeitszweige: nur bauen und prüfen
-    paths: [ 'reshade-mfg/**', 'feeder-patches/**', 'probe/**', 'tools/fxwarm/**', 'tools/d3d12test/**', 'tools/quelle.sh', '.github/workflows/reshade.yml' ]
+    paths: [ 'reshade-mfg/**', 'feeder-patches/**', 'probe/**', 'tools/fxwarm/**', 'tools/d3d12test/**', 'tools/renotest/**', 'tools/quelle.sh', '.github/workflows/reshade.yml' ]
 permissions:
   contents: write
 env:
@@ -85,8 +85,10 @@ jobs:
         run: |
           cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:mfg-fxwarm.exe /link d3d11.lib dxgi.lib user32.lib gdi32.lib || exit 1
           cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\d3d12test\d3d12test.cpp /Fe:mfg-d3d12test.exe /link d3d12.lib dxgi.lib user32.lib || exit 1
+          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /LD tools\renotest\renotest.cpp /Fe:mfg-renotest.dll /link user32.lib || exit 1
       - name: Prüfen
         shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue | Out-Null
           .\reshade-mfg\pruefen.ps1 -Bits ${{ matrix.bits }}

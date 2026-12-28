@@ -17,8 +17,22 @@ static std::string lies(const char *p)
     fclose(f); return s;
 }
 
+// Wie RDR: Der Absturzmelder des Spiels hört als Erster mit und schlägt auch bei Fehlern an, die danach abgefangen werden
+static long g_av = 0; static void *g_av_wo = nullptr;
+static LONG CALLBACK melder(EXCEPTION_POINTERS *e)
+{
+    if (e->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && InterlockedIncrement(&g_av) == 1) g_av_wo = e->ExceptionRecord->ExceptionAddress;
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+static void wegwerfgeraet(IDXGIAdapter *ad)
+{
+    ID3D12Device *d = nullptr; ID3D12CommandQueue *q = nullptr; D3D12_COMMAND_QUEUE_DESC qd = {};
+    if (SUCCEEDED(D3D12CreateDevice(ad, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&d)))) { d->CreateCommandQueue(&qd, IID_PPV_ARGS(&q)); Sleep(900); if (q) q->Release(); d->Release(); }
+}
+
 int main(int argc, char **argv)
 {
+    const bool rdr = getenv("MFG_RDR") != nullptr;
     const DWORD secs = argc > 1 ? atoi(argv[1]) : 60;
     if (argc > 2 && LoadLibraryA(argv[2]) == nullptr) { printf("DLL fehlt\n"); return 20; }
     WNDCLASSA wc = {}; wc.lpfnWndProc = DefWindowProcA; wc.hInstance = GetModuleHandleA(nullptr); wc.lpszClassName = "d3d12test"; RegisterClassA(&wc);
@@ -26,6 +40,7 @@ int main(int argc, char **argv)
     HWND wnd = CreateWindowA("d3d12test", "d3d12test", WS_POPUP | WS_VISIBLE, 0, 0, w, h, nullptr, nullptr, wc.hInstance, nullptr);
     IDXGIFactory4 *fac; PRUEFE(CreateDXGIFactory1(IID_PPV_ARGS(&fac)), 1);
     IDXGIAdapter *ad; PRUEFE(fac->EnumWarpAdapter(IID_PPV_ARGS(&ad)), 2);
+    if (rdr) { wegwerfgeraet(ad); AddVectoredExceptionHandler(1, melder); wegwerfgeraet(ad); wegwerfgeraet(ad); }
     ID3D12Device *dev; PRUEFE(D3D12CreateDevice(ad, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&dev)), 3);
     D3D12_COMMAND_QUEUE_DESC qd = {}; ID3D12CommandQueue *q; PRUEFE(dev->CreateCommandQueue(&qd, IID_PPV_ARGS(&q)), 4);
     DXGI_SWAP_CHAIN_DESC1 sd = {}; sd.Width = w; sd.Height = h; sd.Format = DXGI_FORMAT_R8G8B8A8_UNORM; sd.SampleDesc.Count = 1;
@@ -60,9 +75,10 @@ int main(int argc, char **argv)
         q->Signal(fe, ++n); if (fe->GetCompletedValue() < n) { fe->SetEventOnCompletion(n, ev); WaitForSingleObject(ev, 10000); }
         Sleep(10);
         // Sobald der Feeder das erste Bild bekommen hat, noch fünf Sekunden weiter
-        if (schluss == 0 && GetTickCount64() > sieh) { sieh = GetTickCount64() + 1000; if (lies("dlss5-feed.log").find("opening same-device") != std::string::npos) schluss = GetTickCount64() + 5000; }
+        if (!rdr && schluss == 0 && GetTickCount64() > sieh) { sieh = GetTickCount64() + 1000; if (lies("dlss5-feed.log").find("opening same-device") != std::string::npos) schluss = GetTickCount64() + 5000; }
     }
     printf("%llu Bilder\n", n);
     sc->Release(); s1->Release();
+    if (rdr) { printf("MELDER %ld\n", g_av); return 0; }
     return schluss != 0 ? 0 : 30;
 }
