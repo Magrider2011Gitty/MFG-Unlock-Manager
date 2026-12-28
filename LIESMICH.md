@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.58 – Diagnose und „Funktionierender Stand“
+- Spiele mit eigenem DLSS werden an ihren Dateien erkannt. Die Diagnose zeigt die Feeder-Warnungen dort auch dann nicht mehr, wenn der Feeder-Effekt von Anfang an aus war.
+- Ein Lauf, der laut RenoDX DLSS5 mit einem Absturz endete, wird nicht mehr als „Funktionierender Stand“ gemerkt.
+
 ## Änderungen in 3.57 – Absturz in Spielen mit eigenem DLSS behoben
 - **Behoben („ReShade mit MFG“ r5, eigener Feeder r5):** War der Feeder-Effekt schon beim Spielstart eingeschaltet, meldete sich der Feeder bei NVIDIAs DLSS an, bevor das Spiel sein eigenes geladen hatte. Danach startete das DLSS des Spiels nicht mehr und es stürzte in `sl.dlss_g.dll` ab (gesehen in Red Dead Redemption). Der Feeder schaut jetzt vorher in die Spielordner statt nur auf bereits geladene Dateien. Neuer Prüflauf mit DirectX 12 dafür.
 - **Nur 2x möglich:** Spiele mit Streamline vor 2.7 kennen keine Multi Frame Generation. Das Tool zeigt dort jetzt „nur 2x möglich“ statt „4x erzwungen“.

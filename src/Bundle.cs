@@ -112,6 +112,23 @@ namespace MFGUnlockManager
             Profiles.Accept(dest);
         }
 
+        // DirectX-12-Spiel mit eigenem DLSS, an denselben Dateien erkannt wie im Feeder (feeder-patches/0008)
+        public static bool NativeFiles(GameEntry g)
+        {
+            if (g.ExeDir == null || g.Is32 || !(g.Api ?? "").Contains("DX12")) return false;
+            try
+            {
+                string cfg = Path.Combine(g.AddonDir ?? g.ExeDir, FeedPanel.Cfg);
+                if (File.Exists(cfg) && File.ReadAllLines(cfg).Any(l => l.Replace(" ", "").Equals("native_dlss_ok=1", StringComparison.OrdinalIgnoreCase))) return false;
+                string hint = Ini.Read(Path.Combine(g.ExeDir, "ReShade.ini"), Section, "NativeDlss") ?? "";
+                if (hint == "0") return false;
+                if (hint == "1" || hint == "2" || g.ShipsDlss) return true;
+                return g.SlFiles.Select(f => Path.GetDirectoryName(f)).Concat(new[] { g.ExeDir })
+                    .Any(d => File.Exists(Path.Combine(d, "sl.dlss.dll")) || File.Exists(Path.Combine(d, "sl.dlss_d.dll")));
+            }
+            catch { return false; }
+        }
+
         // Sagt dem Feeder vor dem ersten Bild, dass das Spiel eigenes DLSS mitbringt (es lädt es oft erst nach dem Hauptmenü)
         public static void NativeHint(GameEntry g)
         {

@@ -203,8 +203,7 @@ namespace MFGUnlockManager
                     foreach (string h in hits.Skip(Math.Max(0, hits.Count - 15))) sb.AppendLine("    " + h.Trim());
                 }
 
-                string crash = Path.Combine(g.AddonDir ?? dir, "RenoDX-DLSS5-crash.log"), feedNow = Path.Combine(dir, "dlss5-feed.log");
-                string crashIn = File.Exists(crash) && !g.Running && Math.Abs((File.GetLastWriteTime(crash) - File.GetLastWriteTime(rl)).TotalMinutes) < 2 ? LogParse.CrashModule(ReadShared(crash)) : "";
+                string feedNow = Path.Combine(dir, "dlss5-feed.log"), crashIn = g.Running ? "" : LastCrash(g, rl);
                 bool took = File.Exists(feedNow) && LogParse.FeederTookNgx(ReadShared(feedNow), rsText);
                 if (crashIn.Length > 0) { sb.AppendLine(); sb.AppendLine("✗ LETZTER LAUF: Absturz in " + crashIn + "."); }
                 if (took) sb.AppendLine("  → Ursache: Der Feeder hat sich vor dem Spiel bei NVIDIAs DLSS angemeldet, danach startete das DLSS des Spiels nicht mehr. Behoben ab „ReShade mit MFG“ r5 – bitte aktualisieren.");

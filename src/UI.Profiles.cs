@@ -38,12 +38,26 @@ namespace MFGUnlockManager
         }
 
         // Nach dem Beenden: lief es? Dann Stand merken (Hintergrund-Thread)
+        // Modul, in dem der Lauf zu dieser ReShade.log abstürzte (laut RenoDX DLSS5), sonst leer
+        static string LastCrash(GameEntry g, string reshadeLog)
+        {
+            try
+            {
+                string f = Path.Combine(g.AddonDir ?? g.ExeDir, "RenoDX-DLSS5-crash.log");
+                if (!File.Exists(f) || !File.Exists(reshadeLog)) return "";
+                return Math.Abs((File.GetLastWriteTime(f) - File.GetLastWriteTime(reshadeLog)).TotalMinutes) < 2 ? LogParse.CrashModule(ReadShared(f)) : "";
+            }
+            catch { return ""; }
+        }
+
         void AutoGood(GameEntry g)
         {
             try
             {
                 if (settings.Get("good.auto") == "0") return;
                 Thread.Sleep(3000);   // Logs fertig schreiben lassen
+                string crash = LastCrash(g, Path.Combine(g.ExeDir, "ReShade.log"));
+                if (crash.Length > 0) { Log("✗ " + g.Name + ": Absturz in " + crash + " – dieser Stand wird nicht als funktionierend gemerkt."); return; }
                 List<string> why = new List<string>();
                 if (g.SawMfg) why.Add("MFG " + g.MultText);
                 if (g.SawNr || (HostLogFresh(g) && FeederHostEngaged(g))) why.Add("DLSS 5");

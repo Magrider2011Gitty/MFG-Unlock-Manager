@@ -1381,6 +1381,8 @@ namespace MFGUnlockManager
             "  → Ursache: Der Feeder hat sich vor dem Spiel bei NVIDIAs DLSS angemeldet, danach startete das DLSS des Spiels nicht mehr. Behoben ab „ReShade mit MFG“ r5 – bitte aktualisieren.", "  → Cause: the Feeder signed in to NVIDIA's DLSS before the game did, after which the game's own DLSS no longer started. Fixed from \"ReShade with MFG\" r5 on – please update.",
             "Dieses Spiel kann nur 2x: Sein Streamline", "This game can only do 2x: its Streamline",
             " kennt noch keine Multi Frame Generation (die gibt es ab 2.7). „Erzwingen“ hat hier keine Wirkung.", " has no multi frame generation yet (available from 2.7). \"Force\" has no effect here.",
+            ": Absturz in ", ": crash in ",
+            " – dieser Stand wird nicht als funktionierend gemerkt.", " – this state is not saved as working.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "Standard", "Default",
             "Pos1", "Home",

@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -233,6 +234,17 @@ namespace MFGUnlockManager
             I18n.En = false;
             Bundle.Enable(g, log); RefreshGameState(g); UpdateDetail();
             Must(Bundle.Active(g) && !g.Outdated.Contains("ReShade") && ckText[0].Text.Contains("ReShade mit MFG"), "umgeschaltet: " + ckText[0].Text);
+            // Eigenes DLSS wird an den Dateien erkannt, auch wenn der Feeder nichts dazu geschrieben hat
+            g.FeedPresent = true; bool vorher = NativeRun(g);
+            File.WriteAllText(Path.Combine(d, "sl.dlss.dll"), "Attrappe"); bool mit = NativeRun(g);
+            StringBuilder q = new StringBuilder(); AppendQuality(q, g);
+            Must(!vorher && mit && q.ToString().Contains("eigenes DLSS") && !q.ToString().Contains("Tiefe wird falsch"), "eigenes DLSS ohne Log erkannt, keine Feeder-Warnungen");
+            File.Delete(Path.Combine(d, "sl.dlss.dll"));
+            // Absturz: Stand wird nicht gemerkt
+            File.WriteAllText(Path.Combine(d, "ReShade.log"), ""); File.WriteAllText(Path.Combine(d, "RenoDX-DLSS5-crash.log"), "[session] v10 pid=1\n[first-chance] v10 code=0xC0000005 at=sl.dlss_g.dll+0x1 addon-module=no\n");
+            g.SawMfg = true; AutoGood(g);
+            Must(LastCrash(g, Path.Combine(d, "ReShade.log")) == "sl.dlss_g.dll" && Profiles.Load(g) == null, "Absturz wird nicht als funktionierender Stand gemerkt");
+            g.SawMfg = false; File.Delete(Path.Combine(d, "ReShade.log")); File.Delete(Path.Combine(d, "RenoDX-DLSS5-crash.log"));
             Bundle.Disable(g, log); RefreshGameState(g);
             Must(Components.Sha256(dll) == alt, "zurück: genau die fremde Datei");
             OnGameUpdate(null, EventArgs.Empty);

@@ -287,8 +287,11 @@ namespace MFGUnlockManager
         }
 
         // Lief der Feeder zuletzt in einem Spiel mit eigenem DLSS? Dann gelten seine Regeln (Tiefe, Bewegung, Taste) hier nicht.
+        // Zuerst zählen die Dateien des Spiels: Ist der Feeder-Effekt aus, steht im Log des Feeders nichts davon.
         internal static bool NativeRun(GameEntry g)
         {
+            if (!g.FeedPresent || g.ExeDir == null) return false;
+            if (Bundle.NativeFiles(g)) return true;
             try { string f = g.FeedPresent && g.ExeDir != null ? Path.Combine(g.AddonDir ?? g.ExeDir, "dlss5-feed.log") : null; return f != null && File.Exists(f) && LogParse.NativeDlss(ReadShared(f)); }
             catch { return false; }
         }
