@@ -126,12 +126,28 @@ namespace MFGUnlockManager
             else say("dgVoodoo.conf: OutputAPI=d3d11_fl11_0, DisableAndPassThru=false, VideoCard=internal3D, VRAM 1 GB, Wasserzeichen aus");
         }
 
+        // Grafikspeicher, den dgVoodoo dem Spiel meldet, in MB (0 = nicht lesbar)
+        public static int VramOf(string conf)
+        {
+            if (!File.Exists(conf)) return 0;
+            return LogParse.Megabytes(Ini.Read(conf, "DirectX", "VRAM"));
+        }
+
+        public static void SetVram(string exeDir, int mb)
+        {
+            string conf = Path.Combine(exeDir, "dgVoodoo.conf");
+            if (!File.Exists(conf)) throw new Exception("Keine dgVoodoo.conf neben der EXE.");
+            Ini.Write(conf, "DirectX", "VRAM", mb.ToString(), true);
+        }
+
         public static void ConfigureDgVoodoo(string conf)
         {
             Ini.Write(conf, "General", "OutputAPI", "d3d11_fl11_0", true);
             Ini.Write(conf, "DirectX", "DisableAndPassThru", "false", true);
             Ini.Write(conf, "DirectX", "VideoCard", "internal3D", true);
-            Ini.Write(conf, "DirectX", "VRAM", "1024", true);
+            // Ein höherer Wert von früher (eigene Wahl oder anderes Tool) bleibt: Manche Spiele senken bei wenig Speicher die Texturen
+            int had = Math.Max(VramOf(conf), VramOf(conf + Util.BackupExt));
+            Ini.Write(conf, "DirectX", "VRAM", Math.Max(1024, had).ToString(), true);
             Ini.Write(conf, "DirectX", "dgVoodooWatermark", "false", true);
         }
 

@@ -153,6 +153,7 @@ static class Tests
         string cf = "MFG: caught access violation at KERNELBASE.dll+0x1234, reading 0x10, thread 4432. The game goes on. Called from: ntdll.dll+0x1 < renodx-mfgunlock.addon64+0x5555 < KERNEL32.dll+0x14f80\nMFG: caught access violation at mfg-renotest.dll+0x1060, writing 0x10, thread 1. The game goes on. Called from: ";
         Eq("Verursacher statt Windows-Modul", "renodx-mfgunlock.addon64+0x5555|mfg-renotest.dll+0x1060", string.Join("|", LogParse.CaughtFaults(cf).ToArray()));
         Check("Fehlerzeile zählt nicht als MFG-Addon-Zeile", !LogParse.IsMfgLine(cf.Split('\n')[0]) && LogParse.IsMfgLine("[MFG Unlock] mfgunlock: x"));
+        Check("dgVoodoo-Speicherangabe gelesen", LogParse.Megabytes("4096") == 4096 && LogParse.Megabytes(" 1GB ") == 1024 && LogParse.Megabytes("auto") == 0 && LogParse.Megabytes(null) == 0);
         Check("Vermutung des Helfers ist kein Fehler", LogParse.HostGuess("18:09:52.977  [host] WARNING: renodx-dlss5 v4.6 with NVIDIA driver 621.47 is a combination measured to fail. The neural evaluate faults inside"));
 
         Console.WriteLine();

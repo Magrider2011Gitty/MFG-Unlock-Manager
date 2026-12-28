@@ -129,6 +129,14 @@ namespace MFGUnlockManager
             return Regex.IsMatch(line ?? "", "fail|error|unable", RegexOptions.IgnoreCase) && !Regex.IsMatch(line, @"xmx failed|libxess_fg", RegexOptions.IgnoreCase);
         }
 
+        // „1024“, „4096“, „1GB“ → MB; sonst 0
+        public static int Megabytes(string v)
+        {
+            Match m = Regex.Match(v ?? "", @"^\s*(\d{1,6})\s*(GB|MB)?\s*$", RegexOptions.IgnoreCase);
+            if (!m.Success) return 0;
+            return int.Parse(m.Groups[1].Value) * (m.Groups[2].Value.Equals("GB", StringComparison.OrdinalIgnoreCase) ? 1024 : 1);
+        }
+
         // Liegt der Ordner in dem anderen (oder ist es derselbe)?
         public static bool Inside(string dir, string root)
         {

@@ -219,6 +219,14 @@ namespace MFGUnlockManager
             ToolStripMenuItem sub = new ToolStripMenuItem("DLSS 5: Bildqualität und Tasten");
             sub.DropDownItems.Add("Empfohlen einstellen (weniger Nachziehen, F7 = an/aus)").Click += delegate { Guard(delegate { RecommendFeeder(g); }); };
             sub.DropDownItems.Add(BundleItem(g));
+            if (RenoDX.HostCanSwitch(g))
+            {
+                bool old = RenoDX.HostIsOld(g);
+                sub.DropDownItems.Add(old ? "RenoDX im Helfer: wieder die neue Fassung nehmen" : "RenoDX im Helfer: ältere Fassung nehmen (zum Vergleichen)").Click += delegate
+                {
+                    Guard(delegate { RenoDX.SwitchHost(g, !old, Log); ScanGame(g, false); RefreshList(g.Root); });
+                };
+            }
             sub.DropDownItems.Add(new ToolStripSeparator());
             List<string> l = PresetLines(g);
             int p = PresetEdit.Provider(l);

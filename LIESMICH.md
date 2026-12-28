@@ -130,6 +130,10 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.60 – Bildqualität vergleichen (32-Bit-Spiele)
+- **Grafikspeicher für das Spiel:** dgVoodoo2 meldete dem Spiel immer 1 GB. Spiele wie GTA IV können deshalb die Texturen senken. Neu im dgVoodoo-Menü: 1, 2 oder 4 GB. Ein höherer Wert aus einer früheren Einrichtung bleibt jetzt erhalten.
+- **RenoDX im Helfer alt/neu:** Nach einem Update lässt sich die vorherige Fassung mit einem Klick zurückholen (Rechtsklick auf „Diagnose“ › „DLSS 5: Bildqualität und Tasten“) und ebenso wieder wechseln. Die Einstellungen beider Fassungen bleiben getrennt.
+
 ## Änderungen in 3.59 – Schalter im Spiel, ruhiger Start
 - **Großer Schalter im F8-Menü (Spiele mit eigenem DLSS, „ReShade mit MFG“ r6):** schaltet RenoDX DLSS5 jetzt sofort, so wie F6. Bisher landete die Änderung nur in der Datei und galt erst ab dem nächsten Spielstart. Der Schalter zeigt den wahren Zustand, auch nach F6.
 - **Ruhiger Spielstart (r6):** Verwirft ein Spiel beim Start mehrere Grafikgeräte (Red Dead Redemption tut das dreimal), bleiben die Add-ons geladen, statt jedes Mal entladen und neu geladen zu werden. Abschalten: `KeepAddons=0` unter `[MFG_UNLOCK]` in der ReShade.ini.

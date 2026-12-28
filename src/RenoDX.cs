@@ -230,7 +230,7 @@ namespace MFGUnlockManager
         public static bool HostOutdated(GameEntry g)
         {
             string f = HostFile(g);
-            if (f == null || !g.Is32 || !File.Exists(f) || !File.Exists(CacheFile)) return false;
+            if (f == null || !g.Is32 || !File.Exists(f) || !File.Exists(CacheFile) || HostKeepsOld(g)) return false;
             Version a = Util.GetVersion(f), b = Util.GetVersion(CacheFile);
             return a != null && b != null && a < b;
         }
@@ -241,6 +241,42 @@ namespace MFGUnlockManager
             Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
             Components.Place(CacheFile, f, "feed", man, log, false, "RenoDX DLSS5 (Helfer)");
             Util.WriteManifest(g.ExeDir, man);
+        }
+
+        // Vergleich alt/neu: Die alte Fassung liegt nach dem Update als Sicherung daneben
+        const string OldKey = "meta:rdxhost";
+        static bool HostKeepsOld(GameEntry g)
+        {
+            string v;
+            return Util.ReadManifest(g.ExeDir).TryGetValue(OldKey, out v) && v == "alt";
+        }
+        public static bool HostIsOld(GameEntry g) { return HostFile(g) != null && File.Exists(HostFile(g)) && HostKeepsOld(g); }
+        public static bool HostCanSwitch(GameEntry g)
+        {
+            string f = HostFile(g);
+            return f != null && g.Is32 && File.Exists(f) && File.Exists(CacheFile) && File.Exists(f + Util.BackupExt) && Util.GetVersion(f + Util.BackupExt) < Util.GetVersion(CacheFile);
+        }
+        public static void SwitchHost(GameEntry g, bool old, Action<string> log)
+        {
+            if (g.Running) throw new Exception("Bitte zuerst das Spiel beenden.");
+            string f = HostFile(g), ini = Path.Combine(g.ExeDir, "host64", "ReShade.ini"), v10 = ini + ".v10-backup", mine = ini + ".mfgneu";
+            Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
+            if (old)
+            {
+                // Die neue Fassung hat die Einstellungen umgebaut und die alten selbst gesichert
+                if (File.Exists(v10)) { File.Copy(ini, mine, true); File.Copy(v10, ini, true); }
+                File.Copy(f + Util.BackupExt, f, true);
+                man[OldKey] = "alt";
+            }
+            else
+            {
+                if (File.Exists(mine)) File.Copy(mine, ini, true);
+                File.Copy(CacheFile, f, true);
+                man.Remove(OldKey);
+            }
+            Profiles.Accept(f);
+            Util.WriteManifest(g.ExeDir, man);
+            log("✓ " + g.Name + ": RenoDX DLSS5 im Helfer ist jetzt die " + (old ? "ältere" : "neue") + " Fassung – gilt ab dem nächsten Spielstart.");
         }
 
         public static bool OptiNrEnabled(string exeDir)

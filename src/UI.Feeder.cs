@@ -269,6 +269,17 @@ namespace MFGUnlockManager
             {
                 Guard(delegate { Legacy.SetWatermark(g.ExeDir, !wm); Log("dgVoodoo2-Wasserzeichen " + (wm ? "aus." : "an – unten rechts im Spiel sichtbar, wenn dgVoodoo2 läuft.")); });
             };
+            int vram = Legacy.VramOf(conf);
+            ToolStripMenuItem vr = new ToolStripMenuItem("Grafikspeicher für das Spiel" + (vram > 0 ? ": " + (vram / 1024.0).ToString("0.#") + " GB" : ""));
+            foreach (int gb in new[] { 1, 2, 4 })
+            {
+                int mb = gb * 1024;
+                ToolStripMenuItem it = new ToolStripMenuItem(gb + " GB" + (gb == 4 ? " (schärfere Texturen, z. B. GTA IV)" : gb == 1 ? " (sicher für alte Spiele)" : ""));
+                it.Checked = vram == mb;
+                it.Click += delegate { Guard(delegate { NotRunning(g); Legacy.SetVram(g.ExeDir, mb); Log("dgVoodoo2 meldet dem Spiel jetzt " + (mb / 1024) + " GB Grafikspeicher. Bitte im Spiel die Texturqualität prüfen."); }); };
+                vr.DropDownItems.Add(it);
+            }
+            m.Items.Add(vr);
             m.Items.Add("dgVoodoo-Einstellungen öffnen").Click += delegate
             {
                 string cpl = Path.Combine(g.ExeDir, "dgVoodooCpl.exe");
