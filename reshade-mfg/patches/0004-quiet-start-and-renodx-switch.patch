@@ -33,7 +33,7 @@ index 105d9ee..e7703a5 100644
  		reshade::log::message(static_cast<reshade::log::level>(level), "[%.*s] %s", static_cast<int>(info->name.size()), info->name.c_str(), message);
  	else
 diff --git a/source/addon_manager.cpp b/source/addon_manager.cpp
-index d493d02..5536489 100644
+index a59dc20..c6fd0ae 100644
 --- a/source/addon_manager.cpp
 +++ b/source/addon_manager.cpp
 @@ -10,6 +10,7 @@
@@ -86,19 +86,19 @@ index b64f201..27ac6e3 100644
  		return;
  
 diff --git a/source/windows/user32_input.cpp b/source/windows/user32_input.cpp
-index 48d3a57..50154eb 100644
+index 27ea78f..7ea697a 100644
 --- a/source/windows/user32_input.cpp
 +++ b/source/windows/user32_input.cpp
 @@ -11,6 +11,8 @@
- #include <concurrent_unordered_map.h>
+ #include <unordered_map>
  #include <cstring> // std::memset
- #include <algorithm> // std::any_of
+ #include <algorithm> // std::any_of, std::find_if
 +#include "../../mfg/mfg_guard.hpp"
 +#include <intrin.h>
  #include <Windows.h>
  
  extern bool is_uwp_app();
-@@ -625,6 +627,12 @@ extern "C" auto WINAPI HookGetKeyState(int vKey) -> SHORT
+@@ -641,6 +643,12 @@ extern "C" auto WINAPI HookGetKeyState(int vKey) -> SHORT
  }
  extern "C" auto WINAPI HookGetAsyncKeyState(int vKey) -> SHORT
  {
