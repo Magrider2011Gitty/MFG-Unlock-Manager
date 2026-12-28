@@ -98,23 +98,29 @@ if ($Bits -eq 64) {
 if ($Bits -eq 64) {
   Remove-Item env:MFG_STEPS -ErrorAction SilentlyContinue; $env:MFG_RDR = '1'
   $mu = "$PWD\mfgu"; New-Item -ItemType Directory -Force $mu | Out-Null
-  gh release download -R mavismmg/MFGAdaUnlock-RenoDx -D $mu 2>&1 | Out-Host
+  gh release download -R mavismmg/MFGAdaUnlock-RenoDx -p '*' -D $mu 2>&1 | Out-Host
   Get-ChildItem $mu -Filter *.zip | ForEach-Object { Expand-Archive $_.FullName "$mu\zip" -Force }
   $mfgu = Get-ChildItem $mu -Recurse -Filter '*mfgunlock*.addon64' | Select-Object -First 1
   Write-Host "CMP MFG Unlock: $($mfgu.FullName) $($mfgu.Length)"
-  foreach ($fall in 'bisher', 'ruhig', 'schreiber') {
-    $dr = Neu "start-$fall" ("[MFG_UNLOCK]`r`nFeeder=1`r`nNativeDlss=1`r`n" + $(if ($fall -eq 'bisher') { "KeepAddons=0`r`n" } else { '' }))
+  # NVIDIAs Streamline, wie RDR es mitbringt (nur für den Test, wird nicht weitergegeben)
+  gh release download v2.4.0 -R NVIDIAGameWorks/Streamline -p '*.zip' -D "$mu\sl" 2>&1 | Out-Host
+  Get-ChildItem "$mu\sl" -Filter *.zip -ErrorAction SilentlyContinue | ForEach-Object { Expand-Archive $_.FullName "$mu\sl\aus" -Force }
+  $slb = Get-ChildItem "$mu\sl" -Recurse -Filter sl.interposer.dll -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1
+  Write-Host "CMP Streamline: $($slb.FullName)"
+  foreach ($fall in 'bisher', 'ruhig', 'schreiber', 'bisher-sl', 'ruhig-sl') {
+    $dr = Neu "start-$fall" ("[MFG_UNLOCK]`r`nFeeder=1`r`nNativeDlss=1`r`n" + $(if ($fall -like 'bisher*') { "KeepAddons=0`r`n" } else { '' }))
     Remove-Item "$dr\iw3sp.exe"; Copy-Item mfg-d3d12test.exe "$dr\Spiel.exe"
     if ($mfgu) { Copy-Item $mfgu.FullName "$dr\renodx-mfgunlock.addon64" }
     Copy-Item mfg-renotest.dll "$dr\renodx-dlss5x.addon64"
     $env:RENOTEST_AV = $(if ($fall -eq 'schreiber') { '1' } else { $null })
-    Push-Location $dr; $o = & "$dr\Spiel.exe" 15; $er = $LASTEXITCODE; Pop-Location
+    $ar = @('15'); if ($fall -like '*-sl' -and $slb) { Copy-Item "$($slb.DirectoryName)\*.dll" $dr; $ar += "$dr\sl.interposer.dll" }
+    Push-Location $dr; $o = & "$dr\Spiel.exe" @ar; $er = $LASTEXITCODE; Pop-Location
     $lr = Get-Content "$dr\ReShade.log" -Raw
     $laden = ([regex]::Matches($lr, 'Loading add-on from .*renodx-dlss5x')).Count
     Write-Host "CMP Start ${fall}: Ende=$er geladen=$laden $o"
     $lr -split "`n" | Select-String 'MFG: ' | ForEach-Object { Write-Host "CMP   $_" }
     if ($fall -eq 'bisher') { Soll ($er -eq 0 -and $laden -ge 3) 'Gegenprobe: ohne die Neuerung wird bei jedem Gerät neu geladen' }
-    if ($fall -eq 'ruhig') { Soll ($er -eq 0 -and $laden -eq 1 -and $lr -match 'the add-ons stay loaded') 'Add-ons werden beim Spielstart nur einmal geladen'; Soll ("$o" -match 'MELDER 0') 'Kein Speicherfehler beim Start, der Melder des Spiels bleibt still' }
+    if ($fall -like 'ruhig*') { Soll ($er -eq 0 -and $laden -eq 1 -and $lr -match 'the add-ons stay loaded') 'Add-ons werden beim Spielstart nur einmal geladen'; Soll ("$o" -match 'MELDER 0') 'Kein Speicherfehler beim Start, der Melder des Spiels bleibt still' }
     if ($fall -eq 'schreiber') { Soll ($lr -match 'MFG: caught access violation at .*renotest') 'Abgefangener Fehler wird mit Verursacher aufgeschrieben' }
   }
   Remove-Item env:MFG_RDR, env:RENOTEST_AV -ErrorAction SilentlyContinue
