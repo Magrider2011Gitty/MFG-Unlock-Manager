@@ -80,16 +80,20 @@ namespace
 			const HGDIOBJ old_bmp = SelectObject(dc, bmp);
 			const HFONT font = CreateFontW(-static_cast<int>(bar * 55 / 100), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
 			const HGDIOBJ old_font = SelectObject(dc, font);
-			RECT all = { 0, 0, static_cast<LONG>(width), static_cast<LONG>(bar) }, a = all, b = all;
-			a.right = static_cast<LONG>(width / 2); b.left = a.right;
+			const RECT all = { 0, 0, static_cast<LONG>(width), static_cast<LONG>(bar) };
 			const HBRUSH back = CreateSolidBrush(RGB(18, 20, 24));
 			FillRect(dc, &all, back);
 			DeleteObject(back);
 			SetBkMode(dc, TRANSPARENT);
-			SetTextColor(dc, RGB(232, 234, 237));
-			DrawTextW(dc, left, -1, &a, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-			SetTextColor(dc, RGB(118, 185, 0));
-			DrawTextW(dc, right, -1, &b, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+			const auto text = [&](const wchar_t *t, COLORREF color, int middle) {
+				const int n = static_cast<int>(wcslen(t));
+				SIZE size = {};
+				GetTextExtentPoint32W(dc, t, n, &size);
+				SetTextColor(dc, color);
+				TextOutW(dc, middle - size.cx / 2, (static_cast<int>(bar) - size.cy) / 2, t, n);
+			};
+			text(left, RGB(232, 234, 237), static_cast<int>(width / 4));
+			text(right, RGB(118, 185, 0), static_cast<int>(width / 4 * 3));
 			GdiFlush();
 			const uint8_t *s = static_cast<const uint8_t *>(bits);
 			for (size_t i = 0, n = static_cast<size_t>(width) * bar; i < n; ++i)
