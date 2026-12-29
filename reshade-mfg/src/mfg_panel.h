@@ -388,7 +388,8 @@ static void MfgCompareStep(reshade::api::effect_runtime *rt)
             stop(MfgT("DLSS 5 ließ sich nicht umschalten.", "DLSS 5 could not be switched."));
             return;
         }
-        if (frames < (first ? 10 : 45) || ms < (first ? 200u : 1500u)) return;
+        // Bei sehr wenig Bildern pro Sekunde zählt die Zeit
+        if (first ? frames < 10 || ms < 200 : (frames < 45 || ms < 1500) && (frames < 6 || ms < 4000)) return;
         mfg::compare_grab(1 - slot);
         go(4);
         return;

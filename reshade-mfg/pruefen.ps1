@@ -15,14 +15,14 @@ function Soll($bed, $text) { if ($bed) { Write-Host "CMP ✓ $text" } else { Wri
 $vgl = "CompareKey=122`r`nCompareMods=0`r`nCompareTest=1`r`nCompareFolder=$PWD\vergleich`r`n"   # F11, ohne NVIDIA-Karte
 $d = Neu 'spiel' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n$vgl"
 if ($Bits -eq 32) { $t = "$d\host64"; New-Item -ItemType Directory -Force $t | Out-Null } else { $t = $d }
-$rx = "[RenoDX.DLSS5]`r`nConfigVersion=10`r`nNeuralUplift=1`r`nNRPreset=0`r`nNRStyle=1`r`nNRIntensity=0.85`r`nNRTransferStrength=1`r`nNRColorStrength=1`r`nNRLocalTone=1`r`nNRLocalStructure=1`r`nNRSkinStructure=-1`r`nNRAutoMask=0`r`nNRUICorrection=0`r`nNRPasses=1`r`nNRPaperWhiteScale=1`r`nNRDiffuseWhiteNits=203`r`n"
+$rx = "[RenoDX.DLSS5]`r`nConfigVersion=10`r`nNeuralUplift=1`r`nNRPreset=0`r`nNRStyle=1`r`nNRIntensity=0.85`r`nNRTransferStrength=1`r`nNRColorStrength=1`r`nNRLocalTone=1`r`nNRLocalStructure=1`r`nNRSkinStructure=-1`r`nNRAutoMask=0`r`nNRUICorrection=0`r`nNRPasses=1`r`nNRPaperWhiteScale=1`r`nNRDiffuseWhiteNits=203`r`nNRLookMode=0`r`nNRLookStrength=1`r`nNRLookBrighten=1`r`nNRLookDarken=1`r`nNRLookColour=1`r`nNRLookDetail=1`r`n"
 Set-Content "$t\renodx-dlss5.addon64" "Platzhalter"
 if ($Bits -eq 32) { Set-Content "$t\ReShade.ini" $rx } else { Add-Content "$d\ReShade.ini" $rx; Rename-Item "$t\renodx-dlss5.addon64" 'renodx-dlss5x.addon64' }
 if ($Bits -eq 32) { Copy-Item mfg-host64.exe "$t\dlss5-feed-host64.exe" }   # der echte 64-Bit-Helfer
 # Alte Einzeldateien im Ordner dürfen nicht doppelt laden
 Set-Content "$d\mfg-probe.addon$Bits" "Platzhalter"; Set-Content "$d\dlss5-feed.addon$Bits" "Platzhalter"
 $env:MFG_TWICE = '1'
-$env:MFG_STEPS = "w9000 k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,693 w900 s$d\alles.bmp c1240,693 c1150,365 w300 c1150,790 w900 s$d\uebernommen.bmp c1118,308 w300 s$d\profil.bmp c1150,790 w900 k119 w600 k122 w5000 s$d\vergleich-meldung.bmp k119 w600 k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
+$env:MFG_STEPS = "w9000 k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,693 w900 s$d\alles.bmp c1240,693 c1150,365 w300 c1150,790 w900 s$d\uebernommen.bmp c1118,308 w300 s$d\profil.bmp c1150,790 w900 k119 w600 k122 w9000 s$d\vergleich-meldung.bmp k119 w600 k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
 $o = & "$d\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $code = $LASTEXITCODE
 Write-Host "CMP Ende=$code $o"
 $log = Get-Content "$d\ReShade.log" -Raw; $fl = if (Test-Path "$d\dlss5-feed.log") { Get-Content "$d\dlss5-feed.log" -Raw } else { '' }

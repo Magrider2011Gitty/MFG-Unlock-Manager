@@ -186,7 +186,7 @@ int main(int argc, char **argv)
     if (code == 4) printf("Zeit abgelaufen.\n");
 #ifdef MFG_FXWARM_TEST
     // MFG_STEPS: „k119“ Taste drücken, „c<x>,<y>“ klicken, „w<ms>“ warten, „s<datei>“ Bild machen, „r“ Gerät neu anlegen
-    char steps[1024] = "";
+    char steps[4096] = "";
     if (code == 0 && GetEnvironmentVariableA("MFG_STEPS", steps, sizeof(steps)) > 0)
     {
         SetWindowLongPtrW(wnd, GWL_EXSTYLE, 0);
