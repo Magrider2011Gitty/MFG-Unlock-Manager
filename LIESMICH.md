@@ -134,7 +134,7 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 Beides steckt in „ReShade mit MFG“ r7. Das Tool lädt die neue Fassung von selbst; im Spiel kommt sie mit „↑ Aktualisieren“ an.
 
-- **Bildprofile im F8-Menü:** „Sanft“ (dunkelt weniger ab, Farben näher am Spiel), „Standard“ (Ergebnis unverändert) und „Kräftig“ (mehr Farbe und feine Details). „Stil“ und „Stärke“ bleiben, wie sie sind. Hast du die Werte selbst eingestellt, merkt sich das Menü sie als „Eigenes“. Braucht RenoDX DLSS5 ab v8. In Spielen mit 64-Bit-Helfer wirkt es sofort, in Spielen mit eigenem DLSS erst nach „Übernehmen“ und einem Neustart des Spiels.
+- **Bildprofile im F8-Menü:** „Sanft“ (dunkelt weniger ab, Farben näher am Spiel), „Standard“ (Ergebnis unverändert) und „Kräftig“ (mehr Farbe und feine Details). „Stil“ und „Stärke“ bleiben, wie sie sind. Hast du die Werte selbst eingestellt, merkt sich das Menü sie als „Eigenes“. Braucht RenoDX DLSS5 ab v8. Nimmt RenoDX die Werte im laufenden Spiel an (ab v10), wirkt es sofort; sonst sagt das Menü, dass „Übernehmen“ nötig ist.
 - **Vergleichsbilder:** Strg+F8 oder der Knopf im F8-Menü. Dieselbe Stelle wird einmal ohne und einmal mit DLSS 5 aufgenommen und unter `Bilder\MFG Vergleich` gespeichert: beide einzeln und nebeneinander in einem Bild, ohne Menüs und Einblendungen von ReShade. Zwischen den Aufnahmen vergeht ein kurzer Moment – also am besten stillstehen. HDR wird nicht unterstützt. Im Tool: „Overlay“ › „Vergleichsbilder öffnen“.
 - Tasten ändern: `[MFG_UNLOCK] CompareKey` und `CompareMods` in der `ReShade.ini` (0 = keine Taste).
 
