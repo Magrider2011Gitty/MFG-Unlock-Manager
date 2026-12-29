@@ -74,6 +74,7 @@ namespace MFGUnlockManager
         public static readonly Font Bold = UI(9f, FontStyle.Bold);
         public static readonly Font Small = UI(8f, FontStyle.Regular);
         public static readonly Font SmallBold = UI(8f, FontStyle.Bold);
+        public static readonly Font Tag = UI(7f, FontStyle.Bold);
         public static readonly Font Title = UI(15f, FontStyle.Bold);
         public static readonly Font Big = UI(11f, FontStyle.Bold);
         public static readonly Font ToastTitle = UI(15f, FontStyle.Bold);
@@ -719,7 +720,7 @@ namespace MFGUnlockManager
             lv.BorderStyle = BorderStyle.FixedSingle; lv.BackColor = Theme.Card; lv.ForeColor = Theme.Text;
             lv.HeaderStyle = ColumnHeaderStyle.Nonclickable;
             lv.OwnerDraw = true;
-            ImageList rowH = new ImageList(); rowH.ImageSize = new Size(1, 30); lv.SmallImageList = rowH;
+            ImageList rowH = new ImageList(); rowH.ImageSize = new Size(1, 40); lv.SmallImageList = rowH;
             lv.Columns.Add("SPIEL", 270);
             lv.Columns.Add("PLATTFORM", 75);
             lv.Columns.Add("FG-DLL", 85);
@@ -728,7 +729,8 @@ namespace MFGUnlockManager
             lv.DrawItem += delegate (object s, DrawListViewItemEventArgs e) { e.DrawDefault = false; };
             lv.DrawSubItem += LvDrawSubItem;
             lv.SelectedIndexChanged += delegate { lv.Invalidate(); UpdateDetail(); };
-            lv.MouseMove += delegate (object s, MouseEventArgs e) { ListViewItem it = lv.GetItemAt(e.X, e.Y); if (it != null) lv.Invalidate(it.Bounds); };
+            lv.MouseMove += delegate (object s, MouseEventArgs e) { ListViewItem it = lv.GetItemAt(e.X, e.Y); if (it != null) { lv.Invalidate(it.Bounds); string mt = ModTip((GameEntry)it.Tag); if (it.ToolTipText != mt) it.ToolTipText = mt; } };
+            lv.ShowItemToolTips = true;
             lv.Resize += delegate { FitColumns(); };
             Controls.Add(lv);
 
@@ -826,7 +828,7 @@ namespace MFGUnlockManager
             badge.Location = new Point(18, 68); badge.Size = new Size(456, 58);
             det.Controls.Add(badge);
 
-            Lbl(det, "CHECKLISTE", 18, 136, 200, 18, Theme.SmallBold, Theme.Muted);
+            BuildMods(det);
             for (int i = 0; i < 8; i++)
             {
                 ckIcon[i] = Lbl(det, "", 18, 156 + i * 26, 22, 26, Theme.Symbol, Theme.Gray);
@@ -1004,20 +1006,22 @@ namespace MFGUnlockManager
                 List<KeyValuePair<string, Color>> tags = new List<KeyValuePair<string, Color>>();
                 if (g.AntiCheat != null) tags.Add(new KeyValuePair<string, Color>("AC", Theme.Red));
                 if (g.Outdated.Count > 0) tags.Add(new KeyValuePair<string, Color>("↑" + g.Outdated.Count, Theme.Amber));
-                if (g.OptiInstalled) tags.Add(new KeyValuePair<string, Color>("OPTI", Theme.Teal));
                 if (g.HasDlss5) tags.Add(new KeyValuePair<string, Color>("DLSS5", Theme.Purple));
+                bool two = g.Mods.Any(m => !m.Part || m.Short.Length > 0);
+                int ny = two ? r.Y + 12 : r.Y + r.Height / 2;
                 int tx = r.Right - 4;
                 e.Graphics.SetClip(r);
                 foreach (KeyValuePair<string, Color> tg in tags)
                 {
                     Size tsz = TextRenderer.MeasureText(e.Graphics, tg.Key, Theme.SmallBold, Size.Empty, TextFormatFlags.NoPadding);
                     tx -= tsz.Width + 20;
-                    Theme.Pill(e.Graphics, tg.Key, tg.Value, tx, r.Y + r.Height / 2, false, false);
+                    Theme.Pill(e.Graphics, tg.Key, tg.Value, tx, ny, false, false);
                     tx -= 4;
                 }
                 e.Graphics.ResetClip();
                 int tagW = r.Right - 4 - tx;
-                TextRenderer.DrawText(e.Graphics, g.Name, s.State == St.Active ? Theme.Bold : Theme.Body, new Rectangle(r.X + 12, r.Y, r.Width - 16 - tagW, r.Height), tc, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(e.Graphics, g.Name, s.State == St.Active ? Theme.Bold : Theme.Body, new Rectangle(r.X + 12, ny - 10, r.Width - 16 - tagW, 20), tc, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                if (two) { e.Graphics.SetClip(r); DrawModTags(e.Graphics, g, r.X + 12, r.Right - 4, r.Y + 29); e.Graphics.ResetClip(); }
             }
             else if (e.ColumnIndex == 3)
             {
@@ -1289,6 +1293,7 @@ namespace MFGUnlockManager
             if (RenoDX.HostOutdated(g)) od.Add(RenoDX.HostName);
             if (g.AddonInstalled && g.IniFlip && settings.Get("flipok:" + g.Root) != "1") od.Add("Pacing-Standard");
             g.Outdated = od;
+            try { Mods.Scan(g); } catch { }
         }
 
         void UpdateCounts()
@@ -1349,6 +1354,7 @@ namespace MFGUnlockManager
         void UpdateDetail()
         {
             UpdateDetailCore();
+            UpdateMods();
             TranslateTree(this);
         }
 

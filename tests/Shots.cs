@@ -299,6 +299,62 @@ namespace MFGUnlockManager
             File.Delete(p); File.Move(keep, x); g.Is32 = true; g.Api = api;
         }
 
+        // Mods: erkennen, einzeln abschalten und zurück; Bilder vom Reiter
+        void ModTest(string dir, GameEntry g)
+        {
+            Action<string> log = s => Console.WriteLine("     " + s);
+            string d = g.ExeDir, plug = Path.Combine(d, "plugins"), sys32 = @"C:\Windows\SysWOW64\", fremd = Path.Combine(d, "dinput8.dll");
+            Dictionary<string, string> start = Snap(d);
+            Directory.CreateDirectory(plug);
+            File.Copy(sys32 + "notepad.exe", Path.Combine(plug, "GTAIV.EFLC.FusionFix.asi")); File.Copy(sys32 + "notepad.exe", Path.Combine(d, "ZolikaPatch.asi")); File.Copy(sys32 + "notepad.exe", Path.Combine(d, "ScriptHook.dll"));
+            File.Copy(settings.Get("rs.dll"), fremd);   // 64-Bit im 32-Bit-Spiel
+            RefreshGameState(g);
+            Console.WriteLine("     Mods: " + string.Join(" | ", g.Mods.Select(m => m.Name + " " + m.Version + " [" + m.Origin + ", " + m.State + "]").ToArray()));
+            foreach (ModWarning w in g.ModWarnings) Console.WriteLine("     Warnung: " + w.Text);
+            Must(g.Mods.Any(m => m.Key == "feeder") && g.Mods.Any(m => m.Short == "ReShade+") && g.Mods.Count(m => m.Key.StartsWith("asi:")) == 2 && g.Mods.Any(m => m.Key == "scripthook" && m.Origin == Mods.Other), "eigene und fremde Mods erkannt");
+            Must(g.ModWarnings.Any(w => w.Text.StartsWith("dinput8.dll") && w.Text.Contains("64-Bit-Datei")), "64-Bit-Datei im 32-Bit-Spiel gemeldet");
+            List<GameEntry> all = games;
+            GameEntry b = new GameEntry(); b.Name = "Spiel ohne Mods"; b.Platform = "Steam"; b.Root = Path.Combine(dir, "leer"); b.Analyzed = true;
+            GameEntry c = new GameEntry(); c.Name = "Ein Spiel mit einem wirklich sehr langen Namen"; c.Platform = "Epic"; c.Root = Path.Combine(dir, "lang"); c.Analyzed = true; c.AntiCheat = "Test"; c.HasDlss5 = true; c.Outdated = new List<string> { "RenoDX" };
+            c.Mods = new List<ModItem> { new ModItem { Key = "reshade", Name = "ReShade", Short = "ReShade", Part = true }, new ModItem { Key = "opti", Name = "OptiScaler", Short = "Opti", Part = true, State = ModState.Off }, new ModItem { Key = "renodx", Name = "RenoDX DLSS5", Short = "RenoDX", Part = true, State = ModState.Update },
+                new ModItem { Key = "mfg", Name = "MFG-Addon", Short = "MFG", Part = true }, new ModItem { Key = "bridge", Name = "DLSS5-Bridge", Short = "Bridge", Part = true }, new ModItem { Key = "dxvk", Name = "DXVK", Short = "DXVK", Part = true }, new ModItem { Key = "x", Name = "X" } };
+            games = new List<GameEntry> { g, b, c }; RefreshList(g.Root);
+            foreach (string lang in new[] { "de", "en" })
+            {
+                I18n.En = lang == "en"; ShowMods(true); UpdateDetail(); Wait(500);
+                Grab(Path.Combine(dir, "mods-" + lang + ".png"), new Rectangle(Left, Top, Width, Height));
+            }
+            I18n.En = false; modsView.ScrollBy(2000); Wait(200);
+            Grab(Path.Combine(dir, "mods-unten.png"), new Rectangle(Left + 690, Top + 100, 520, 640));
+            ShowMods(false); Wait(200);
+            Grab(Path.Combine(dir, "mods-liste.png"), new Rectangle(Left, Top, Width, Height));
+            // Jeden Mod einmal aus- und einschalten: danach ist jede Datei wieder da
+            Dictionary<string, string> full = Snap(d);
+            foreach (string key in g.Mods.Where(Mods.CanSwitch).Select(m => m.Key).ToList())
+            {
+                Mods.Switch(g, g.Mods.First(m => m.Key == key), false, log); RefreshGameState(g);
+                ModItem off = g.Mods.First(m => m.Key == key);
+                Must(off.Off && !Equal(full, Snap(d)), key + " aus");
+                if (key == "reshade")
+                {
+                    bool no = false; try { Bundle.Disable(g, log); } catch (Exception ex) { no = ex.Message.Contains("abgeschaltet"); }
+                    Must(no && !g.HasReShade, "ReShade aus: Umbau wird mit Hinweis abgelehnt");
+                }
+                Mods.Switch(g, off, true, log); RefreshGameState(g);
+                Must(!g.Mods.First(m => m.Key == key).Off && Equal(full, Snap(d)), key + " wieder an, alles wie vorher");
+            }
+            // Name inzwischen belegt: nichts überschreiben
+            ModItem zp = g.Mods.First(m => m.Key == "asi:zolikapatch.asi");
+            Mods.Switch(g, zp, false, log); File.WriteAllText(Path.Combine(d, "ZolikaPatch.asi"), "andere Fassung"); RefreshGameState(g);
+            bool refused = false; try { Mods.Switch(g, new ModItem { Name = "Z", Files = zp.Files }, true, log); } catch { refused = true; }
+            Must(refused && File.ReadAllText(Path.Combine(d, "ZolikaPatch.asi")) == "andere Fassung", "belegter Name wird nicht überschrieben");
+            foreach (string f in Directory.GetFiles(d, "ZolikaPatch*")) File.Delete(f);
+            Directory.Delete(plug, true); File.Delete(fremd); File.Delete(Path.Combine(d, "ScriptHook.dll"));
+            RefreshGameState(g);
+            Must(Equal(start, Snap(d)), "Testdateien weg, Spiel unverändert");
+            games = all; RefreshList(g.Root); Wait(200);
+        }
+
         internal void Shots(string dir)
         {
             Location = Point.Empty;
@@ -317,6 +373,7 @@ namespace MFGUnlockManager
             Wait(500);
             Console.WriteLine("Spiel gewählt: " + (Selected() != null));
             BundleTest(g);
+            ModTest(dir, g);
             SafeTest(dir, g);
             foreach (string lang in new[] { "de", "en" })
             {

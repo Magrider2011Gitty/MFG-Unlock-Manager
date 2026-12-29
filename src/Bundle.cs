@@ -14,7 +14,7 @@ namespace MFGUnlockManager
     {
         public const string Name = "ReShade mit MFG", Std = ".mfgstd", Section = "MFG_UNLOCK";
         const string Host = "dlss5-feed-host64.exe", HelperAddon = "dlss5-feed-helper.addon64";
-        static readonly string[] Parts = { "dlss5-feed.addon32", "dlss5-feed.addon64", "dlss5-feed.addon", Probe.Addon32, Probe.Addon64 };
+        internal static readonly string[] Parts = { "dlss5-feed.addon32", "dlss5-feed.addon64", "dlss5-feed.addon", Probe.Addon32, Probe.Addon64 };
 
         internal static string Folder { get { return Path.Combine(Components.Dir, "mfg-reshade"); } }
         static string Dll(bool is32) { return Path.Combine(Folder, is32 ? "mfg-reshade32.dll" : "mfg-reshade64.dll"); }
@@ -145,6 +145,7 @@ namespace MFGUnlockManager
             if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
             if (g.AntiCheat != null) throw new Exception("Gesperrt: Das Spiel nutzt " + g.AntiCheat + ". Ein eigener ReShade-Build kann dort zu einer Sperre führen.");
             if (Active(g)) return;
+            Mods.Complete(g);
             if (!Ready) throw new Exception("„ReShade mit MFG“ ist noch nicht heruntergeladen.");
             List<string> rs = Components.ReShadeFiles(g.ExeDir);
             if (rs.Count == 0) throw new Exception("In diesem Spiel ist noch kein ReShade eingerichtet – zuerst „DLSS 5 einrichten“ oder „ReShade installieren“.");
@@ -212,6 +213,7 @@ namespace MFGUnlockManager
         public static void Disable(GameEntry g, Action<string> log)
         {
             if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
+            Mods.Complete(g);
             Dxvk.Disable(g, log);
             string f = FileIn(g.ExeDir);
             if (f == null) return;

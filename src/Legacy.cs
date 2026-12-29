@@ -205,6 +205,7 @@ namespace MFGUnlockManager
 
         public static void Setup32(GameEntry g, Settings st, List<GameEntry> library, bool rtx40, Action<string> log, List<string> plan)
         {
+            Mods.Complete(g);
             if (plan == null && Bundle.Around(g, log, delegate { Setup32(g, st, library, rtx40, log, plan); })) return;
             bool dry = plan != null;
             Action<string> say = dry ? new Action<string>(plan.Add) : log;
@@ -328,6 +329,7 @@ namespace MFGUnlockManager
 
         public static int RemoveDgVoodoo(GameEntry g, Action<string> log)
         {
+            Mods.Complete(g);
             Bundle.Suspend(g, log);
             Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
             int n = Components.RemoveByPrefix(g.ExeDir, man, "dgv", log);

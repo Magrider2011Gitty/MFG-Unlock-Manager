@@ -27,6 +27,37 @@ static class Tests
         Check(what, EqualityComparer<T>.Default.Equals(expected, actual), "erwartet " + expected + ", war " + actual);
     }
 
+    static ModFile F(string path, int bits, string product = "", string desc = "", string company = "", bool paused = false)
+    {
+        return new ModFile { Path = path, Bits = bits, Product = product, Description = desc, Company = company, Paused = paused, Version = "1.0" };
+    }
+    static string Keys(List<ModItem> l) { return string.Join(",", l.Select(m => m.Key + (m.Off ? "-" : "")).ToArray()); }
+
+    static void ModTests()
+    {
+        Console.WriteLine("Mods erkennen und Konflikte:");
+        const string D = @"D:\GTAIV\", H = D + @"host64\";
+        List<ModItem> gta = ModList.Merge(new[] {
+            F(D + "dxgi.dll", 32, "ReShade", "ReShade mit MFG (Feeder, Probe, Menü)"), F(D + "d3d9.dll", 32, "DXVK", "Direct3D 9 Runtime"), F(D + "dinput8.dll", 32, "Ultimate ASI Loader", "ASI Loader"),
+            F(D + "ScriptHook.dll", 32), F(D + "ScriptHookDotNet.asi", 32), F(D + @"plugins\GTAIV.EFLC.FusionFix.asi", 32), F(D + "ZolikaPatch.asi", 32), F(H + "renodx-dlss5.addon64", 64),
+            F(D + "xinput1_3.dll", 32, "Microsoft DirectX for Windows", "", "Microsoft Corporation"), F(D + "bink2w32.dll", 32) });
+        Eq("GTA IV: alle Mods, nichts vom Spiel", "reshade,dxvk,renodx,asiloader,scripthook,asi:gtaiv.eflc.fusionfix.asi,asi:scripthookdotnet.asi,asi:zolikapatch.asi", Keys(gta));
+        Eq("ReShade mit MFG am Namen erkannt", "ReShade+", gta[0].Short);
+        Eq("GTA IV: Helfer mit 64-Bit ist kein Konflikt", 0, ModList.Conflicts(gta, 32, false).Count);
+        // Rest von Autopilot: 64-Bit-dxgi.dll im 32-Bit-Spiel
+        List<ModWarning> w = ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "RTXMFG") }), 32, false);
+        Check("64-Bit-Datei im 32-Bit-Spiel gemeldet", w.Count == 1 && w[0].Keys[0] == "rtxmfg" && w[0].Text.Contains("64-Bit-Datei"));
+        Eq("abgeschaltet: keine Warnung", 0, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "RTXMFG", "", "", true) }), 32, false).Count);
+        Eq("ReShade doppelt", 1, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "ReShade"), F(D + "d3d11.dll", 64, "ReShade") }), 64, false).Count);
+        Eq("ReShade über OptiScaler ist nicht doppelt", 0, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "OptiScaler"), F(D + "ReShade64.dll", 64, "ReShade") }), 64, false).Count);
+        Eq("Ein ReShade an, eines aus ist nicht doppelt", 0, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "ReShade"), F(D + "d3d11.dll", 64, "ReShade", "", "", true) }), 64, false).Count);
+        Eq("dgVoodoo als d3d9 mit eigenem DXVK-dxgi erlaubt", 0, ModList.Conflicts(ModList.Merge(new[] { F(D + "d3d9.dll", 32, "dgVoodoo"), F(D + "dxgi.dll", 32, "DXVK") }), 32, false).Count);
+        Eq("DLSS 5 doppelt", 1, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "OptiScaler"), F(D + "renodx-dlss5.addon64", 64) }), 64, true).Count);
+        Eq("abgeschaltete Datei erkannt", "asi:x.asi-", Keys(ModList.Merge(new[] { F(D + "x.asi", 32, "", "", "", true) })));
+        Eq("Windows- und Treiberdateien sind keine Mods", "", Keys(ModList.Merge(new[] { F(D + "d3d11.dll", 64, "Microsoft® Windows® Operating System", "", "Microsoft Corporation"), F(D + "dbghelp.dll", 64), F(D + "vorbisfile.dll", 32, "Ogg Vorbis") })));
+        Eq("Unbekannte Proxy-DLL wird genannt", "Unbekannter Mod (version.dll)", ModList.Merge(new[] { F(D + "version.dll", 64) })[0].Name);
+    }
+
     static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -164,6 +195,7 @@ static class Tests
         Check("dgVoodoo-Speicherangabe gelesen", LogParse.Megabytes("4096") == 4096 && LogParse.Megabytes(" 1GB ") == 1024 && LogParse.Megabytes("auto") == 0 && LogParse.Megabytes(null) == 0);
         Check("Vermutung des Helfers ist kein Fehler", LogParse.HostGuess("18:09:52.977  [host] WARNING: renodx-dlss5 v4.6 with NVIDIA driver 621.47 is a combination measured to fail. The neural evaluate faults inside"));
 
+        ModTests();
         Console.WriteLine();
         Console.WriteLine(passed + " bestanden, " + failed + " fehlgeschlagen.");
         return failed == 0 ? 0 : 1;

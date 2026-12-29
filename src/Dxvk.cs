@@ -106,6 +106,7 @@ namespace MFGUnlockManager
             if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
             if (g.AntiCheat != null) throw new Exception("Gesperrt: Das Spiel nutzt " + g.AntiCheat + ". Ein eigener DXVK-Build kann dort zu einer Sperre führen.");
             if (Active(g)) return;
+            Mods.Complete(g);
             if (!Ready) throw new Exception("„DXVK mit MFG“ ist noch nicht heruntergeladen.");
             if (!Suits(g)) throw new Exception("„DXVK mit MFG“ ist nur für Spiele mit DirectX 9 (32-Bit auch DirectX 8) gedacht.");
             if (RunsAsAdmin(g.Exe)) throw new Exception("Windows startet " + Path.GetFileName(g.Exe) + " als Administrator. Dann lädt Vulkan kein ReShade aus dem Spielordner. Bitte das Häkchen „Programm als Administrator ausführen“ in den Eigenschaften der EXE entfernen.");

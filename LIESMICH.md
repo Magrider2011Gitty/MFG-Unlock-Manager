@@ -130,6 +130,13 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.63 – Mods auf einen Blick
+
+- **Kürzel in der Spieleliste:** Unter jedem Spielnamen steht, was eingebaut ist (ReShade, ReShade+ = „ReShade mit MFG“, DXVK, dgVoodoo, Feeder, RenoDX, Opti, MFG …) und wie viele weitere Mods im Ordner liegen. Grün = aktuell, gelb = Update verfügbar, rot = Problem, grau = abgeschaltet.
+- **Neuer Reiter „Mods“** neben der Checkliste: jeder erkannte Mod mit Version, Datum, Dateien und Herkunft (dieses Tool, DLSS5-Autopilot oder von dir) – auch fremde wie FusionFix, ScriptHook, ZolikaPatch, ASI-Loader, ENB oder Special K.
+- **Konfliktwarnung:** 64-Bit-Datei im 32-Bit-Spiel, ReShade doppelt, dgVoodoo und DXVK gleichzeitig, DLSS 5 doppelt eingerichtet, Add-ons an der falschen Stelle, von anderen Programmen überschriebene Dateien.
+- **Einzeln abschalten:** Der Schalter benennt die Dateien nur um (`.mfgpause`), gelöscht wird nichts. Ein belegter Name wird nie überschrieben, und Umbauten am Spiel sind gesperrt, solange ein dafür nötiger Baustein abgeschaltet ist.
+
 ## Änderungen in 3.62 – Unpassende dxgi.dll blockiert nicht mehr
 - Liegt neben einem 32-Bit-Spiel eine 64-Bit-`dxgi.dll` (oder umgekehrt), kann das Spiel sie nie laden. Das Tool sichert sie jetzt und setzt ReShade an ihre Stelle, statt mit „gehört bereits einer anderen Mod“ abzubrechen. In GTA IV passierte das, nachdem DLSS5 Autopilot beim Entfernen ein altes RTXMFG zurückgelegt hatte.
 

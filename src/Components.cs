@@ -480,6 +480,7 @@ namespace MFGUnlockManager
         // plan != null → nur beschreiben, nichts ändern (Vorschau)
         public static void InstallOpti(GameEntry g, Settings st, string proxyWanted, Action<string> log, List<string> plan)
         {
+            Mods.Complete(g);
             string pkg = st.Get("opti.root");
             string tag = st.Get("opti.tag");
             if (pkg.Length == 0 || !File.Exists(Path.Combine(pkg, "OptiScaler.dll")))
@@ -555,6 +556,7 @@ namespace MFGUnlockManager
 
         public static void UninstallOpti(GameEntry g, Action<string> log)
         {
+            Mods.Complete(g);
             string exeDir = g.ExeDir;
             Dictionary<string, string> man = Util.ReadManifest(exeDir);
             string[] meta = OptiMeta(man);
@@ -827,6 +829,7 @@ namespace MFGUnlockManager
             if (dry) return;
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
             File.Copy(src, dest, true);
+            if (ours && File.Exists(dest + Util.PauseExt)) File.Delete(dest + Util.PauseExt);   // abgeschaltete alte Fassung derselben Datei
             man[dest] = ours ? rec : prefix + (existed ? "|replaced" : "|new");
             Profiles.Accept(dest);
         }
@@ -838,6 +841,13 @@ namespace MFGUnlockManager
             {
                 if (!kv.Value.StartsWith(prefix + "|")) continue;
                 string f = kv.Key;
+                if (File.Exists(f + Util.PauseExt))
+                {
+                    // War einzeln abgeschaltet. Liegt unter dem Namen inzwischen etwas anderes, gehört das einem anderen Mod.
+                    bool other = File.Exists(f) && !SameFile(f, f + Util.PauseExt);
+                    File.Delete(f + Util.PauseExt); removed++;
+                    if (other) { man.Remove(f); continue; }
+                }
                 if (File.Exists(f)) { File.Delete(f); removed++; }
                 if (File.Exists(f + Util.BackupExt)) { File.Move(f + Util.BackupExt, f); log("Wiederhergestellt: " + Path.GetFileName(f)); }
                 man.Remove(f);
@@ -868,6 +878,7 @@ namespace MFGUnlockManager
 
         public static void InstallFeeder(GameEntry g, Settings st, Action<string> log, List<string> plan)
         {
+            Mods.Complete(g);
             if (plan == null && Bundle.Around(g, log, delegate { InstallFeeder(g, st, log, plan); })) return;
             string pkg = st.Get("feed.root");
             string tag = st.Get("feed.tag");
@@ -899,6 +910,7 @@ namespace MFGUnlockManager
 
         public static void InstallBridge(GameEntry g, Settings st, Action<string> log, List<string> plan)
         {
+            Mods.Complete(g);
             string file = Path.Combine(Dir, "bridge", BridgeAddon);
             string tag = st.Get("bridge.tag");
             if (tag.Length == 0 || !File.Exists(file))
@@ -931,6 +943,7 @@ namespace MFGUnlockManager
 
         public static void UninstallRoute(GameEntry g, string prefix, string metaKey, string name, Action<string> log)
         {
+            Mods.Complete(g);
             Bundle.Suspend(g, log);
             string exeDir = g.ExeDir;
             Dictionary<string, string> man = Util.ReadManifest(exeDir);
@@ -1277,6 +1290,7 @@ namespace MFGUnlockManager
         // Nur ReShade einrichten – für Spiele ohne (Multi) Frame Generation
         public static void InstallReShadeOnly(GameEntry g, Settings st, Action<string> log, List<string> plan)
         {
+            Mods.Complete(g);
             bool dry = plan != null;
             Action<string> say = dry ? new Action<string>(plan.Add) : log;
             if (g.ExeDir == null) throw new Exception("Keine Spiel-EXE bekannt – bitte über „Ändern…“ wählen.");
@@ -1293,6 +1307,7 @@ namespace MFGUnlockManager
 
         public static void UninstallReShadeOnly(GameEntry g, Action<string> log)
         {
+            Mods.Complete(g);
             Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
             if (!man.Values.Any(v => v.StartsWith("rsinst|"))) throw new Exception("ReShade wurde nicht mit diesem Tool installiert – bitte über das offizielle Setup entfernen.");
             if (g.AddonInstalled || g.FeedPresent || g.BridgePresent || RenoDX.Present(g) || g.HasDlss5)
@@ -1353,6 +1368,7 @@ namespace MFGUnlockManager
         // Alles für DLSS 5 per Feeder: ReShade, Bausteine aus der Bibliothek, Feeder selbst
         public static void SetupFeeder(GameEntry g, Settings st, List<GameEntry> library, Action<string> log, List<string> plan)
         {
+            Mods.Complete(g);
             if (plan == null && Bundle.Around(g, log, delegate { SetupFeeder(g, st, library, log, plan); })) return;
             bool dry = plan != null;
             Action<string> say = dry ? new Action<string>(plan.Add) : log;
@@ -1418,6 +1434,7 @@ namespace MFGUnlockManager
 
         public static void RemoveFeederSetup(GameEntry g, Action<string> log)
         {
+            Mods.Complete(g);
             Bundle.Suspend(g, log);
             string d = g.ExeDir;
             Dictionary<string, string> man = Util.ReadManifest(d);

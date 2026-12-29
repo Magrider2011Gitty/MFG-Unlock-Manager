@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.62";
+        public const string AppVersion = "3.63";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -91,6 +91,9 @@ namespace MFGUnlockManager
         public string AddonDir;
         public List<string> ForeignAddons = new List<string>();
         public List<string> PausedAddons = new List<string>();
+        // Alles, was im Spielordner an Mods liegt (auch fremde), und was sich davon in die Quere kommt
+        public volatile List<ModItem> Mods = new List<ModItem>();
+        public volatile List<ModWarning> ModWarnings = new List<ModWarning>();
         // Addons, die neben der EXE liegen, obwohl ReShade über AddonPath woanders sucht → werden NICHT geladen
         public List<string> StrayAddons = new List<string>();
         public string AutopilotNote;
