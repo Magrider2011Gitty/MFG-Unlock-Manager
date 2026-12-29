@@ -252,7 +252,7 @@ static bool MfgLookOwn(float (&v)[kMfgLookN], bool save)
     if (save)
     {
         for (int k = 0; k < kMfgLookN; ++k) sprintf_s(t + strlen(t), sizeof(t) - strlen(t), k != 0 ? " %.3f" : "%.3f", v[k]);
-        reshade::set_config_value(nullptr, "MFG_UNLOCK", "OwnLook", t);
+        reshade::set_config_value(nullptr, "MFG_UNLOCK", "OwnLook", static_cast<const char *>(t));
         return true;
     }
     size_t n = sizeof(t) - 1;
