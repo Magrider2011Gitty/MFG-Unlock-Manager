@@ -34,7 +34,7 @@ namespace MFGUnlockManager
             files.MouseMove += delegate (object s, MouseEventArgs e) { files.Cursor = e.Y < FoldH ? Cursors.Hand : Cursors.Default; };
             files.MouseClick += delegate (object s, MouseEventArgs e) { if (e.Y < FoldH && e.Button == MouseButtons.Left) SetFold(!folded, true); };
             string f = settings.Get("compFold");
-            SetFold(f == "1" || f.Length == 0 && Missing().Count == 0, false);
+            SetFold(f == "1" || f.Length == 0 && !Missing().Any(x => Needed.Contains(x)), false);
 
             RestoreWindow();
             SizeChanged += delegate { DoLayout(); };
@@ -56,17 +56,17 @@ namespace MFGUnlockManager
             txtLog.SetBounds(10, 8, w - 50, logH - 14);
             det.SetBounds(w - 16 - DetW, 82, DetW, bottom - 82);
             files.SetBounds(16, bottom - fh, left, fh);
+            // Beim Verkleinern erst die Spalten schmaler, sonst bleibt unten ein Rollbalken stehen
+            if (left < lv.Width) { lv.Columns[3].Width = 60; lv.Columns[0].Width = 290; }
             lv.SetBounds(16, 118, left, bottom - fh - 10 - 118);
 
-            int more = left - 660;
             btnOverlay.Left = 16 + left - btnOverlay.Width;
-            cmbView.Width = 100 + Math.Min(50, more);
             txtFilter.Left = cmbView.Right + 4;
             txtFilter.Width = Math.Min(300, btnOverlay.Left - 5 - txtFilter.Left);
 
             foreach (Control c in new Control[] { btnInstall, btnIni, btnUninstall }) c.Top = det.Height - 58;
             // Ist das Fenster hoch genug, stehen Checkliste und Mods untereinander statt in Reitern
-            roomy = det.Height >= DetMin + 190;
+            roomy = det.Height >= DetMin + 150;
             if (roomy)
             {
                 tabMods.Location = new Point(14, 534);
@@ -93,6 +93,9 @@ namespace MFGUnlockManager
             return names.Where((n, i) => icons[i].Text != "✓").ToList();
         }
 
+        // Ohne diese drei geht nichts; der Rest ist je nach Spiel nötig
+        static readonly string[] Needed = { "MFG-Addon", "nvngx_dlssg.dll", "ReShade" };
+
         void SetFold(bool on, bool save)
         {
             folded = on;
@@ -109,9 +112,10 @@ namespace MFGUnlockManager
             if (lblFold == null) return;
             List<string> miss = Missing(), fresh;
             lock (newComps) fresh = newComps.ToList();
-            lblFold.Text = checking ? "Suche nach Updates …" : miss.Count > 0 ? "Noch nicht geladen: " + string.Join(", ", miss.ToArray())
-                : fresh.Count > 0 ? "Neu geladen: " + string.Join(", ", fresh.ToArray()) : "✓ Alles aktuell" + (lastCheck > DateTime.MinValue ? " · geprüft " + lastCheck.ToString("HH:mm") : "");
-            lblFold.ForeColor = checking ? Theme.Muted : miss.Count > 0 || fresh.Count > 0 ? Theme.Amber : Theme.Accent;
+            bool need = miss.Any(x => Needed.Contains(x));
+            lblFold.Text = checking ? "Suche nach Updates …" : need ? "Noch nicht geladen: " + string.Join(", ", miss.ToArray())
+                : fresh.Count > 0 ? "Neu geladen: " + string.Join(", ", fresh.ToArray()) : "✓ Alles aktuell" + (lastCheck > DateTime.MinValue ? " · geprüft " + lastCheck.ToString("HH:mm") : "") + (miss.Count > 0 ? " · nicht geladen: " + string.Join(", ", miss.ToArray()) : "");
+            lblFold.ForeColor = checking ? Theme.Muted : need || fresh.Count > 0 ? Theme.Amber : Theme.Accent;
         }
 
         // ---------------------------------------------------------------- Fenstergröße merken

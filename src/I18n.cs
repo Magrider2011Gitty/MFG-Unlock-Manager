@@ -1403,7 +1403,7 @@ namespace MFGUnlockManager
             // ---------------- Fenster (3.64)
             "Ansicht: Mit Mods", "View: With mods",
             "Mit Mods = nur Spiele, in denen Mods liegen", "With mods = only games that contain mods",
-            "Noch nicht geladen: ", "Not downloaded yet: ", "Neu geladen: ", "Newly downloaded: ", "✓ Alles aktuell", "✓ Everything up to date", " · geprüft ", " · checked ", "Suche nach Updates …", "Checking for updates …",
+            "Noch nicht geladen: ", "Not downloaded yet: ", " · nicht geladen: ", " · not downloaded: ", "⟳ Updates suchen", "⟳ Check updates", "Neu geladen: ", "Newly downloaded: ", "✓ Alles aktuell", "✓ Everything up to date", " · geprüft ", " · checked ", "Suche nach Updates …", "Checking for updates …",
             // ---------------- Mods (3.63)
             "xlive-Ersatz (ohne Games for Windows Live)", "xlive replacement (without Games for Windows Live)",
             "Der ASI-Loader ist abgeschaltet – alle ASI-Mods werden dadurch nicht geladen.", "The ASI loader is switched off – none of the ASI mods are loaded.",

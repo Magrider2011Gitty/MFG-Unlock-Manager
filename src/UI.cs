@@ -699,7 +699,7 @@ namespace MFGUnlockManager
             btnUpdateAll = Btn(this, "↑  Alle aktualisieren", 228, 82, 165, 28, OnUpdateAll, Theme.Input, Theme.Amber);
             btnUpdateAll.FlatAppearance.BorderColor = Color.FromArgb(140, Theme.Amber);
             SetTip(btnUpdateAll, "Bringt alle Spiele, in denen dieses Tool etwas installiert hat, auf die neuesten Komponenten – Einstellungen und Backups bleiben erhalten.");
-            cmbView = Combo(this, 401, 85, 100, new object[] { "Ansicht: MFG", "Ansicht: Feeder", "Ansicht: Alle", "Ansicht: Mit Mods" }, 0);
+            cmbView = Combo(this, 401, 85, 122, new object[] { "Ansicht: MFG", "Ansicht: Feeder", "Ansicht: Alle", "Ansicht: Mit Mods" }, 0);
             cmbView.DropDownWidth = 150;
             cmbView.SelectedIndexChanged += delegate { OnViewChanged(); };
             SetTip(cmbView, "MFG = Spiele mit DLSS Frame Generation\nFeeder = alle Spiele ohne Frame Generation – ohne DLSS bekommen sie DLSS 5 über den Feeder, mit DLSS direkt über RenoDX\nAlle = jedes gefundene Spiel\nMit Mods = nur Spiele, in denen Mods liegen\n\nFehlt ein Spiel (z. B. ohne Launcher installiert)? „+ Ordner“ › Ordner mit mehreren Spielen.");
@@ -744,7 +744,7 @@ namespace MFGUnlockManager
             chkRsGames = Chk(files, "ReShade in Spielen mitaktualisieren", 300, 5, 210, false);
             chkRsGames.Font = Theme.Small;
             chkRsGames.CheckedChanged += delegate { settings.Set("rsGames", chkRsGames.Checked ? "1" : "0"); settings.Save(); RecheckAllGames(); };
-            btnCheck = Sec(files, "⟳ Nach Updates suchen", 515, 4, 135, 24, delegate { if (toolUpdate != null) RunBg("Tool-Update", delegate { CheckSelfUpdate(true); }, null); else CheckUpdates(); });
+            btnCheck = Sec(files, "⟳ Updates suchen", 515, 4, 135, 24, delegate { if (toolUpdate != null) RunBg("Tool-Update", delegate { CheckSelfUpdate(true); }, null); else CheckUpdates(); });
             btnCheck.MouseUp += OnCheckMenu;
             SetTip(btnCheck, "Sucht nach neuen Versionen der Komponenten.\nRechtsklick: Tool selbst aktualisieren · Quelle für Tool-Updates festlegen.");
             btnCheck.Font = Theme.Small;
