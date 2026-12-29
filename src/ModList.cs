@@ -43,7 +43,7 @@ namespace MFGUnlockManager
         // Namen, unter denen Mods sich vom Spiel laden lassen, weil Windows sonst seine eigene Datei nähme
         public static readonly string[] Proxies = { "dxgi.dll", "d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d10_1.dll", "d3d10core.dll", "d3d11.dll", "d3d12.dll", "ddraw.dll", "d3dimm.dll", "opengl32.dll",
             "dinput.dll", "dinput8.dll", "dsound.dll", "winmm.dll", "version.dll", "wininet.dll", "winhttp.dll", "dbghelp.dll", "xinput1_1.dll", "xinput1_2.dll", "xinput1_3.dll", "xinput1_4.dll",
-            "xinput9_1_0.dll", "vorbisfile.dll", "msacm32.dll", "bink2w64.dll" };
+            "xinput9_1_0.dll", "vorbisfile.dll", "msacm32.dll", "bink2w64.dll", "xlive.dll" };
 
         static bool Has(string s, string part) { return (s ?? "").IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0; }
         static bool Ends(string s, string part) { return (s ?? "").EndsWith(part, StringComparison.OrdinalIgnoreCase); }
@@ -86,6 +86,7 @@ namespace MFGUnlockManager
             if (Has(f.Description, "ReShade mit MFG") || Has(f.Description, "ReShade with MFG")) return Make(f, "reshade", "ReShade mit MFG", "ReShade+", true, 0);
             if (Has(f.Product, "ReShade")) return Make(f, "reshade", "ReShade", "ReShade", true, 0);
             if (Has(f.Product, "dgVoodoo") || Has(f.Description, "dgVoodoo")) return Make(f, "dgvoodoo", "dgVoodoo2", "dgVoodoo", true, 1);
+            if (Has(all, "RTX Remix") || Has(all, "Remix Bridge") || Has(all, "dxvk-remix") || Has(all, "bridge-remix")) return Make(f, "remix", "RTX Remix", "", false, 30);
             if (string.Equals((f.Product ?? "").Trim(), "DXVK", StringComparison.OrdinalIgnoreCase)) return Make(f, "dxvk", "DXVK", "DXVK", true, 1);
             if (Has(all, "VKD3D")) return Make(f, "vkd3d", "VKD3D-Proton", "", false, 30);
             if (Has(all, "OptiScaler") || n == "optiscaler.dll") return Make(f, "opti", "OptiScaler", "Opti", true, 2);
@@ -105,6 +106,7 @@ namespace MFGUnlockManager
             // Diese Namen liefern Spiele auch selbst mit, dann ohne Angaben: kein Verdacht ohne Beleg
             bool told = Useful(f.Product) || Useful(f.Description);
             if (!told && Regex.IsMatch(n, @"^(xinput|dbghelp|vorbisfile|bink2w64|msacm32)")) return null;
+            if (n == "xlive.dll") return Make(f, "xlive", "xlive-Ersatz (ohne Games for Windows Live)", "", false, 37);
             if (n == "vorbisfile.dll" || n == "bink2w64.dll") return null;
             return Make(f, "proxy:" + n, told ? (Useful(f.Product) ? f.Product : f.Description).Trim() + " (" + f.Name + ")" : "Unbekannter Mod (" + f.Name + ")", "", false, 32);
         }
@@ -148,7 +150,7 @@ namespace MFGUnlockManager
             ModItem rs = on.FirstOrDefault(m => m.Key == "reshade");
             if (rs != null)
             {
-                List<string> hooks = rs.Files.Where(f => !f.Paused && !Has(f.Folder, "host64") && Proxies.Contains(f.Name.ToLowerInvariant())).Select(f => f.Name).ToList();
+                List<string> hooks = rs.Files.Where(f => !f.Paused && (gameBits == 0 || f.Bits == 0 || f.Bits == gameBits) && !Has(f.Folder, "host64") && Proxies.Contains(f.Name.ToLowerInvariant())).Select(f => f.Name).ToList();
                 bool layer = rs.Files.Any(f => !f.Paused && f.Name.StartsWith("mfg-reshade", StringComparison.OrdinalIgnoreCase));
                 if (hooks.Count > 1 || hooks.Count == 1 && layer)
                     r.Add(new ModWarning("ReShade liegt doppelt im Spielordner (" + rs.FileText + "). Nur eine Datei sollte aktiv sein, sonst laufen Effekte zweimal oder das Spiel stürzt ab.", "reshade"));
@@ -165,6 +167,10 @@ namespace MFGUnlockManager
                 r.Add(new ModWarning("DLSS5-Feeder und DLSS5-Bridge schließen sich aus. Bitte nur einen davon verwenden.", "feeder", "bridge"));
             if (on.Any(m => m.Key == "rtxmfg") && on.Any(m => m.Key == "mfg"))
                 r.Add(new ModWarning("RTXMFG und das MFG-Addon schalten beide Frame Generation frei und kommen sich in die Quere.", "rtxmfg", "mfg"));
+
+            ModItem asi = mods.FirstOrDefault(m => m.Key == "asiloader");
+            if (asi != null && asi.Off && on.Any(m => m.Key.StartsWith("asi:")))
+                r.Add(new ModWarning("Der ASI-Loader ist abgeschaltet – alle ASI-Mods werden dadurch nicht geladen.", "asiloader"));
 
             foreach (ModItem m in on)
                 foreach (IGrouping<string, ModFile> g in m.Files.Where(f => !f.Paused && Regex.IsMatch(f.Name, @"\.addon(32|64)?$", RegexOptions.IgnoreCase) && !Has(f.Folder, "host64")).GroupBy(f => f.Name.ToLowerInvariant()))

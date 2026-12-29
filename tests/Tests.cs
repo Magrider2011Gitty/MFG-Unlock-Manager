@@ -49,9 +49,17 @@ static class Tests
         Check("64-Bit-Datei im 32-Bit-Spiel gemeldet", w.Count == 1 && w[0].Keys[0] == "rtxmfg" && w[0].Text.Contains("64-Bit-Datei"));
         Eq("abgeschaltet: keine Warnung", 0, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "RTXMFG", "", "", true) }), 32, false).Count);
         Eq("ReShade doppelt", 1, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "ReShade"), F(D + "d3d11.dll", 64, "ReShade") }), 64, false).Count);
+        Eq("ReShade mit falscher Bitbreite zählt nicht als doppelt", 1, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 32, "ReShade"), F(D + "dinput8.dll", 64, "ReShade") }), 32, false).Count);
         Eq("ReShade über OptiScaler ist nicht doppelt", 0, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "OptiScaler"), F(D + "ReShade64.dll", 64, "ReShade") }), 64, false).Count);
         Eq("Ein ReShade an, eines aus ist nicht doppelt", 0, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "ReShade"), F(D + "d3d11.dll", 64, "ReShade", "", "", true) }), 64, false).Count);
         Eq("dgVoodoo als d3d9 mit eigenem DXVK-dxgi erlaubt", 0, ModList.Conflicts(ModList.Merge(new[] { F(D + "d3d9.dll", 32, "dgVoodoo"), F(D + "dxgi.dll", 32, "DXVK") }), 32, false).Count);
+        // Echter Ordner von GTA IV (29.12.2026): unser ReShade über DXVK, dazu ein ungenutztes ReShade32.dll
+        List<ModItem> real = ModList.Merge(new[] { F(D + "ReShade32.dll", 32, "ReShade"), F(D + "mfg-reshade32.dll", 32, "ReShade", "ReShade mit MFG"), F(D + "d3d9.dll", 32, "DXVK"), F(D + "dinput8.dll", 32, "Ultimate-ASI-Loader-Win32"), F(D + "xlive.dll", 32),
+            F(D + "ZMenuIV.asi", 32), F(D + "ScriptHook.dll", 32), F(D + "ScriptHookHook.dll", 32) });
+        Eq("GTA IV wie beim Nutzer", "reshade,dxvk,asiloader,scripthook,xlive,asi:zmenuiv.asi", Keys(real));
+        Eq("GTA IV wie beim Nutzer: kein Fehlalarm", 0, ModList.Conflicts(real, 32, false).Count);
+        real.First(m => m.Key == "asiloader").State = ModState.Off;
+        Eq("ASI-Loader aus: Hinweis", 1, ModList.Conflicts(real, 32, false).Count);
         Eq("DLSS 5 doppelt", 1, ModList.Conflicts(ModList.Merge(new[] { F(D + "dxgi.dll", 64, "OptiScaler"), F(D + "renodx-dlss5.addon64", 64) }), 64, true).Count);
         Eq("abgeschaltete Datei erkannt", "asi:x.asi-", Keys(ModList.Merge(new[] { F(D + "x.asi", 32, "", "", "", true) })));
         Eq("Windows- und Treiberdateien sind keine Mods", "", Keys(ModList.Merge(new[] { F(D + "d3d11.dll", 64, "Microsoft® Windows® Operating System", "", "Microsoft Corporation"), F(D + "dbghelp.dll", 64), F(D + "vorbisfile.dll", 32, "Ogg Vorbis") })));

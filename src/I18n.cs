@@ -1401,6 +1401,9 @@ namespace MFGUnlockManager
             " ist eine 64-Bit-Datei und in diesem Spiel nutzlos – sie wird gesichert und ersetzt.", " is a 64-bit file and useless in this game – it is backed up and replaced.",
             " ist eine 32-Bit-Datei und in diesem Spiel nutzlos – sie wird gesichert und ersetzt.", " is a 32-bit file and useless in this game – it is backed up and replaced.",
             // ---------------- Mods (3.63)
+            "xlive-Ersatz (ohne Games for Windows Live)", "xlive replacement (without Games for Windows Live)",
+            "Der ASI-Loader ist abgeschaltet – alle ASI-Mods werden dadurch nicht geladen.", "The ASI loader is switched off – none of the ASI mods are loaded.",
+            "Ordner vorhanden, aber nicht aktiv", "folder present but not active",
             "Alles, was in diesem Spielordner an Mods liegt – auch von anderen Programmen.\nEinzeln abschaltbar, mit Warnung bei Konflikten.", "Every mod in this game folder – including those from other programs.\nCan be switched off one by one, with a warning about conflicts.",
             "In diesem Spielordner liegen keine Mods, die das Tool erkennt.", "There are no mods in this game folder that the tool recognises.",
             "abgeschaltet", "switched off",

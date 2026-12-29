@@ -78,7 +78,7 @@ namespace MFGUnlockManager
 
         // Mods, die nicht an einer einzelnen DLL hängen
         static readonly string[][] Folders = {
-            new[] { @"BepInEx\plugins", "bepinex", "BepInEx" }, new[] { "MelonLoader", "melon", "MelonLoader" }, new[] { @"reframework\plugins", "reframework", "REFramework" },
+            new[] { ".trex", "remix", "RTX Remix" }, new[] { @"BepInEx\plugins", "bepinex", "BepInEx" }, new[] { "MelonLoader", "melon", "MelonLoader" }, new[] { @"reframework\plugins", "reframework", "REFramework" },
             new[] { @"..\..\Content\Paks\~mods", "paks", "Unreal-Mods (~mods)" }, new[] { @"red4ext\plugins", "red4ext", "RED4ext" }, new[] { @"archive\pc\mod", "redmod", "Archive-Mods" } };
 
         public static void Scan(GameEntry g)
@@ -103,6 +103,8 @@ namespace MFGUnlockManager
                 ModItem m = r.FirstOrDefault(x => x.Key == fo[1]);
                 if (m == null) { m = new ModItem { Key = fo[1], Name = fo[2], Order = 38, Fixed = "Mehrere Dateien in einem Ordner – bitte dort verwalten." }; m.Date = Directory.GetLastWriteTime(p); r.Add(m); }
                 m.Note = "Inhalt: " + n;
+                // Remix wirkt nur über seine eigene d3d9.dll; ohne sie liegt der Ordner ungenutzt da
+                if (m.Key == "remix" && !m.Files.Any(f => !f.Paused)) { m.State = ModState.Off; m.Note = "Ordner vorhanden, aber nicht aktiv"; }
             }
 
             // --- Herkunft und Datum
