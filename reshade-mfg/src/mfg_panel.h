@@ -219,6 +219,205 @@ static int MfgNeuralRow()
     return -1;
 }
 
+// ---- Bildprofile: Nachbearbeitung des Ergebnisses von RenoDX DLSS5 (ab v8) in drei festen Stufen.
+// „Stil“ und „Stärke“ bleiben unberührt. Eigene Werte merkt sich das Menü, sie sind mit „Eigenes“ wieder da.
+static const char *const kMfgLook[] = { "Adjust the model's result", "Edit strength", "Brightening", "Darkening", "Colour change", "Fine detail" };
+static const int kMfgLookN = 6;
+static const float kMfgLooks[3][kMfgLookN] = {
+    { 1.0f, 1.0f, 1.0f, 0.6f, 0.85f, 1.0f },     // Sanft: dunkelt weniger ab, Farben näher am Spiel
+    { 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f },      // Standard: Ergebnis des Modells unverändert
+    { 1.0f, 1.0f, 1.1f, 1.0f, 1.15f, 1.3f } };   // Kräftig: mehr Farbe und feine Details
+static int MfgLookRow(int k)
+{
+    for (int i = 0; i < kBridgeCount; ++i) if (strcmp(kBridge[i].label, kMfgLook[k]) == 0) return BridgeKey(i) != nullptr ? i : -1;
+    return -1;
+}
+// 0 bis 2 = Profil, 3 = eigene Werte, -1 = diese Fassung kennt die Einstellungen nicht
+static int MfgLookNow()
+{
+    int rows[kMfgLookN];
+    for (int k = 0; k < kMfgLookN; ++k) if ((rows[k] = MfgLookRow(k)) < 0) return -1;
+    if (g_br[rows[0]] == 0.0f) return 1;      // ausgeschaltet: die übrigen Werte wirken nicht
+    for (int p = 0; p < 3; p += 2)
+    {
+        bool same = true;
+        for (int k = 0; k < kMfgLookN; ++k) same = same && fabsf(g_br[rows[k]] - kMfgLooks[p][k]) < 0.005f;
+        if (same) return p;
+    }
+    return 3;
+}
+static bool MfgLookOwn(float (&v)[kMfgLookN], bool save)
+{
+    char t[128] = "";
+    if (save)
+    {
+        for (int k = 0; k < kMfgLookN; ++k) sprintf_s(t + strlen(t), sizeof(t) - strlen(t), k != 0 ? " %.3f" : "%.3f", v[k]);
+        reshade::set_config_value(nullptr, "MFG_UNLOCK", "OwnLook", t);
+        return true;
+    }
+    size_t n = sizeof(t) - 1;
+    return reshade::get_config_value(nullptr, "MFG_UNLOCK", "OwnLook", t, &n) &&
+           sscanf_s(t, "%f %f %f %f %f %f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == kMfgLookN;
+}
+static bool MfgLooks(float w, float gap, float h, const ImVec4 &muted, ImU32 on_back)
+{
+    const int now = MfgLookNow();
+    if (now < 0) return false;
+    static bool  own_known = false, own_there = false;
+    static float own[kMfgLookN];
+    if (!own_known) { own_known = true; own_there = MfgLookOwn(own, false); }
+    const char *names[4] = { MfgT("Sanft##mfgl", "Soft##mfgl"), MfgT("Standard##mfgl", "Default##mfgl"), MfgT("Kräftig##mfgl", "Strong##mfgl"), MfgT("Eigenes##mfgl", "Own##mfgl") };
+    const int   count = own_there || now == 3 ? 4 : 3;
+    const float bw = (w - gap * (count - 1)) / count;
+    int want = -1;
+    ImGui::TextColored(muted, "%s", MfgT("Bildprofil", "Picture profile"));
+    for (int p = 0; p < count; ++p)
+    {
+        if (p != 0) ImGui::SameLine(0.0f, gap);
+        if (p == now) { ImGui::PushStyleColor(ImGuiCol_Button, on_back); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, on_back); }
+        if (ImGui::Button(names[p], ImVec2(bw, h)) && p != now) want = p;
+        if (p == now) ImGui::PopStyleColor(2);
+    }
+    if (want < 0) return false;
+    if (now == 3)
+    {
+        for (int k = 0; k < kMfgLookN; ++k) own[k] = g_br[MfgLookRow(k)];
+        own_there = MfgLookOwn(own, true);
+    }
+    const float *v = want == 3 ? own : kMfgLooks[want];
+    for (int k = 0; k < kMfgLookN; ++k) g_br[MfgLookRow(k)] = v[k];
+    if (g_panel_env.log != nullptr) g_panel_env.log("[panel] picture profile: %s", want == 0 ? "soft" : want == 1 ? "default" : want == 2 ? "strong" : "own");
+    return true;
+}
+
+// ---- Vergleichsbilder: dieselbe Stelle einmal ohne und einmal mit DLSS 5. Taste: [MFG_UNLOCK] CompareKey/CompareMods
+// (Vorgabe Strg+F8; 1 Alt, 2 Strg, 4 Umschalt; 0 = keine Taste). Läuft nach den Effekten und vor allen Einblendungen.
+#include "mfg_compare.hpp"
+static bool g_mfg_cmp_ask;      // Knopf im Menü gedrückt
+static int  g_mfg_cmp_step;     // 0 = nichts zu tun
+static int MfgIni(const char *key, int def)
+{
+    char v[16] = "";
+    size_t n = sizeof(v) - 1;
+    return reshade::get_config_value(nullptr, "MFG_UNLOCK", key, v, &n) && v[0] != '\0' ? atoi(v) : def;
+}
+static int MfgDlssOn(reshade::api::effect_runtime *rt, bool native)
+{
+    if (native) return MfgRenoState();
+    const reshade::api::effect_technique tech = rt->find_technique(kMfgFx, kMfgTech);
+    return tech.handle == 0 ? -1 : rt->get_technique_state(tech) ? 1 : 0;
+}
+static bool MfgDlssSwitch(reshade::api::effect_runtime *rt, bool native, bool on)
+{
+#ifdef MFG_PANEL_NATIVE
+    if (native) return mfg::renodx_toggle(MfgRenoKey());
+#else
+    if (native) return false;
+#endif
+    rt->set_technique_state(rt->find_technique(kMfgFx, kMfgTech), on);
+    return true;
+}
+static void MfgCompareKeyName(char *out, size_t n)
+{
+    static const int k = MfgIni("CompareKey", VK_F8), m = MfgIni("CompareMods", 2);
+    char key[64] = "";
+    if (k > 0) GetKeyNameTextA(static_cast<LONG>(MapVirtualKeyA(static_cast<UINT>(k), MAPVK_VK_TO_VSC) << 16), key, sizeof(key));
+    sprintf_s(out, n, "%s%s%s%s", (m & 2) != 0 ? MfgT("Strg+", "Ctrl+") : "", (m & 1) != 0 ? "Alt+" : "", (m & 4) != 0 ? MfgT("Umschalt+", "Shift+") : "", key);
+}
+static void MfgCompareStep(reshade::api::effect_runtime *rt)
+{
+    static const int key = MfgIni("CompareKey", VK_F8), mods = MfgIni("CompareMods", 2);
+    static const bool test = MfgIni("CompareTest", 0) != 0;      // Prüfung ohne NVIDIA-Karte
+    static reshade::api::effect_runtime *who = nullptr;
+    static bool      native = false, first = false, reopen = false;
+    static int       frames = 0;
+    static ULONGLONG since = 0;
+    int &step = g_mfg_cmp_step;
+    const ULONGLONG now = GetTickCount64();
+    const auto go = [&](int s) { step = s; frames = 0; since = now; };
+    const auto stop = [&](const char *why)
+    {
+        mfg::compare_drop();
+        mfg::toast(MfgT("Kein Vergleichsbild", "No comparison picture"), why, false);
+        if (g_panel_env.log != nullptr) g_panel_env.log("[compare] stopped at step %d", step);
+        step = 0;
+    };
+    if (step == 0)
+    {
+        const int held = (rt->is_key_down(VK_MENU) ? 1 : 0) | (rt->is_key_down(VK_CONTROL) ? 2 : 0) | (rt->is_key_down(VK_SHIFT) ? 4 : 0);
+        const bool pressed = key > 0 && rt->is_key_pressed(static_cast<uint32_t>(key)) && held == (mods & 7);
+        if (!pressed && !g_mfg_cmp_ask) return;
+        g_mfg_cmp_ask = false;
+        who = rt;
+        native = MfgNative(rt);
+        const int on = MfgDlssOn(rt, native);
+        if (g_panel_env.log != nullptr) g_panel_env.log("[compare] asked for (%s, DLSS 5 is %s)", native ? "the game's own DLSS" : "feeder", on > 0 ? "on" : on == 0 ? "off" : "unknown");
+        if (on < 0) { stop(MfgT("DLSS 5 ist hier noch nicht bereit.", "DLSS 5 is not ready here yet.")); return; }
+        if (!native && on > 0 && !test && g_panel_env.running != nullptr && !g_panel_env.running()) { stop(MfgT("DLSS 5 läuft noch nicht.", "DLSS 5 is not running yet.")); return; }
+        first = on > 0;
+        reopen = g_panel_wanted;
+        g_panel_wanted = false;
+        go(1);
+        return;
+    }
+    if (rt != who) return;
+    ++frames;
+    const ULONGLONG ms = now - since;
+    const int slot = first ? 1 : 0;
+    switch (step)
+    {
+    case 1:     // Menü ist weg, erste Aufnahme
+        if (g_panel_t > 0.0f && ms < 1500) return;
+        if (frames < 3) return;
+        mfg::compare_grab(slot);
+        go(2);
+        return;
+    case 2:
+        if (mfg::compare_grabbed(slot) == 0) return;
+        if (mfg::compare_grabbed(slot) < 0) { stop(MfgT("Bei HDR geht das nicht.", "This does not work with HDR.")); return; }
+        if (!MfgDlssSwitch(rt, native, !first)) { stop(MfgT("DLSS 5 ließ sich nicht umschalten.", "DLSS 5 could not be switched.")); return; }
+        go(3);
+        return;
+    case 3:     // umgeschaltet; beim Einschalten braucht das Modell etwas, bis das Bild steht
+    {
+        const bool there = MfgDlssOn(rt, native) == (first ? 0 : 1) && (first || native || test || g_panel_env.running == nullptr || g_panel_env.running());
+        if (!there)
+        {
+            if (ms < 8000) return;
+            if (!first) MfgDlssSwitch(rt, native, false);
+            stop(MfgT("DLSS 5 ließ sich nicht umschalten.", "DLSS 5 could not be switched."));
+            return;
+        }
+        if (frames < (first ? 10 : 45) || ms < (first ? 200u : 1500u)) return;
+        mfg::compare_grab(1 - slot);
+        go(4);
+        return;
+    }
+    case 4:
+        if (mfg::compare_grabbed(1 - slot) == 0) return;
+        MfgDlssSwitch(rt, native, first);
+        if (mfg::compare_grabbed(1 - slot) < 0) { stop(MfgT("Das Bild ließ sich nicht lesen.", "The picture could not be read.")); return; }
+        {
+            char dir[512] = "";
+            size_t n = sizeof(dir) - 1;
+            reshade::get_config_value(nullptr, "MFG_UNLOCK", "CompareFolder", dir, &n);
+            mfg::compare_save(dir, MfgT("d", "e")[0] == 'e');
+        }
+        go(5);
+        return;
+    default:
+        std::string where;
+        const int r = mfg::compare_saved(where);
+        if (r == 0) return;
+        mfg::toast(r > 0 ? MfgT("Vergleichsbild gespeichert", "Comparison picture saved") : MfgT("Vergleichsbild nicht gespeichert", "Comparison picture not saved"), where.c_str(), r > 0);
+        if (g_panel_env.log != nullptr) g_panel_env.log("[compare] %s", r > 0 ? "saved" : "could not be saved");
+        if (reopen) FeedPanelShow(true);
+        step = 0;
+        return;
+    }
+}
+static const bool g_mfg_cmp_there = (mfg::compare_step_with(&MfgCompareStep), true);
+
 static void FeedPanelDraw(reshade::api::effect_runtime *rt)
 {
     ImGuiIO &io = ImGui::GetIO();
@@ -437,9 +636,16 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         }
         else
         {
+            commit |= MfgLooks(rw, S(6.0f), S(30.0f), muted, IM_COL32(92, 146, 0, 255));
             for (const char *r : kMfgRows) for (int i = 0; i < kBridgeCount; ++i)
                 if (strcmp(kBridge[i].label, r) == 0 && MfgRowShown(i, false)) commit |= MfgRow(i, rw, muted, mixed && !g_br_rowlive[i]);
             ImGui::Dummy(ImVec2(1.0f, S(2.0f)));
+            {
+                char kn[96], cl[160];
+                MfgCompareKeyName(kn, sizeof(kn));
+                sprintf_s(cl, "%s%s%s%s##mfgcmp", MfgT("Vergleichsbild aufnehmen", "Take a comparison picture"), kn[0] != '\0' ? "  (" : "", kn, kn[0] != '\0' ? ")" : "");
+                if (ImGui::Button(cl, ImVec2(rw, S(32.0f)))) g_mfg_cmp_ask = true;
+            }
             if (ImGui::Button(g_mfg_all ? MfgT("Weniger anzeigen##mfgall", "Show less##mfgall") : MfgT("Alle Einstellungen##mfgall", "All settings##mfgall"), ImVec2(rw, S(32.0f)))) g_mfg_all = !g_mfg_all;
             if (g_mfg_all)
             {

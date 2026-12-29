@@ -1,0 +1,45 @@
+diff --git a/ReShade.vcxproj b/ReShade.vcxproj
+index 9983439..a9ab1f2 100644
+--- a/ReShade.vcxproj
++++ b/ReShade.vcxproj
+@@ -538,6 +538,9 @@
+     <ClCompile Include="mfg\mfg_bundle.cpp">
+       <AdditionalIncludeDirectories>$(SolutionDir)mfg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+     </ClCompile>
++    <ClCompile Include="mfg\mfg_compare.cpp">
++      <AdditionalIncludeDirectories>$(SolutionDir)mfg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
++    </ClCompile>
+     <ClCompile Include="mfg\mfg_guard.cpp">
+       <AdditionalIncludeDirectories>$(SolutionDir)mfg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+     </ClCompile>
+diff --git a/source/runtime.cpp b/source/runtime.cpp
+index 27ac6e3..623d53a 100644
+--- a/source/runtime.cpp
++++ b/source/runtime.cpp
+@@ -14,6 +14,7 @@
+ #include "ini_file.hpp"
+ #include "addon_manager.hpp"
+ #include "../mfg/mfg_bundle.hpp"
++#include "../mfg/mfg_compare.hpp"
+ #include "../mfg/mfg_guard.hpp"
+ #include "platform_utils.hpp"
+ #include "reshade_api_object_impl.hpp"
+@@ -737,6 +738,18 @@ void reshade::runtime::on_present()
+ 	if (_should_save_screenshot)
+ 		save_screenshot(_screenshot_save_before ? "After" : nullptr);
+ 
++#if RESHADE_ADDON
++	// MFG Unlock Manager: comparison pictures with and without DLSS 5, taken before anything is drawn on top
++	mfg::compare_present(this, _width, _height,
++		_back_buffer_format == api::format::r16g16b16a16_float || _back_buffer_color_space == api::color_space::hdr10_pq || _back_buffer_color_space == api::color_space::hdr10_hlg,
++		[this](void *pixels) {
++			return get_texture_data(
++				_back_buffer_resolved != 0 ? _back_buffer_resolved : _swapchain->get_current_back_buffer(),
++				_back_buffer_resolved != 0 ? api::resource_usage::render_target : api::resource_usage::present,
++				static_cast<uint8_t *>(pixels), api::format::r8g8b8a8_unorm);
++		});
++#endif
++
+ 	_frame_count++;
+ 	const auto current_time = std::chrono::high_resolution_clock::now();
+ 	_last_frame_duration = current_time - _last_present_time; _last_present_time = current_time;

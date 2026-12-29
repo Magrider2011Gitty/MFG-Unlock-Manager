@@ -12,7 +12,8 @@ function Neu($name, $ini) {
 function Soll($bed, $text) { if ($bed) { Write-Host "CMP ✓ $text" } else { Write-Host "CMP ✗ $text"; $script:fehler += $text } }
 
 # 1. Alles eingebaut, Gerät wird einmal verworfen (wie CoD4 über dgVoodoo), Menü öffnen und bedienen
-$d = Neu 'spiel' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n"
+$vgl = "CompareKey=122`r`nCompareMods=0`r`nCompareTest=1`r`nCompareFolder=$PWD\vergleich`r`n"   # F11, ohne NVIDIA-Karte
+$d = Neu 'spiel' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n$vgl"
 if ($Bits -eq 32) { $t = "$d\host64"; New-Item -ItemType Directory -Force $t | Out-Null } else { $t = $d }
 $rx = "[RenoDX.DLSS5]`r`nConfigVersion=10`r`nNeuralUplift=1`r`nNRPreset=0`r`nNRStyle=1`r`nNRIntensity=0.85`r`nNRTransferStrength=1`r`nNRColorStrength=1`r`nNRLocalTone=1`r`nNRLocalStructure=1`r`nNRSkinStructure=-1`r`nNRAutoMask=0`r`nNRUICorrection=0`r`nNRPasses=1`r`nNRPaperWhiteScale=1`r`nNRDiffuseWhiteNits=203`r`n"
 Set-Content "$t\renodx-dlss5.addon64" "Platzhalter"
@@ -21,7 +22,7 @@ if ($Bits -eq 32) { Copy-Item mfg-host64.exe "$t\dlss5-feed-host64.exe" }   # de
 # Alte Einzeldateien im Ordner dürfen nicht doppelt laden
 Set-Content "$d\mfg-probe.addon$Bits" "Platzhalter"; Set-Content "$d\dlss5-feed.addon$Bits" "Platzhalter"
 $env:MFG_TWICE = '1'
-$env:MFG_STEPS = "w9000 k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,591 w900 s$d\alles.bmp c1240,591 c1150,303 w300 c1150,790 w900 s$d\uebernommen.bmp k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
+$env:MFG_STEPS = "w9000 k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,693 w900 s$d\alles.bmp c1240,693 c1150,365 w300 c1150,790 w900 s$d\uebernommen.bmp c1118,308 w300 s$d\profil.bmp c1150,790 w900 k119 w600 k122 w5000 s$d\vergleich-meldung.bmp k119 w600 k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
 $o = & "$d\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $code = $LASTEXITCODE
 Write-Host "CMP Ende=$code $o"
 $log = Get-Content "$d\ReShade.log" -Raw; $fl = if (Test-Path "$d\dlss5-feed.log") { Get-Content "$d\dlss5-feed.log" -Raw } else { '' }
@@ -45,6 +46,17 @@ $js = Get-ChildItem "$env:TEMP\MFGUnlockManager\probe" -Filter *.json -ErrorActi
 $ini = Get-Content "$t\ReShade.ini" -Raw
 Soll ($ini -match 'NRIntensity=0\.[123]' -and $fl -match 'applied to RenoDX') 'Änderung der Stärke kommt bei RenoDX an'
 Soll ($js.Count -gt 0) 'Probe schreibt ihren Status'
+Soll ($ini -match 'NRLookMode=1' -and $ini -match 'NRLookDarken=0\.6' -and $fl -match 'picture profile: soft') 'Bildprofil „Sanft“ kommt bei RenoDX an'
+function Bilder($was) {
+  $b = @(Get-ChildItem "$PWD\vergleich" -Filter *.png -ErrorAction SilentlyContinue); $g = $b | Where-Object Name -match 'Vergleich'
+  Write-Host "CMP Bilder: $(($b | ForEach-Object { "$($_.Name) $($_.Length)" }) -join ' | ')"
+  Add-Type -AssemblyName System.Drawing; $m = ''; if ($g) { $i = [Drawing.Image]::FromFile($g[0].FullName); $m = "$($i.Width)x$($i.Height)"; $i.Dispose() }
+  Soll ($b.Count -eq 3 -and $m -eq '2880x1000') "$was ($m)"
+  if ($g) { Write-Host "PNG$Bits vergleich-$($was.Substring(0,3)).png $([Convert]::ToBase64String([IO.File]::ReadAllBytes($g[0].FullName)))" }
+  Remove-Item "$PWD\vergleich" -Recurse -Force -ErrorAction SilentlyContinue
+}
+Bilder 'Feeder: Vergleichsbilder ohne und mit DLSS 5 gespeichert'
+Soll ($fl -match '\[compare\] asked for \(feeder, DLSS 5 is off\)' -and $fl -match '\[compare\] saved' -and (Get-Content "$d\ReShadePreset.ini" -Raw) -notmatch '(?m)^Techniques=.*DLSS5_Feed@') 'DLSS 5 steht danach wieder wie vorher'
 
 # 1b. Spiel mit eigenem DLSS (RDR): Der Schalter steuert RenoDX, der Feeder-Effekt bleibt aus
 if ($Bits -eq 64) {
@@ -82,16 +94,17 @@ if ($Bits -eq 64) {
 
 # 1d. RenoDX im laufenden Spiel umschalten: Der Schalter im Menü löst seine Taste aus und folgt seinem wahren Zustand
 if ($Bits -eq 64) {
-  $ds = Neu 'schalter' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`nNativeDlss=1`r`n"
+  $ds = Neu 'schalter' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`nNativeDlss=1`r`n$vgl"
   Copy-Item mfg-renotest.dll "$ds\renodx-dlss5x.addon64"; Add-Content "$ds\ReShade.ini" $rx
-  $env:MFG_STEPS = "w9000 k119 w1500 s$d\umschalten-an.bmp c1240,110 w900 s$d\umschalten-aus.bmp c1240,110 w900 c1240,110 w900 k119 w800"
+  $env:MFG_STEPS = "w9000 k122 w5000 k119 w1500 s$d\umschalten-an.bmp c1240,110 w900 s$d\umschalten-aus.bmp c1240,110 w900 c1240,110 w900 k119 w800"
   $o = & "$ds\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $es = $LASTEXITCODE
   $ls = Get-Content "$ds\ReShade.log" -Raw; $fs = Get-Content "$ds\dlss5-feed.log" -Raw; $is = Get-Content "$ds\ReShade.ini" -Raw
   $um = @([regex]::Matches($ls, 'NR toggled (ON|OFF)') | ForEach-Object { $_.Groups[1].Value }) -join ','
   Write-Host "CMP Umschalten: Ende=$es RenoDX=$um"
-  Soll ($es -eq 0 -and $um -eq 'OFF,ON,OFF') 'Schalter im Menü schaltet RenoDX im laufenden Spiel'
+  Soll ($es -eq 0 -and $um -eq 'OFF,ON,OFF,ON,OFF') 'Schalter im Menü schaltet RenoDX im laufenden Spiel'
   Soll ($fs -match 'RenoDX DLSS5 reports: off' -and $fs -match 'RenoDX DLSS5 reports: on' -and $is -match 'NeuralUplift=1') 'Menü zeigt den wahren Zustand von RenoDX'
-  if ($um -ne 'OFF,ON,OFF') { $fs -split "`n" | Select-Object -Last 20 | ForEach-Object { Write-Host "CMP   $_" } }
+  Bilder 'Eigenes DLSS: Vergleichsbilder über RenoDX'
+  if ($um -ne 'OFF,ON,OFF,ON,OFF') { $fs -split "`n" | Select-Object -Last 20 | ForEach-Object { Write-Host "CMP   $_" } }
 }
 
 # 1e. Spielstart wie in RDR: mehrere Geräte werden verworfen, und der Absturzmelder des Spiels hört bei jedem Speicherfehler mit
