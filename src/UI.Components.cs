@@ -24,6 +24,7 @@ namespace MFGUnlockManager
         {
             if (checking) return;
             checking = true;
+            UpdateFold();
             btnCheck.Enabled = false;
             int channel = cmbChannel.SelectedIndex;
             lock (newComps) newComps.Clear();

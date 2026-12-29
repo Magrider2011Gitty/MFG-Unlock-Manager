@@ -35,6 +35,7 @@ namespace MFGUnlockManager
 
         bool InView(GameEntry g)
         {
+            if (OnlyMods) return g.Mods.Count > 0;
             if (ViewMode == 0) return g.HasFg || g.AddonInstalled;
             if (ViewMode == 1) return FeederCandidate(g);
             return true;

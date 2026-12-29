@@ -29,6 +29,7 @@ namespace MFGUnlockManager
 
         void ShowMods(bool on)
         {
+            on |= roomy;
             modsView.Visible = on;
             if (on) modsView.BringToFront();
             UpdateMods();
@@ -42,9 +43,9 @@ namespace MFGUnlockManager
             bool bad = g != null && g.ModWarnings.Count > 0;
             tabMods.Text = "MODS" + (n > 0 ? " (" + n + ")" : "") + (bad ? "  ⚠" : "");
             tabMods.ForeColor = bad ? Theme.Red : modsView.Visible ? Theme.Text : Theme.Muted;
-            tabCheck.ForeColor = modsView.Visible ? Theme.Muted : Theme.Text;
+            tabCheck.ForeColor = modsView.Visible && !roomy ? Theme.Muted : Theme.Text;
             tabMods.BackColor = modsView.Visible ? Theme.Input : Theme.Card;
-            tabCheck.BackColor = modsView.Visible ? Theme.Card : Theme.Input;
+            tabCheck.BackColor = modsView.Visible && !roomy ? Theme.Card : Theme.Input;
             tabMods.FlatAppearance.BorderColor = tabCheck.FlatAppearance.BorderColor = Theme.Border;
         }
 

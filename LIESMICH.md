@@ -130,6 +130,13 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.64 – Mehr Platz und Übersicht
+
+- **Fenster frei vergrößerbar** und maximierbar; Größe und Position werden gemerkt. Die Spieleliste bekommt den Platz. Ist das Fenster hoch genug (ab etwa 1000 Punkten), stehen Checkliste und Mods untereinander statt in zwei Reitern.
+- **Komponenten einklappbar:** Klick auf „Komponenten“. Eingeklappt bleibt eine Zeile, z. B. „✓ Alles aktuell · geprüft 19:40“ – fehlt etwas oder kam etwas Neues, steht es dort. Ist beim Start alles da, ist der Bereich eingeklappt; deine Wahl wird gemerkt.
+- **Titelbilder** in der Spieleliste: aus dem Bildspeicher von Steam auf deinem PC, sonst das Symbol der Spiel-EXE. Es wird nichts heruntergeladen.
+- **Neue Ansicht „Mit Mods“:** zeigt nur Spiele, in deren Ordner Mods liegen.
+
 ## Änderungen in 3.63 – Mods auf einen Blick
 
 - **Kürzel in der Spieleliste:** Unter jedem Spielnamen steht, was eingebaut ist (ReShade, ReShade+ = „ReShade mit MFG“, DXVK, dgVoodoo, Feeder, RenoDX, Opti, MFG …) und wie viele weitere Mods im Ordner liegen. Grün = aktuell, gelb = Update verfügbar, rot = Problem, grau = abgeschaltet.

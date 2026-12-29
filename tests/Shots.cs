@@ -324,6 +324,26 @@ namespace MFGUnlockManager
                 I18n.En = lang == "en"; ShowMods(true); UpdateDetail(); Wait(500);
                 Grab(Path.Combine(dir, "mods-" + lang + ".png"), new Rectangle(Left, Top, Width, Height));
             }
+            // Fenster: groß (Checkliste und Mods untereinander), eingeklappt, Titelbild, Ansicht „Mit Mods“
+            string st = Path.Combine(dir, "steam"), lib = Path.Combine(st, @"appcache\librarycache\7940\abc123");
+            Directory.CreateDirectory(lib);
+            using (Bitmap cov = new Bitmap(600, 900)) using (Graphics cg = Graphics.FromImage(cov)) { cg.Clear(Color.SteelBlue); cg.FillEllipse(Brushes.Orange, 100, 250, 400, 400); cov.Save(Path.Combine(lib, "library_600x900.jpg"), ImageFormat.Jpeg); cov.Save(Path.Combine(lib, "library_600x900_blur.jpg"), ImageFormat.Jpeg); }
+            Must(Covers.SteamFile(st, "7940") == Path.Combine(lib, "library_600x900.jpg") && Covers.SteamFile(st, "1") == null, "Titelbild im Steam-Ordner gefunden");
+            Covers.SteamDir = st; g.AppId = "7940"; I18n.En = false; ApplyLanguage();
+            Size old = Size; ShowMods(false); SetFold(true, false); UpdateDetail(); Wait(800);
+            Must(Covers.Get(g) != null && Covers.Get(g).GetPixel(13, 18).R > 200, "Titelbild geladen");
+            Grab(Path.Combine(dir, "fenster-zu.png"), new Rectangle(Left, Top, Width, Height));
+            Size = new Size(1700, 1040); Wait(600);
+            Must(roomy && modsView.Visible && det.Bottom < logCard.Top && files.Bottom < logCard.Top && lv.Right < det.Left && btnInstall.Bottom < det.Height, "großes Fenster: nichts überlappt");
+            Grab(Path.Combine(dir, "fenster-gross.png"), new Rectangle(Left, Top, Width, Height));
+            SetFold(false, false); Size = MinimumSize; Wait(400);
+            Must(!roomy && !modsView.Visible && det.Bottom < logCard.Top && files.Bottom < logCard.Top && lv.Height > 200, "kleinstes Fenster passt");
+            Grab(Path.Combine(dir, "fenster-klein.png"), new Rectangle(Left, Top, Width, Height));
+            Size = old; Wait(200);
+            KeepWindow(); Rectangle was = Bounds; Size = MinimumSize; RestoreWindow(); Must(Bounds == was, "Fenstergröße gemerkt");
+            settings.Set("window", "9000,9000,1300,900,0"); RestoreWindow(); Must(Bounds == was, "abgesteckter Bildschirm: Fenster bleibt sichtbar"); settings.Set("window", "");
+            cmbView.SelectedIndex = 3; Wait(200); Must(lv.Items.Count == 2, "Ansicht „Mit Mods“ zeigt nur Spiele mit Mods"); cmbView.SelectedIndex = 2; ShowMods(true); Wait(200);
+            Directory.Delete(st, true);
             I18n.En = false; modsView.ScrollBy(2000); Wait(200);
             Grab(Path.Combine(dir, "mods-unten.png"), new Rectangle(Left + 690, Top + 100, 520, 640));
             ShowMods(false); Wait(200);

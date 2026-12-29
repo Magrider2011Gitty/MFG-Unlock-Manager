@@ -520,7 +520,7 @@ namespace MFGUnlockManager
         DarkListView lv;
         ComboBox cmbView;
         bool analyzing;
-        int ViewMode { get { return cmbView != null ? cmbView.SelectedIndex : 0; } }
+        int ViewMode { get { return cmbView == null ? 0 : Math.Min(cmbView.SelectedIndex, 2); } }
         TextBox txtFilter, txtLog;
         Button btnScan, btnInstall, btnIni, btnUninstall, btnRsGame, btnGameUpd;
         Label lblTitle, lblSub, lblExe;
@@ -559,8 +559,6 @@ namespace MFGUnlockManager
             Font = Theme.Body;
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(1200, 800);
             BuildUi();
@@ -568,10 +566,11 @@ namespace MFGUnlockManager
             if (File.Exists(settings.Get("addon"))) addonPath = settings.Get("addon");
             if (File.Exists(settings.Get("dll"))) dllPath = settings.Get("dll");
             int vw;
-            cmbView.SelectedIndex = int.TryParse(settings.Get("view"), out vw) && vw >= 0 && vw <= 2 ? vw : (settings.Get("onlyFg") == "0" ? 2 : 0);
+            cmbView.SelectedIndex = int.TryParse(settings.Get("view"), out vw) && vw >= 0 && vw <= 3 ? vw : (settings.Get("onlyFg") == "0" ? 2 : 0);
             chkAutoUpd.Checked = settings.Get("autoUpdate") != "0";
             chkRsGames.Checked = settings.Get("rsGames") == "1";
             UpdateFiles();
+            InitLayout();
             UpdateDetail();
             ApplyLanguage();
 
@@ -700,10 +699,10 @@ namespace MFGUnlockManager
             btnUpdateAll = Btn(this, "↑  Alle aktualisieren", 228, 82, 165, 28, OnUpdateAll, Theme.Input, Theme.Amber);
             btnUpdateAll.FlatAppearance.BorderColor = Color.FromArgb(140, Theme.Amber);
             SetTip(btnUpdateAll, "Bringt alle Spiele, in denen dieses Tool etwas installiert hat, auf die neuesten Komponenten – Einstellungen und Backups bleiben erhalten.");
-            cmbView = Combo(this, 401, 85, 100, new object[] { "Ansicht: MFG", "Ansicht: Feeder", "Ansicht: Alle" }, 0);
+            cmbView = Combo(this, 401, 85, 100, new object[] { "Ansicht: MFG", "Ansicht: Feeder", "Ansicht: Alle", "Ansicht: Mit Mods" }, 0);
             cmbView.DropDownWidth = 150;
             cmbView.SelectedIndexChanged += delegate { OnViewChanged(); };
-            SetTip(cmbView, "MFG = Spiele mit DLSS Frame Generation\nFeeder = alle Spiele ohne Frame Generation – ohne DLSS bekommen sie DLSS 5 über den Feeder, mit DLSS direkt über RenoDX\nAlle = jedes gefundene Spiel\n\nFehlt ein Spiel (z. B. ohne Launcher installiert)? „+ Ordner“ › Ordner mit mehreren Spielen.");
+            SetTip(cmbView, "MFG = Spiele mit DLSS Frame Generation\nFeeder = alle Spiele ohne Frame Generation – ohne DLSS bekommen sie DLSS 5 über den Feeder, mit DLSS direkt über RenoDX\nAlle = jedes gefundene Spiel\nMit Mods = nur Spiele, in denen Mods liegen\n\nFehlt ein Spiel (z. B. ohne Launcher installiert)? „+ Ordner“ › Ordner mit mehreren Spielen.");
             txtFilter = new TextBox();
             txtFilter.Location = new Point(505, 85); txtFilter.Size = new Size(104, 22);
             btnOverlay = Btn(this, "◉ Overlay", 614, 82, 62, 28, OnOverlayMenu, Theme.Input, Theme.Accent);
@@ -720,10 +719,10 @@ namespace MFGUnlockManager
             lv.BorderStyle = BorderStyle.FixedSingle; lv.BackColor = Theme.Card; lv.ForeColor = Theme.Text;
             lv.HeaderStyle = ColumnHeaderStyle.Nonclickable;
             lv.OwnerDraw = true;
-            ImageList rowH = new ImageList(); rowH.ImageSize = new Size(1, 40); lv.SmallImageList = rowH;
-            lv.Columns.Add("SPIEL", 270);
-            lv.Columns.Add("PLATTFORM", 75);
-            lv.Columns.Add("FG-DLL", 85);
+            ImageList rowH = new ImageList(); rowH.ImageSize = new Size(1, 44); lv.SmallImageList = rowH;
+            lv.Columns.Add("SPIEL", 290);
+            lv.Columns.Add("PLATTFORM", 85);
+            lv.Columns.Add("FG-DLL", 80);
             lv.Columns.Add("MFG-STATUS", 210);
             lv.DrawColumnHeader += LvDrawHeader;
             lv.DrawItem += delegate (object s, DrawListViewItemEventArgs e) { e.DrawDefault = false; };
@@ -735,11 +734,11 @@ namespace MFGUnlockManager
             Controls.Add(lv);
 
             // --- Komponenten (immer die neuesten Versionen)
-            Card files = new Card("Komponenten");
+            files = new Card("▾ Komponenten");
             files.Accent = Theme.Accent;
             files.Location = new Point(16, 444); files.Size = new Size(660, 234);
             Controls.Add(files);
-            chkAutoUpd = Chk(files, "Beim Start aktualisieren", 120, 5, 180, true);
+            chkAutoUpd = Chk(files, "Beim Start aktualisieren", 134, 5, 164, true);
             chkAutoUpd.Font = Theme.Small;
             chkAutoUpd.CheckedChanged += delegate { settings.Set("autoUpdate", chkAutoUpd.Checked ? "1" : "0"); settings.Save(); };
             chkRsGames = Chk(files, "ReShade in Spielen mitaktualisieren", 300, 5, 210, false);
@@ -806,7 +805,7 @@ namespace MFGUnlockManager
             Sec(files, "Seite", 590, 202, 60, 26, delegate { Process.Start("https://github.com/" + RenoDX.Repo + "/releases"); });
 
             // --- Detailbereich
-            Card det = new Card(null);
+            det = new Card(null);
             det.Location = new Point(692, 82); det.Size = new Size(492, 596);
             Controls.Add(det);
             lblTitle = Lbl(det, "", 18, 12, 226, 30, Theme.UI(14f, FontStyle.Bold), Theme.Text);
@@ -912,7 +911,7 @@ namespace MFGUnlockManager
             btnUninstall.FlatAppearance.BorderColor = Color.FromArgb(120, Theme.Red);
 
             // --- Protokoll
-            Card logCard = new Card(null);
+            logCard = new Card(null);
             logCard.Location = new Point(16, 690); logCard.Size = new Size(1168, 96);
             Controls.Add(logCard);
             txtLog = new TextBox();
@@ -1002,13 +1001,17 @@ namespace MFGUnlockManager
                 Color strip = s.State == St.NoFg ? Color.Transparent : s.Color;
                 if (e.Item.Selected) strip = Theme.Accent;
                 if (strip != Color.Transparent) using (SolidBrush sb = new SolidBrush(strip)) e.Graphics.FillRectangle(sb, r.X, r.Y + 3, 3, r.Height - 6);
+                Bitmap cover = Covers.Get(g);
+                Rectangle cr = new Rectangle(r.X + 9, r.Y + (r.Height - Covers.H) / 2, Covers.W, Covers.H);
+                if (cover != null) e.Graphics.DrawImage(cover, cr);
+                else using (SolidBrush cb = new SolidBrush(Theme.Input)) e.Graphics.FillRectangle(cb, cr);
                 Color tc = s.State == St.NoFg ? Theme.Muted : Theme.Text;
                 List<KeyValuePair<string, Color>> tags = new List<KeyValuePair<string, Color>>();
                 if (g.AntiCheat != null) tags.Add(new KeyValuePair<string, Color>("AC", Theme.Red));
                 if (g.Outdated.Count > 0) tags.Add(new KeyValuePair<string, Color>("↑" + g.Outdated.Count, Theme.Amber));
                 if (g.HasDlss5) tags.Add(new KeyValuePair<string, Color>("DLSS5", Theme.Purple));
                 bool two = g.Mods.Any(m => !m.Part || m.Short.Length > 0);
-                int ny = two ? r.Y + 12 : r.Y + r.Height / 2;
+                int ny = two ? r.Y + 14 : r.Y + r.Height / 2;
                 int tx = r.Right - 4;
                 e.Graphics.SetClip(r);
                 foreach (KeyValuePair<string, Color> tg in tags)
@@ -1020,8 +1023,8 @@ namespace MFGUnlockManager
                 }
                 e.Graphics.ResetClip();
                 int tagW = r.Right - 4 - tx;
-                TextRenderer.DrawText(e.Graphics, g.Name, s.State == St.Active ? Theme.Bold : Theme.Body, new Rectangle(r.X + 12, ny - 10, r.Width - 16 - tagW, 20), tc, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-                if (two) { e.Graphics.SetClip(r); DrawModTags(e.Graphics, g, r.X + 12, r.Right - 4, r.Y + 29); e.Graphics.ResetClip(); }
+                TextRenderer.DrawText(e.Graphics, g.Name, s.State == St.Active ? Theme.Bold : Theme.Body, new Rectangle(r.X + 42, ny - 10, r.Width - 46 - tagW, 20), tc, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                if (two) { e.Graphics.SetClip(r); DrawModTags(e.Graphics, g, r.X + 42, r.Right - 4, r.Y + 32); e.Graphics.ResetClip(); }
             }
             else if (e.ColumnIndex == 3)
             {
@@ -1047,6 +1050,8 @@ namespace MFGUnlockManager
         void FitColumns()
         {
             if (lv.Columns.Count < 4) return;
+            int nameW = 290 + Math.Max(0, lv.Width - 660) * 45 / 100;
+            if (lv.Columns[0].Width != nameW) lv.Columns[0].Width = nameW;
             int w = lv.ClientSize.Width - lv.Columns[0].Width - lv.Columns[1].Width - lv.Columns[2].Width;
             if (w > 60 && lv.Columns[3].Width != w) lv.Columns[3].Width = w;
         }
@@ -1565,6 +1570,7 @@ namespace MFGUnlockManager
             }
             fDllInfo.Font = ok ? Theme.SmallBold : Theme.Small;
             if (ok) fDllInfo.ForeColor = Theme.Accent;
+            UpdateFold();
             if (header != null) header.Invalidate();
             TranslateTree(this);
         }
@@ -1878,8 +1884,8 @@ namespace MFGUnlockManager
             cmbForce.Items[0] = I18n.T("Aus (Spiel wählt)");
             cmbChannel.Items[0] = I18n.T("Stabil");
             int vi = cmbView.SelectedIndex;
-            string[] views = { "Ansicht: MFG", "Ansicht: Feeder", "Ansicht: Alle" };
-            for (int k = 0; k < 3; k++) cmbView.Items[k] = I18n.T(views[k]);
+            string[] views = { "Ansicht: MFG", "Ansicht: Feeder", "Ansicht: Alle", "Ansicht: Mit Mods" };
+            for (int k = 0; k < views.Length; k++) cmbView.Items[k] = I18n.T(views[k]);
             cmbView.SelectedIndex = vi;
             cmbForce.SelectedIndex = fi; cmbChannel.SelectedIndex = ci;
             Native.CueBanner(txtFilter, I18n.T("Suchen …"));
