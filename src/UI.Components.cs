@@ -222,7 +222,7 @@ namespace MFGUnlockManager
             List<GameEntry> todo = games.Where(x => x.Outdated.Count > 0).ToList();
             if (todo.Count == 0)
             {
-                Log("Alle Spiele sind auf dem neuesten Stand." + (checking ? "" : " (Mit „Nach Updates suchen“ prüfen, ob es neue Komponenten gibt.)"));
+                Log("Alle Spiele sind auf dem neuesten Stand." + (checking ? "" : " (Mit „Updates suchen“ prüfen, ob es neue Komponenten gibt.)"));
                 return;
             }
             string list = string.Join("\n", todo.Select(x => "• " + x.Name + ": " + string.Join(", ", x.Outdated.ToArray())).ToArray());

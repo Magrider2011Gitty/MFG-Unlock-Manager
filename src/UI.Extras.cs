@@ -745,11 +745,11 @@ namespace MFGUnlockManager
             bool ownFeed = settings.Get("feed.source") == "own";
             ToolStripMenuItem fo = new ToolStripMenuItem("Offizielles Release (jlrouzies-fr)");
             fo.Checked = !ownFeed;
-            fo.Click += delegate { settings.Set("feed.source", "official"); settings.Set("feed.tag", ""); settings.Save(); Log("Feeder kommt wieder aus dem offiziellen Release – „Nach Updates suchen“ lädt ihn."); };
+            fo.Click += delegate { settings.Set("feed.source", "official"); settings.Set("feed.tag", ""); settings.Save(); Log("Feeder kommt wieder aus dem offiziellen Release – „Updates suchen“ lädt ihn."); };
             ToolStripMenuItem fb = new ToolStripMenuItem("Eigener Build (aus " + (repo.Length > 0 ? repo : "dem Tool-Repo") + ", mit eigenen Anpassungen)");
             fb.Checked = ownFeed;
             fb.Enabled = repo.Length > 0;
-            fb.Click += delegate { settings.Set("feed.source", "own"); settings.Set("feed.tag", ""); settings.Save(); Log("Feeder kommt jetzt aus dem eigenen Build – „Nach Updates suchen“ lädt ihn, danach im Spiel „DLSS 5 einrichten“ erneut ausführen."); };
+            fb.Click += delegate { settings.Set("feed.source", "own"); settings.Set("feed.tag", ""); settings.Save(); Log("Feeder kommt jetzt aus dem eigenen Build – „Updates suchen“ lädt ihn, danach im Spiel „DLSS 5 einrichten“ erneut ausführen."); };
             fsrc.DropDownItems.Add(fo);
             fsrc.DropDownItems.Add(fb);
             m.Items.Add(fsrc);
@@ -780,7 +780,7 @@ namespace MFGUnlockManager
         void CheckSelfUpdate(bool manual)
         {
             string repo = settings.Get("upd.repo");
-            if (repo.Length == 0) { if (manual) Log("Keine Quelle für Tool-Updates festgelegt (Rechtsklick auf „Nach Updates suchen“)."); return; }
+            if (repo.Length == 0) { if (manual) Log("Keine Quelle für Tool-Updates festgelegt (Rechtsklick auf „Updates suchen“)."); return; }
             ReleaseAsset a = Components.LatestAsset(repo, 0, n => n.Equals("MFG-Unlock-Manager.exe", StringComparison.OrdinalIgnoreCase) ? 3 : 0);
             Version cur = Components.ParseVersion(Program.AppVersion), nv = Components.ParseVersion(a.Tag);
             if (nv == null || cur == null || nv <= cur) { Log("MFG Unlock Manager " + Program.AppVersion + " ist aktuell" + (nv != null ? " (neueste: " + a.Tag + ")" : "") + "."); return; }

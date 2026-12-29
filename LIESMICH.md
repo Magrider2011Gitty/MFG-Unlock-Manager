@@ -14,7 +14,7 @@ Das eigentliche Freischalten übernimmt das Open-Source-ReShade-Addon **MFGAdaUn
 ## Autopilot-Funktionen (neu in 3.0)
 
 ### Immer die neuesten Komponenten
-Der Bereich **Komponenten** prüft beim Start automatisch die neuesten Versionen und lädt sie herunter. Abschalten lässt sich das mit dem Häkchen „Beim Start aktualisieren“. Von Hand geht es jederzeit über „Nach Updates suchen“.
+Der Bereich **Komponenten** prüft beim Start automatisch die neuesten Versionen und lädt sie herunter. Abschalten lässt sich das mit dem Häkchen „Beim Start aktualisieren“. Von Hand geht es jederzeit über „Updates suchen“.
 
 | Komponente | Quelle |
 |---|---|
@@ -268,7 +268,7 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 - **Status-Tafel im Spiel (MFG Probe 0.2.0):** kleine Tafel in einer Bildecke mit MFG-Stufe, DLSS-5-Zustand (inkl. Feeder-Helfer), FPS und roten Hinweisen (Feeder „Inert“, Helfer läuft nicht, Effekt nicht übersetzt, MSAA, Stand weicht ab). Rechtsklick auf „Diagnose“ › „Status-Einblendung im Spiel“: an/aus, Ecke.
 - **Live-Ansicht:** Rechtsklick auf „Diagnose“ › „Live-Ansicht öffnen“ – Fenster mit FPS-Verlauf, Effekten, Tiefenpuffer, Helfer-Status; aktualisiert sich jede Sekunde.
 - **Automatische Tests:** Die Log-Auswertung steckt jetzt in `src\LogParse.cs` und wird bei jedem Build mit echten CoD4-Logs (`tests\fixtures`, ohne Benutzernamen) geprüft. Schlägt ein Test fehl, entsteht kein Release.
-- **Probe überall aktuell:** „Nach Updates suchen“ ersetzt eine neuere MFG Probe in allen Spielen, die gerade nicht laufen.
+- **Probe überall aktuell:** „Updates suchen“ ersetzt eine neuere MFG Probe in allen Spielen, die gerade nicht laufen.
 - **Update-Hinweis beim Start:** Gibt es eine neue Tool-Version, wird der Knopf grün („⬆ Update …“); ein Klick lädt sie. Abschaltbar im Rechtsklick-Menü.
 - **DLSS5-Feeder selbst gebaut (Stufe 2):** Workflow „Feeder bauen“ baut den Feeder (MIT) aus dem Quellcode, wendet `feeder-patches\` an (erste Anpassung: „Inert“ heißt im Overlay jetzt „Inert (OFF – …)“) und legt ihn als Vorab-Release `feeder-…` ab. Rechtsklick auf „⟳ Nach Updates suchen“ › „DLSS5-Feeder-Quelle“ › „Eigener Build“.
 
@@ -396,7 +396,7 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 ## Änderungen in 3.14 – ReShade vollautomatisch aus der Bibliothek
 
-- **ReShade im Tool hinterlegt:** Wie die nvngx_dlssg.dll lädt das Tool ReShade (mit Add-on-Support) automatisch und speichert **ReShade64.dll und ReShade32.dll** bei sich. Fehlt etwas beim Start, wird es von selbst geladen; „Nach Updates suchen“ hält es aktuell.
+- **ReShade im Tool hinterlegt:** Wie die nvngx_dlssg.dll lädt das Tool ReShade (mit Add-on-Support) automatisch und speichert **ReShade64.dll und ReShade32.dll** bei sich. Fehlt etwas beim Start, wird es von selbst geladen; „Updates suchen“ hält es aktuell.
 - **„Nur ReShade“** – auch für Spiele ohne Multi Frame Generation (Ansicht „Feeder“ oder „Alle“): Ein Klick richtet ReShade ohne das offizielle Setup ein. Das Tool erkennt die Grafik-API und wählt den passenden Namen: `dxgi.dll` (DX10/11/12), `d3d9.dll` (DX9), `opengl32.dll` (OpenGL) – bei 32-Bit-Spielen mit ReShade32. Vorher zeigt es alle Schritte an; eine ReShade.ini mit deiner Menütaste wird angelegt.
 - **Vulkan** geht weiterhin nur über das offizielle Setup – das Tool bietet es dann direkt an (auch wenn das automatische Einrichten scheitert).
 - **„ReShade ▾“** bei vom Tool installiertem ReShade: aktualisieren, ReShade.log öffnen, Hotkeys, offizielles Setup, **entfernen** (Originale werden wiederhergestellt, `reshade-shaders` bleibt).
