@@ -546,6 +546,16 @@ namespace MFGUnlockManager
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add("Test-Einblendung anzeigen").Click += delegate { TestToast(); };
             m.Items.Add("Hotkeys festlegen … (ReShade, OptiScaler, DLSS 5, Status)").Click += delegate { ShowHotkeys(); };
+            string shots = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "MFG Vergleich");
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add("Vergleichsbilder öffnen (im Spiel: Strg+F8)").Click += delegate
+            {
+                Guard(delegate
+                {
+                    if (!System.IO.Directory.Exists(shots)) throw new Exception("Es gibt noch keine Vergleichsbilder. Im Spiel Strg+F8 drücken (braucht „ReShade mit MFG“ ab r7) – aufgenommen wird dieselbe Stelle einmal ohne und einmal mit DLSS 5.");
+                    System.Diagnostics.Process.Start("explorer.exe", "\"" + shots + "\"");
+                });
+            };
             m.Items.Add(new ToolStripSeparator());
             ToolStripItem i1 = m.Items.Add("F6 im Spiel = DLSS 5 an/aus (Hotkey von RenoDX DLSS5)");
             i1.Enabled = false;

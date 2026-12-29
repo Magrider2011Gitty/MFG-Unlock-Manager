@@ -130,6 +130,14 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.65 – Bildprofile und Vergleichsbilder
+
+Beides steckt in „ReShade mit MFG“ r7. Das Tool lädt die neue Fassung von selbst; im Spiel kommt sie mit „↑ Aktualisieren“ an.
+
+- **Bildprofile im F8-Menü:** „Sanft“ (dunkelt weniger ab, Farben näher am Spiel), „Standard“ (Ergebnis unverändert) und „Kräftig“ (mehr Farbe und feine Details). „Stil“ und „Stärke“ bleiben, wie sie sind. Hast du die Werte selbst eingestellt, merkt sich das Menü sie als „Eigenes“. Braucht RenoDX DLSS5 ab v8. In Spielen mit 64-Bit-Helfer wirkt es sofort, in Spielen mit eigenem DLSS erst nach „Übernehmen“ und einem Neustart des Spiels.
+- **Vergleichsbilder:** Strg+F8 oder der Knopf im F8-Menü. Dieselbe Stelle wird einmal ohne und einmal mit DLSS 5 aufgenommen und unter `Bilder\MFG Vergleich` gespeichert: beide einzeln und nebeneinander in einem Bild, ohne Menüs und Einblendungen von ReShade. Zwischen den Aufnahmen vergeht ein kurzer Moment – also am besten stillstehen. HDR wird nicht unterstützt. Im Tool: „Overlay“ › „Vergleichsbilder öffnen“.
+- Tasten ändern: `[MFG_UNLOCK] CompareKey` und `CompareMods` in der `ReShade.ini` (0 = keine Taste).
+
 ## Änderungen in 3.64 – Mehr Platz und Übersicht
 
 - **Fenster frei vergrößerbar** und maximierbar; Größe und Position werden gemerkt. Die Spieleliste bekommt den Platz. Ist das Fenster hoch genug (ab etwa 1000 Punkten), stehen Checkliste und Mods untereinander statt in zwei Reitern.
