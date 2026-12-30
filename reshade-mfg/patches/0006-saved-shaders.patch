@@ -1,0 +1,102 @@
+diff --git a/source/d3d12/d3d12_device.cpp b/source/d3d12/d3d12_device.cpp
+index e485319..c06bcb7 100644
+--- a/source/d3d12/d3d12_device.cpp
++++ b/source/d3d12/d3d12_device.cpp
+@@ -3,6 +3,7 @@
+  * SPDX-License-Identifier: BSD-3-Clause OR MIT
+  */
+ 
++#include "../../mfg/mfg_guard.hpp"
+ #include "d3d12_device.hpp"
+ #include "d3d12_device_downlevel.hpp"
+ #include "d3d12_device_extensions.hpp"
+@@ -3051,7 +3052,7 @@ bool D3D12Device::invoke_create_and_init_pipeline_event(const D3D12_STATE_OBJECT
+ 
+ 	return true;
+ }
+-bool D3D12Device::invoke_create_and_init_pipeline_event(const D3D12_PIPELINE_STATE_STREAM_DESC &internal_desc, ID3D12PipelineState *&d3d_pipeline, HRESULT &hr, bool with_create_pipeline)
++bool D3D12Device::invoke_create_and_init_pipeline_event(const D3D12_PIPELINE_STATE_STREAM_DESC &internal_desc, ID3D12PipelineState *&d3d_pipeline, HRESULT &hr, bool with_create_pipeline, const std::function<HRESULT(ID3D12PipelineState **)> &create_original)
+ {
+ 	if (!reshade::has_addon_event<reshade::addon_event::init_pipeline>() &&
+ 		!reshade::has_addon_event<reshade::addon_event::destroy_pipeline>() &&
+@@ -3258,6 +3259,11 @@ bool D3D12Device::invoke_create_and_init_pipeline_event(const D3D12_PIPELINE_STA
+ 			hr = device_impl::create_pipeline(layout, static_cast<uint32_t>(subobjects.size()), subobjects.data(), &pipeline) ? S_OK : E_FAIL;
+ 			d3d_pipeline = reinterpret_cast<ID3D12PipelineState *>(pipeline.handle);
+ 		}
++		else if (create_original)
++		{
++			// MFG Unlock Manager: no add-on changed anything, so create it exactly like the application asked for
++			hr = create_original(&d3d_pipeline);
++		}
+ 		else
+ 		{
+ 			if (!check_and_upgrade_interface(__uuidof(ID3D12Device2)))
+@@ -3305,7 +3311,22 @@ bool D3D12Device::invoke_create_and_init_pipeline_event(const D3D12_COMPUTE_PIPE
+ 		{ internal_desc.Flags }
+ 	};
+ 
+-	return invoke_create_and_init_pipeline_event(D3D12_PIPELINE_STATE_STREAM_DESC { sizeof(stream_data), &stream_data }, d3d_pipeline, hr, with_create_pipeline);
++	// MFG Unlock Manager: hand the cached PSO of the application to the driver after all and create without it if refused
++	const auto create_original = [this, &internal_desc](ID3D12PipelineState **out) {
++		D3D12_COMPUTE_PIPELINE_STATE_DESC desc = internal_desc;
++		const bool cached = desc.CachedPSO.pCachedBlob != nullptr && desc.CachedPSO.CachedBlobSizeInBytes != 0;
++		HRESULT res = _orig->CreateComputePipelineState(&desc, IID_PPV_ARGS(out));
++		if (cached)
++			mfg::saved_shader(SUCCEEDED(res));
++		if (cached && FAILED(res))
++		{
++			desc.CachedPSO = {};
++			res = _orig->CreateComputePipelineState(&desc, IID_PPV_ARGS(out));
++		}
++		return res;
++	};
++
++	return invoke_create_and_init_pipeline_event(D3D12_PIPELINE_STATE_STREAM_DESC { sizeof(stream_data), &stream_data }, d3d_pipeline, hr, with_create_pipeline, create_original);
+ }
+ bool D3D12Device::invoke_create_and_init_pipeline_event(const D3D12_GRAPHICS_PIPELINE_STATE_DESC &internal_desc, ID3D12PipelineState *&d3d_pipeline, HRESULT &hr, bool with_create_pipeline)
+ {
+@@ -3356,7 +3377,22 @@ bool D3D12Device::invoke_create_and_init_pipeline_event(const D3D12_GRAPHICS_PIP
+ 		{ internal_desc.Flags }
+ 	};
+ 
+-	return invoke_create_and_init_pipeline_event(D3D12_PIPELINE_STATE_STREAM_DESC { sizeof(stream_data), &stream_data }, d3d_pipeline, hr, with_create_pipeline);
++	// MFG Unlock Manager: hand the cached PSO of the application to the driver after all and create without it if refused
++	const auto create_original = [this, &internal_desc](ID3D12PipelineState **out) {
++		D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = internal_desc;
++		const bool cached = desc.CachedPSO.pCachedBlob != nullptr && desc.CachedPSO.CachedBlobSizeInBytes != 0;
++		HRESULT res = _orig->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(out));
++		if (cached)
++			mfg::saved_shader(SUCCEEDED(res));
++		if (cached && FAILED(res))
++		{
++			desc.CachedPSO = {};
++			res = _orig->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(out));
++		}
++		return res;
++	};
++
++	return invoke_create_and_init_pipeline_event(D3D12_PIPELINE_STATE_STREAM_DESC { sizeof(stream_data), &stream_data }, d3d_pipeline, hr, with_create_pipeline, create_original);
+ }
+ 
+ bool D3D12Device::invoke_create_and_init_pipeline_layout_event(UINT node_mask, const void *blob, size_t blob_size, ID3D12RootSignature *&root_signature, HRESULT &hr)
+diff --git a/source/d3d12/d3d12_device.hpp b/source/d3d12/d3d12_device.hpp
+index 1e25120..a109a90 100644
+--- a/source/d3d12/d3d12_device.hpp
++++ b/source/d3d12/d3d12_device.hpp
+@@ -5,6 +5,7 @@
+ 
+ #pragma once
+ 
++#include <functional>
+ #include "d3d12_impl_device.hpp"
+ 
+ class D3D12DeviceDownlevel;
+@@ -183,7 +184,7 @@ private:
+ #endif
+ #if RESHADE_ADDON >= 2
+ 	bool invoke_create_and_init_pipeline_event(const D3D12_STATE_OBJECT_DESC &desc, ID3D12StateObject *existing_state_object, ID3D12StateObject *&state_object, HRESULT &hr);
+-	bool invoke_create_and_init_pipeline_event(const D3D12_PIPELINE_STATE_STREAM_DESC &desc, ID3D12PipelineState *&pipeline, HRESULT &hr, bool with_create_pipeline);
++	bool invoke_create_and_init_pipeline_event(const D3D12_PIPELINE_STATE_STREAM_DESC &desc, ID3D12PipelineState *&pipeline, HRESULT &hr, bool with_create_pipeline, const std::function<HRESULT(ID3D12PipelineState **)> &create_original = nullptr);
+ 	bool invoke_create_and_init_pipeline_event(const D3D12_COMPUTE_PIPELINE_STATE_DESC &desc, ID3D12PipelineState *&pipeline, HRESULT &hr, bool with_create_pipeline);
+ 	bool invoke_create_and_init_pipeline_event(const D3D12_GRAPHICS_PIPELINE_STATE_DESC &desc, ID3D12PipelineState *&pipeline, HRESULT &hr, bool with_create_pipeline);
+ 	bool invoke_create_and_init_pipeline_layout_event(UINT node_mask, const void *blob, size_t blob_size, ID3D12RootSignature *&root_signature, HRESULT &hr);

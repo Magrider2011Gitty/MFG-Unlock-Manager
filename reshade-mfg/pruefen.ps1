@@ -120,12 +120,13 @@ if ($Bits -eq 64) {
   Get-ChildItem "$mu\sl" -Filter *.zip -ErrorAction SilentlyContinue | ForEach-Object { Expand-Archive $_.FullName "$mu\sl\aus" -Force }
   $slb = Get-ChildItem "$mu\sl" -Recurse -Filter sl.interposer.dll -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1
   Write-Host "CMP Streamline: $($slb.FullName)"
-  foreach ($fall in 'bisher', 'ruhig', 'schreiber', 'bisher-sl', 'ruhig-sl') {
-    $dr = Neu "start-$fall" ("[MFG_UNLOCK]`r`nFeeder=1`r`nNativeDlss=1`r`n" + $(if ($fall -like 'bisher*') { "KeepAddons=0`r`n" } else { '' }))
+  foreach ($fall in 'bisher', 'ruhig', 'schreiber', 'fenster', 'bisher-sl', 'ruhig-sl') {
+    $dr = Neu "start-$fall" ("[MFG_UNLOCK]`r`nFeeder=1`r`nNativeDlss=1`r`n" + $(if ($fall -like 'bisher*') { "KeepAddons=0`r`n" } elseif ($fall -eq 'fenster') { "QuietFaults=0`r`n" } else { '' }))
     Remove-Item "$dr\iw3sp.exe"; Copy-Item mfg-d3d12test.exe "$dr\Spiel.exe"
     if ($mfgu) { Copy-Item $mfgu.FullName "$dr\renodx-mfgunlock.addon64" }
     Copy-Item mfg-renotest.dll "$dr\renodx-dlss5x.addon64"
-    $env:RENOTEST_AV = $(if ($fall -eq 'schreiber') { '1' } else { $null })
+    $av = $fall -in 'schreiber', 'fenster'
+    $env:RENOTEST_AV = $(if ($av) { '1' } else { $null }); $env:MFG_EIGEN = $env:RENOTEST_AV; $env:MFG_PSO = $env:RENOTEST_AV; $env:RENOTEST_PSO = $env:RENOTEST_AV
     $ar = @('15'); if ($fall -like '*-sl' -and $slb) { Copy-Item "$($slb.DirectoryName)\*.dll" $dr; $ar += "$dr\sl.interposer.dll" }
     Push-Location $dr; $o = & "$dr\Spiel.exe" @ar; $er = $LASTEXITCODE; Pop-Location
     $lr = Get-Content "$dr\ReShade.log" -Raw
@@ -134,9 +135,17 @@ if ($Bits -eq 64) {
     $lr -split "`n" | Select-String 'MFG: ' | ForEach-Object { Write-Host "CMP   $_" }
     if ($fall -eq 'bisher') { Soll ($er -eq 0 -and $laden -ge 3) 'Gegenprobe: ohne die Neuerung wird bei jedem Gerät neu geladen' }
     if ($fall -like 'ruhig*') { Soll ($er -eq 0 -and $laden -eq 1 -and $lr -match 'the add-ons stay loaded') 'Add-ons werden beim Spielstart nur einmal geladen'; Soll ("$o" -match 'MELDER 0') 'Kein Speicherfehler beim Start, der Melder des Spiels bleibt still' }
+    $fa = Test-Path "$dr\fenster-addon.txt"; $fs2 = Test-Path "$dr\fenster-spiel.txt"
+    if ($av) { Write-Host "CMP   Fenster: Add-on=$fa Spiel=$fs2" }
+    if ($fall -eq 'fenster') { Soll ($fa -and $fs2) 'Gegenprobe: ohne die Neuerung öffnet das Spiel sein Absturzfenster' }
+    if ($fall -eq 'schreiber') {
+      Soll (!$fa -and $lr -match 'held back the game') 'Fehler im Add-on, den es selbst abfängt: kein Absturzfenster'
+      Soll $fs2 'Fehler im Spiel selbst: das Absturzfenster kommt weiterhin'
+      Soll ("$o" -match 'SHADER ok' -and $lr -match 'saved shaders of the game so far: 2 reused, 2 refused') 'Gespeicherte Shader des Spiels werden genutzt, unbrauchbare neu gebaut'
+    }
     if ($fall -eq 'schreiber') { Soll ($lr -match 'MFG: caught access violation at .*renotest') 'Abgefangener Fehler wird mit Verursacher aufgeschrieben' }
   }
-  Remove-Item env:MFG_RDR, env:RENOTEST_AV -ErrorAction SilentlyContinue
+  Remove-Item env:MFG_RDR, env:RENOTEST_AV, env:MFG_EIGEN, env:MFG_PSO, env:RENOTEST_PSO -ErrorAction SilentlyContinue
 }
 
 # 2. Ohne Schalter bleibt der Feeder aus (ReShade allein, z. B. für MFG)

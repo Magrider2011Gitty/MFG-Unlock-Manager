@@ -9,6 +9,8 @@ extern "C" __declspec(dllexport) const char *NAME = "DLSS 5 Neural Rendering";
 extern "C" __declspec(dllexport) const void *RenoDX_NR_GetControlApi(int) { return nullptr; }
 static HMODULE g_ich, g_rs; static volatile bool g_ende;
 typedef void (*PFN_Log)(void *, int, const char *); static PFN_Log g_log;
+// Beobachtet die Pipelines (Ereignis 26, init_pipeline): Ab da lässt ReShade gespeicherte Shader des Spiels weg
+static void beobachte(void *, unsigned long long, unsigned, const void *, unsigned long long) {}
 static void av() { __try { *reinterpret_cast<volatile int *>(0x10) = 1; } __except (EXCEPTION_EXECUTE_HANDLER) {} }
 static DWORD WINAPI lauf(void *)
 {
@@ -34,6 +36,7 @@ BOOL APIENTRY DllMain(HMODULE m, DWORD r, void *)
         for (DWORD i = 0; i < n / sizeof(HMODULE) && reg == nullptr; ++i) { reg = (PFN_Reg)GetProcAddress(mods[i], "ReShadeRegisterAddon"); g_rs = mods[i]; }
         if (reg == nullptr || !reg(m, 18)) return FALSE;
         g_log = (PFN_Log)GetProcAddress(g_rs, "ReShadeLogMessage");
+        if (getenv("RENOTEST_PSO") != nullptr) ((void (*)(void *, unsigned, void *))GetProcAddress(g_rs, "ReShadeRegisterEventForAddon"))(m, 26, (void *)&beobachte);
         t = CreateThread(nullptr, 0, lauf, nullptr, 0, nullptr);
     }
     else if (r == DLL_PROCESS_DETACH)

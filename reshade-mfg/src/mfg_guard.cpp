@@ -120,19 +120,157 @@ namespace
 	}
 }
 
+// ---- Absturzfenster des Spiels zurückhalten
+// Red Dead Redemption startet sein Fenster „exited unexpectedly“ bei jedem Speicherfehler, auch wenn das Add-on ihn gleich
+// danach selbst abfängt. Kommt der Programmstart mitten aus der Fehlerbehandlung und liegt der Fehler in einem Add-on, fällt
+// er aus. Bei einem echten Absturz läuft er über UnhandledExceptionFilter, das bleibt unberührt. [MFG_UNLOCK] QuietFaults=0.
+
+namespace
+{
+	std::atomic<int> s_held = 0, s_shaders_taken = 0, s_shaders_refused = 0;
+
+#ifdef _WIN64
+	decltype(&CreateProcessA) s_process_a = nullptr;
+	decltype(&CreateProcessW) s_process_w = nullptr;
+	void **s_slot_a = nullptr, **s_slot_w = nullptr;
+
+	bool inside(const void *address, const char *module, const char *function)
+	{
+		const HMODULE m = GetModuleHandleA(module);
+		const auto start = m != nullptr ? reinterpret_cast<DWORD64>(GetProcAddress(m, function)) : 0;
+		if (start == 0)
+			return false;
+		DWORD64 base = 0, base2 = 0;
+		const RUNTIME_FUNCTION *const f = RtlLookupFunctionEntry(start, &base, nullptr);
+		const RUNTIME_FUNCTION *const g = RtlLookupFunctionEntry(reinterpret_cast<DWORD64>(address), &base2, nullptr);
+		return f != nullptr && f == g;
+	}
+	bool handled_addon_fault()
+	{
+		void *trace[62];
+		const USHORT got = RtlCaptureStackBackTrace(0, 62, trace, nullptr);
+		for (int i = 0; i + 1 < got; ++i)
+		{
+			if (inside(trace[i], "kernelbase.dll", "UnhandledExceptionFilter"))
+				return false;
+			if (!inside(trace[i], "ntdll.dll", "KiUserExceptionDispatcher"))
+				continue;
+			HMODULE module = nullptr;
+			wchar_t name[MAX_PATH] = L"";
+			if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(trace[i + 1]), &module) || module == nullptr)
+				return false;
+			const DWORD n = GetModuleFileNameW(module, name, MAX_PATH);
+			return n > 8 && n < MAX_PATH && _wcsicmp(name + n - 8, L".addon64") == 0;
+		}
+		return false;
+	}
+
+	BOOL WINAPI process_a(LPCSTR a, LPSTR b, LPSECURITY_ATTRIBUTES c, LPSECURITY_ATTRIBUTES d, BOOL e, DWORD f, LPVOID g, LPCSTR h, LPSTARTUPINFOA i, LPPROCESS_INFORMATION j)
+	{
+		if (handled_addon_fault())
+		{
+			++s_held;
+			SetLastError(ERROR_CANCELLED);
+			return FALSE;
+		}
+		return s_process_a(a, b, c, d, e, f, g, h, i, j);
+	}
+	BOOL WINAPI process_w(LPCWSTR a, LPWSTR b, LPSECURITY_ATTRIBUTES c, LPSECURITY_ATTRIBUTES d, BOOL e, DWORD f, LPVOID g, LPCWSTR h, LPSTARTUPINFOW i, LPPROCESS_INFORMATION j)
+	{
+		if (handled_addon_fault())
+		{
+			++s_held;
+			SetLastError(ERROR_CANCELLED);
+			return FALSE;
+		}
+		return s_process_w(a, b, c, d, e, f, g, h, i, j);
+	}
+
+	bool put(void **slot, void *value)
+	{
+		DWORD old = 0;
+		if (!VirtualProtect(slot, sizeof(void *), PAGE_READWRITE, &old))
+			return false;
+		InterlockedExchangePointer(slot, value);
+		VirtualProtect(slot, sizeof(void *), old, &old);
+		return true;
+	}
+	// Eintrag in der Importtabelle der Spiel-EXE; gesucht über den Wert, nicht über den Namen
+	void **find_import(const void *function)
+	{
+		const auto image = reinterpret_cast<char *>(GetModuleHandleW(nullptr));
+		const auto nt = reinterpret_cast<const IMAGE_NT_HEADERS *>(image + reinterpret_cast<const IMAGE_DOS_HEADER *>(image)->e_lfanew);
+		const IMAGE_DATA_DIRECTORY &dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+		if (dir.VirtualAddress == 0)
+			return nullptr;
+		for (auto d = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR *>(image + dir.VirtualAddress); d->FirstThunk != 0 && d->Name != 0; ++d)
+			for (auto slot = reinterpret_cast<void **>(image + d->FirstThunk); *slot != nullptr; ++slot)
+				if (*slot == function)
+					return slot;
+		return nullptr;
+	}
+	void hold_start()
+	{
+		bool on = true;
+		reshade::global_config().get("MFG_UNLOCK", "QuietFaults", on);
+		if (!on || s_process_a != nullptr)
+			return;
+		s_process_a = &CreateProcessA;
+		s_process_w = &CreateProcessW;
+		const HMODULE k = GetModuleHandleW(L"kernel32.dll");
+		if (k == nullptr)
+			return;
+		s_process_a = reinterpret_cast<decltype(s_process_a)>(GetProcAddress(k, "CreateProcessA"));
+		s_process_w = reinterpret_cast<decltype(s_process_w)>(GetProcAddress(k, "CreateProcessW"));
+		if (void **slot = find_import(reinterpret_cast<const void *>(s_process_a)); slot != nullptr && put(slot, reinterpret_cast<void *>(&process_a)))
+			s_slot_a = slot;
+		if (void **slot = find_import(reinterpret_cast<const void *>(s_process_w)); slot != nullptr && put(slot, reinterpret_cast<void *>(&process_w)))
+			s_slot_w = slot;
+	}
+	void hold_stop()
+	{
+		if (s_slot_a != nullptr && *s_slot_a == reinterpret_cast<void *>(&process_a))
+			put(s_slot_a, reinterpret_cast<void *>(s_process_a));
+		if (s_slot_w != nullptr && *s_slot_w == reinterpret_cast<void *>(&process_w))
+			put(s_slot_w, reinterpret_cast<void *>(s_process_w));
+		s_slot_a = s_slot_w = nullptr;
+	}
+#else
+	void hold_start() {}
+	void hold_stop() {}
+#endif
+}
+
+void mfg::saved_shader(bool taken)
+{
+	++(taken ? s_shaders_taken : s_shaders_refused);
+}
+
 void mfg::guard_start()
 {
+	hold_start();
 	if (s_handler == nullptr)
 		s_handler = AddVectoredExceptionHandler(1, &on_fault);
 }
 void mfg::guard_stop()
 {
+	hold_stop();
 	if (s_handler != nullptr)
 		RemoveVectoredExceptionHandler(s_handler);
 	s_handler = nullptr;
 }
 void mfg::guard_flush()
 {
+	if (const int held = s_held.exchange(0); held != 0)
+		reshade::log::message(reshade::log::level::info, "MFG: held back the game's crash window (%d): the fault came from an add-on, which handles it itself.", held);
+
+	static int told_taken = 0, told_refused = 0;
+	if (const int taken = s_shaders_taken, refused = s_shaders_refused; taken != told_taken || refused != told_refused)
+	{
+		told_taken = taken;
+		told_refused = refused;
+		reshade::log::message(reshade::log::level::info, "MFG: saved shaders of the game so far: %d reused, %d refused by the driver and built anew.", taken, refused);
+	}
 	while (s_written < s_count && s_written < max_faults && s_faults[s_written].ready)
 	{
 		const fault &f = s_faults[s_written++];
@@ -151,8 +289,14 @@ void mfg::present()
 {
 	if (!s_presented)
 		s_presented = true;
-	if (s_written < s_count)
+	static ULONGLONG next = 0;
+	if (s_written < s_count || s_held != 0)
 		guard_flush();
+	else if (const ULONGLONG now = GetTickCount64(); now >= next)
+	{
+		next = now + 15000;
+		guard_flush();
+	}
 }
 
 // ---- RenoDX DLSS5 umschalten

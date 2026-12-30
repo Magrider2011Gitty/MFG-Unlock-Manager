@@ -16,6 +16,10 @@ namespace mfg
 	void guard_stop();
 	void present();
 
+	// Gespeicherte Shader des Spiels: ReShade lässt sie weg, sobald ein Add-on die Pipelines beobachtet; das Spiel baut sie
+	// dann bei jedem Start neu. Hier bekommt der Treiber sie doch, und nur wenn er sie ablehnt, wird ohne sie gebaut.
+	void saved_shader(bool taken);
+
 	// RenoDX DLSS5 im laufenden Spiel umschalten: Es nimmt das nur über seine Taste an.
 	void renodx_log(const char *message);      // liest den wahren Zustand aus seinen Meldungen
 	int  renodx_state();                       // 1 an, 0 aus, -1 unbekannt
