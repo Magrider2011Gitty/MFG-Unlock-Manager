@@ -319,6 +319,12 @@ namespace MFGUnlockManager
             MenuStyle.Head(m, "Dieses Spiel");
             QualityMenu(m, g);
             GoodMenu(m, g);
+            ToolStripMenuItem sh = new ToolStripMenuItem("Shader-Speicher leeren");
+            ToolStripItem shGame = sh.DropDownItems.Add("Nur dieses Spiel …");
+            shGame.Enabled = !g.Running && ShaderStore.For(g).Count > 0;
+            shGame.Click += delegate { Guard(delegate { EmptyShaders(g, false); }); };
+            sh.DropDownItems.Add("NVIDIA-Treiber (alle Spiele) …").Click += delegate { Guard(delegate { EmptyShaders(g, true); }); };
+            m.Items.Add(MenuStyle.Icon(sh, "\uE75C", Theme.Muted));
             if (g.FeedPresent && FeedPanel.Mode(g) >= 0 && FeedPanel.Mode(g) != 2)
                 MenuStyle.Icon(m.Items.Add("Feeder auf vollen DLSS-Pfad stellen (Mode = Full DLSS path)"), "\uE90F", Theme.Muted).Click += delegate { Guard(delegate { FeedPanel.SetFullMode(g, Log); }); };
             if (g.Is32 && Laa.Applicable(g.Exe))
@@ -753,11 +759,52 @@ namespace MFGUnlockManager
             fsrc.DropDownItems.Add(fo);
             fsrc.DropDownItems.Add(fb);
             m.Items.Add(fsrc);
+            ToolStripMenuItem cat = new ToolStripMenuItem("Bausteinliste (Quellen und Fassungen)");
+            cat.DropDownItems.Add("Ansehen").Click += delegate { ShowText("Bausteinliste", Catalog.Describe()); };
+            cat.DropDownItems.Add(new ToolStripSeparator());
+            foreach (CatalogEntry ce in Catalog.Data.Parts.Values)
+            {
+                CatalogEntry c = ce;
+                ToolStripMenuItem ci = new ToolStripMenuItem(c.Name);
+                ci.Checked = Catalog.IsOwn(c.Key);
+                ci.DropDownItems.Add("Andere Quelle festlegen …").Click += delegate { Guard(delegate { OwnSource(c, true); }); };
+                ci.DropDownItems.Add("Feste Fassung festlegen …").Click += delegate { Guard(delegate { OwnSource(c, false); }); };
+                ToolStripItem back = ci.DropDownItems.Add("Wieder wie in der Liste");
+                back.Enabled = ci.Checked;
+                back.Click += delegate { Guard(delegate { Catalog.SetOwn(c.Key, "", ""); Log("Bausteinliste: " + c.Name + " wieder wie in der Liste – „Updates suchen“ übernimmt es."); }); };
+                cat.DropDownItems.Add(ci);
+            }
+            m.Items.Add(cat);
             ToolStripMenuItem st = new ToolStripMenuItem("Beim Start nach Tool-Updates suchen");
             st.Checked = settings.Get("upd.startup") != "0";
             st.Click += delegate { settings.Set("upd.startup", st.Checked ? "0" : "1"); settings.Save(); };
             m.Items.Add(st);
             ShowMenu(m, btnCheck);
+        }
+
+        void OwnSource(CatalogEntry c, bool source)
+        {
+            string v = Prompt(source ? "GitHub-Projekt, aus dem dieser Baustein kommen soll (Besitzer/Projekt):" : "Name des Releases, auf dem dieser Baustein bleiben soll (leer = immer die neueste Fassung):", c.Name, source ? c.Repo : c.Pin);
+            if (v == null) return;
+            v = Regex.Replace(v.Trim(), @"^https?://github\.com/", "").Trim('/');
+            if (source && !CatalogData.ValidRepo(v)) throw new Exception("„" + v + "“ ist keine GitHub-Angabe (Besitzer/Projekt).");
+            if (source && Msg(this, c.Name + " künftig aus „" + v + "“ laden?\n\nDas Tool legt Dateien aus dieser Quelle in deine Spielordner. Nimm nur Projekte, denen du vertraust.", "Andere Quelle", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            Catalog.SetOwn(c.Key, source ? v : Catalog.IsOwn(c.Key) ? c.Repo : "", source ? "" : v);
+            Log("Bausteinliste: " + c.Name + (source ? " kommt jetzt von " + v : v.Length > 0 ? " bleibt auf Fassung " + v : " folgt der neuesten Fassung") + " – „Updates suchen“ übernimmt es.");
+        }
+
+        // Shader-Speicher leeren: erst zeigen, was wegkommt
+        void EmptyShaders(GameEntry g, bool driver)
+        {
+            if (!driver && g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
+            List<ShaderPlace> p = driver ? ShaderStore.Driver() : ShaderStore.For(g);
+            if (p.Count == 0) throw new Exception(driver ? "Der Shader-Speicher des Treibers ist schon leer." : "Für dieses Spiel ist kein eigener Shader-Speicher bekannt oder er ist schon leer.");
+            int n;
+            string size = ShaderStore.Size(p, out n);
+            if (Msg(this, (driver ? "Shader-Speicher des NVIDIA-Treibers leeren? Das betrifft alle Spiele." : "Shader-Speicher von „" + g.Name + "“ leeren?") + "\n\n" + n + " Dateien, " + size + "\n" + string.Join("\n", p.Select(x => "• " + x.Folder).ToArray())
+                + "\n\nSpielstände und Einstellungen sind nicht betroffen. Der nächste Start dauert einmal länger, weil die Shader neu gebaut werden.", "Shader-Speicher leeren", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            KeyValuePair<int, int> r = ShaderStore.Empty(p);
+            Log("✓ Shader-Speicher geleert: " + r.Key + " Dateien gelöscht" + (r.Value > 0 ? ", " + r.Value + " gerade in Benutzung" : "") + ".");
         }
 
         string Prompt(string text, string title, string def)

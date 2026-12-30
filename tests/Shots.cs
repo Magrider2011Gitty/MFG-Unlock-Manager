@@ -375,6 +375,31 @@ namespace MFGUnlockManager
             games = all; RefreshList(g.Root); Wait(200);
         }
 
+        // Shader-Speicher: nur die richtigen Dateien, eigene Angaben in der Bausteinliste
+        void StoreTest(string dir)
+        {
+            string app = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string cache = Path.Combine(app, @"Red Dead Redemption\cache"), sub = Path.Combine(cache, "275736473"), saved = Path.Combine(local, @"TestUE\Saved"), keep = Path.Combine(saved, "SaveGames");
+            Directory.CreateDirectory(sub); Directory.CreateDirectory(keep);
+            File.WriteAllText(Path.Combine(sub, "1.cache"), "x"); File.WriteAllText(Path.Combine(sub, "2.cache"), "x"); File.WriteAllText(Path.Combine(sub, "bleibt.txt"), "x");
+            File.WriteAllText(Path.Combine(saved, "TestUE_PCD3D_SM6.upipelinecache"), "x"); File.WriteAllText(Path.Combine(keep, "stand.sav"), "x"); File.WriteAllText(Path.Combine(keep, "falle.upipelinecache"), "x");
+            GameEntry r = new GameEntry(); r.Name = "RDR"; r.Exe = @"X:\RDR\RDR.exe"; r.Root = @"X:\RDR";
+            GameEntry u = new GameEntry(); u.Name = "UE"; u.Exe = @"X:\UE\TestUE\Binaries\Win64\TestUE-Win64-Shipping.exe"; u.Root = @"X:\UE";
+            GameEntry o = new GameEntry(); o.Name = "Anderes"; o.Exe = @"X:\A\a.exe"; o.Root = @"X:\A";
+            int n; ShaderStore.Size(ShaderStore.For(r), out n);
+            Must(n == 2 && ShaderStore.For(u).Count == 1 && ShaderStore.For(o).Count == 0, "Shader-Speicher gefunden");
+            ShaderStore.Empty(ShaderStore.For(r)); ShaderStore.Empty(ShaderStore.For(u));
+            Must(Directory.GetFiles(sub).Length == 1 && File.Exists(Path.Combine(keep, "stand.sav")) && File.Exists(Path.Combine(keep, "falle.upipelinecache")) && Directory.GetFiles(saved).Length == 0 && ShaderStore.For(r).Count == 0, "nur Shader-Dateien gelöscht, Spielstände bleiben");
+            Directory.Delete(Path.Combine(app, "Red Dead Redemption"), true); Directory.Delete(Path.Combine(local, "TestUE"), true);
+
+            Catalog.SetOwn("feeder", "neu/feeder", "v9");
+            Must(Components.FeedRepo == "neu/feeder" && Catalog.Pin("feeder") == "v9" && Catalog.IsOwn("feeder") && Catalog.Describe().Contains("fest auf v9"), "eigene Quelle gilt");
+            bool no = false; try { Catalog.SetOwn("feeder", "kein repo", ""); } catch { no = true; }
+            Must(no && Components.FeedRepo == "neu/feeder", "ungültige Quelle abgelehnt");
+            Catalog.SetOwn("feeder", "", "");
+            Must(Components.FeedRepo == CatalogData.BuiltIn().Part("feeder").Repo && !Catalog.IsOwn("feeder"), "wieder wie in der Liste");
+        }
+
         internal void Shots(string dir)
         {
             Location = Point.Empty;
@@ -394,6 +419,7 @@ namespace MFGUnlockManager
             Console.WriteLine("Spiel gewählt: " + (Selected() != null));
             BundleTest(g);
             ModTest(dir, g);
+            StoreTest(dir);
             SafeTest(dir, g);
             foreach (string lang in new[] { "de", "en" })
             {

@@ -21,13 +21,14 @@ namespace MFGUnlockManager
 
     static class Components
     {
-        public const string AddonRepo = "mavismmg/MFGAdaUnlock-RenoDx";
-        public const string OptiRepo = "optiscaler/OptiScaler";
-        public const string OptiNightlyRepo = "optiscaler/OptiScaler-nightly";
-        public const string OptiPage = "https://github.com/optiscaler/OptiScaler/releases";
+        // Quellen stehen in der Bausteinliste (Catalog.cs, bausteine.json)
+        public static string AddonRepo { get { return Catalog.Repo("mfg"); } }
+        public static string OptiRepo { get { return Catalog.Repo("optiscaler"); } }
+        public static string OptiNightlyRepo { get { return Catalog.Repo("opti-nightly"); } }
+        public static string OptiPage { get { return "https://github.com/" + OptiRepo + "/releases"; } }
         public const string OptiMetaKey = "meta:opti";
-        public const string FeedRepo = "jlrouzies-fr/DLSS5-Feeder";
-        public const string BridgeRepo = "NIGos/dlss5-bridge";
+        public static string FeedRepo { get { return Catalog.Repo("feeder"); } }
+        public static string BridgeRepo { get { return Catalog.Repo("bridge"); } }
         public const string FeedMetaKey = "meta:feed";
         public const string BridgeMetaKey = "meta:bridge";
         public const string FeedAddon = "dlss5-feed.addon64";
@@ -50,6 +51,7 @@ namespace MFGUnlockManager
                 {
                     IDictionary<string, object> rel = o as IDictionary<string, object>;
                     if (rel == null || !Util.JsonStr(rel, "tag_name").StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Catalog.Data.Avoided(repo, Util.JsonStr(rel, "tag_name"))) continue;   // zurückgezogene Fassung
                     object assets;
                     if (!rel.TryGetValue("assets", out assets) || !(assets is IEnumerable)) continue;
                     ReleaseAsset best = null;
@@ -96,7 +98,18 @@ namespace MFGUnlockManager
             js.MaxJsonLength = int.MaxValue;
             IDictionary<string, object> rel = null;
             bool nightly = mode == 2;
-            if (mode != 0)
+            CatalogEntry part = nightly ? null : Catalog.Data.ByRepo(repo);
+            if (part != null && (part.Pin.Length > 0 || part.Avoid.Count > 0))
+            {
+                // Bausteinliste: feste Fassung oder zurückgezogene Fassungen
+                IEnumerable all = js.DeserializeObject(Util.DownloadString("https://api.github.com/repos/" + repo + "/releases?per_page=100")) as IEnumerable;
+                List<IDictionary<string, object>> rels = (all ?? new object[0]).OfType<IDictionary<string, object>>()
+                    .Where(r => !JsonTrue(r, "draft") && (mode != 0 || part.Pin.Length > 0 || !JsonTrue(r, "prerelease"))).ToList();
+                string choice = CatalogData.Choose(rels.Select(r => Util.JsonStr(r, "tag_name")), part);
+                rel = rels.FirstOrDefault(r => Util.JsonStr(r, "tag_name") == choice);
+                if (rel == null) throw new Exception("Die in der Bausteinliste festgelegte Fassung" + (part.Pin.Length > 0 ? " " + part.Pin : "") + " gibt es in " + repo + " nicht.");
+            }
+            else if (mode != 0)
             {
                 object arr = js.DeserializeObject(Util.DownloadString("https://api.github.com/repos/" + repo + "/releases?per_page=5"));
                 IEnumerable list = arr as IEnumerable;
@@ -135,6 +148,8 @@ namespace MFGUnlockManager
             best.Tag = nightly ? "nightly " + (published.Length >= 16 ? published.Substring(0, 16).Replace('T', ' ') : published) : tag;
             return best;
         }
+
+        static bool JsonTrue(IDictionary<string, object> d, string key) { object o; return d.TryGetValue(key, out o) && o is bool && (bool)o; }
 
         public static void Download(ReleaseAsset a, string dest, Action<string> log)
         {
@@ -1114,7 +1129,7 @@ namespace MFGUnlockManager
         // PresentMon (Intel, Open Source) für die FPS-Messung
         public static bool UpdatePresentMon(Settings st, Action<string> log)
         {
-            ReleaseAsset a = Reserve(st, log, "GameTechDev/PresentMon", n => Regex.IsMatch(n, @"^PresentMon-[\d.]+-x64\.exe$", RegexOptions.IgnoreCase) ? 3 : 0);
+            ReleaseAsset a = Reserve(st, log, Catalog.Repo("presentmon"), n => Regex.IsMatch(n, @"^PresentMon-[\d.]+-x64\.exe$", RegexOptions.IgnoreCase) ? 3 : 0);
             string folder = Path.Combine(Dir, "presentmon");
             string file = Path.Combine(folder, "PresentMon.exe");
             if (st.Get("pm.tag") == a.Tag && File.Exists(file)) return false;

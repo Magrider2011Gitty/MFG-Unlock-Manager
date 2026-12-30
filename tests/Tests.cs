@@ -66,6 +66,31 @@ static class Tests
         Eq("Unbekannte Proxy-DLL wird genannt", "Unbekannter Mod (version.dll)", ModList.Merge(new[] { F(D + "version.dll", 64) })[0].Name);
     }
 
+    static void CatalogTests(string file)
+    {
+        Console.WriteLine("Bausteinliste:");
+        List<string> bad = new List<string>();
+        CatalogData built = CatalogData.BuiltIn(), repo = CatalogData.Parse(File.ReadAllText(file), bad);
+        Eq("Liste im Repo ohne Fehler", 0, bad.Count);
+        Eq("Liste im Repo kennt alle Bausteine", "", string.Join(",", built.Parts.Keys.Where(k => repo.Part(k) == null || repo.Part(k).Repo.Length == 0).ToArray()));
+        Eq("Shader-Speicher von RDR in der Liste", 1, repo.Shaders.Count);
+        CatalogData own = CatalogData.Parse("{\"bausteine\":{\"feeder\":{\"quelle\":\"neu/feeder\"},\"mfg\":{\"fassung\":\"v3\"}}}", bad);
+        CatalogData all = built.With(repo).With(own);
+        Check("eigene Angabe geht vor, Rest bleibt", all.Part("feeder").Repo == "neu/feeder" && all.Part("mfg").Repo == built.Part("mfg").Repo && all.Part("mfg").Pin == "v3" && all.Part("bridge").Repo == built.Part("bridge").Repo && all.Shaders.Count == 1);
+        CatalogEntry e = new CatalogEntry { Repo = "a/b" };
+        e.Avoid.Add("v5");
+        Eq("zurückgezogene Fassung übersprungen", "v4", CatalogData.Choose(new[] { "v5", "v4", "v3" }, e));
+        e.Pin = "v3";
+        Eq("feste Fassung", "v3", CatalogData.Choose(new[] { "v5", "v4", "v3" }, e));
+        Eq("feste Fassung fehlt: nichts anderes nehmen", null, CatalogData.Choose(new[] { "v5" }, e));
+        bad.Clear();
+        CatalogData evil = CatalogData.Parse("{\"bausteine\":{\"mfg\":{\"quelle\":\"https://x.y/z\"},\"opti\":{\"quelle\":\"a/../b\"}},\"shaderspeicher\":[{\"exe\":\"a.exe\",\"ordner\":\"C:\\\\Windows\",\"dateien\":\"*.cache\"},{\"exe\":\"a.exe\",\"ordner\":\"%APPDATA%\\\\..\\\\Documents\",\"dateien\":\"*.cache\"},{\"exe\":\"a.exe\",\"ordner\":\"%APPDATA%\\\\Spiel\",\"dateien\":\"*.*\"},{\"exe\":\"a.exe\",\"ordner\":\"%APPDATA%\",\"dateien\":\"*.cache\"}]}", bad);
+        Check("unzulässige Quellen und Ordner werden ausgelassen", bad.Count == 6 && evil.Shaders.Count == 0 && evil.Part("mfg").Repo == "");
+        bool thrown = false; try { CatalogData.Parse("{\"format\":2}", bad); } catch { thrown = true; }
+        bool thrown2 = false; try { CatalogData.Parse("<html>", bad); } catch { thrown2 = true; }
+        Check("zu neuer oder unlesbarer Aufbau wird abgelehnt", thrown && thrown2);
+    }
+
     static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -206,6 +231,7 @@ static class Tests
         int su, sr;
         Check("Gespeicherte Shader: letzte Zeile zählt", LogParse.SavedShaders("MFG: saved shaders of the game so far: 2 reused, 1 refused by the driver\nMFG: saved shaders of the game so far: 5 reused, 2290 refused by the driver", out su, out sr) && su == 5 && sr == 2290 && !LogParse.SavedShaders("", out su, out sr));
         ModTests();
+        CatalogTests(args.Length > 1 ? args[1] : "bausteine.json");
         Console.WriteLine();
         Console.WriteLine(passed + " bestanden, " + failed + " fehlgeschlagen.");
         return failed == 0 ? 0 : 1;

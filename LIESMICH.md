@@ -130,6 +130,12 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.67 – Bausteinliste und Shader-Speicher
+
+- **Bausteinliste als Datei** (`bausteine.json` im Repo): Quelle und Fassung jedes Bausteins stehen nicht mehr fest im Programm. Zieht ein Projekt um oder ist eine Fassung kaputt, reicht eine geänderte Zeile – das Tool übernimmt sie bei der nächsten Update-Suche, ohne neue Tool-Version. Ohne Netz gilt die zuletzt geladene, sonst die eingebaute Liste.
+- **Eigene Quellen:** Rechtsklick auf „Updates suchen“ › „Bausteinliste“. Dort kannst du je Baustein ein anderes GitHub-Projekt oder eine feste Fassung eintragen und wieder zurücknehmen. Deine Angaben gehen immer vor.
+- **Shader-Speicher leeren:** Rechtsklick auf „Diagnose“ › „Shader-Speicher leeren“ – für dieses Spiel (Red Dead Redemption und Spiele mit Unreal Engine) oder für den NVIDIA-Treiber. Vorher zeigt das Tool Ordner, Anzahl und Größe. Spielstände bleiben unberührt.
+
 ## Änderungen in 3.66 – Red Dead Redemption: falsches Fehlerfenster, Shader beim Start
 
 Beides steckt in „ReShade mit MFG“ r8; im Spiel kommt es mit „↑ Aktualisieren“ an.

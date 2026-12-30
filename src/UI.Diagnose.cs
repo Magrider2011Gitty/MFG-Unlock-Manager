@@ -219,7 +219,7 @@ namespace MFGUnlockManager
                 {
                     sb.AppendLine();
                     sb.AppendLine("Gespeicherte Shader des Spiels: " + reused + " wiederverwendet, " + refused + " vom Treiber abgelehnt.");
-                    if (refused > reused) sb.AppendLine("  → Der Shader-Speicher des Spiels ist veraltet (z. B. von einem älteren Treiber). Leerst du ihn einmal, baut das Spiel ihn neu auf und startet danach schneller.");
+                    if (refused > reused) sb.AppendLine("  → Der Shader-Speicher des Spiels ist veraltet (z. B. von einem älteren Treiber). Leerst du ihn einmal, baut das Spiel ihn neu auf und startet danach schneller: Rechtsklick auf „Diagnose“ › „Shader-Speicher leeren“.");
                 }
                 if (took) sb.AppendLine("  → Ursache: Der Feeder hat sich vor dem Spiel bei NVIDIAs DLSS angemeldet, danach startete das DLSS des Spiels nicht mehr. Behoben ab „ReShade mit MFG“ r5 – bitte aktualisieren.");
 

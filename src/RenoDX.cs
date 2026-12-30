@@ -14,7 +14,8 @@ namespace MFGUnlockManager
 {
     static class RenoDX
     {
-        public const string Repo = "RankFTW/rhi-repo";           // hostet renodx-dlss5-* und dlssnr-* (wie RHI / DLSS5oneclick)
+        // Hostet renodx-dlss5-* und dlssnr-* (wie RHI / DLSS5oneclick)
+        public static string Repo { get { return Catalog.Repo("renodx"); } }
         public const string Addon = "renodx-dlss5.addon64";
         public const string MetaKey = "meta:rdx";               // installierter Tag
         public const string NrOffKey = "meta:rdxoptinr";        // OptiScaler-DLSS-NR wurde von uns abgeschaltet
@@ -39,6 +40,10 @@ namespace MFGUnlockManager
         // Neuester Release, dessen Tag mit prefix beginnt (optional genau Version pin)
         public static ReleaseAsset Find(string prefix, string pin, Func<string, bool> tagFilter, Func<string, int> pick)
         {
+            // Bausteinliste: zurückgezogene Fassungen auslassen; eine dort festgelegte gilt, solange der Nutzer selbst keine gewählt hat
+            Func<string, bool> inner = tagFilter;
+            string fix = prefix == "renodx-dlss5-" && string.IsNullOrEmpty(pin) ? Catalog.Pin("renodx") : "", repo = Repo;
+            tagFilter = t => (inner == null || inner(t)) && (fix.Length > 0 ? t.Equals(fix, StringComparison.OrdinalIgnoreCase) : !string.IsNullOrEmpty(pin) || !Catalog.Data.Avoided(repo, t));
             try { return FindApi(prefix, pin, tagFilter, pick); }
             catch (Exception apiEx)
             {

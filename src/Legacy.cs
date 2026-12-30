@@ -11,7 +11,7 @@ namespace MFGUnlockManager
 {
     static class Legacy
     {
-        public const string DgvRepo = "dege-diosg/dgVoodoo2";
+        public static string DgvRepo { get { return Catalog.Repo("dgvoodoo"); } }
         public const string HostExe = "dlss5-feed-host64.exe";
         public const string Addon32 = "dlss5-feed.addon32";
 

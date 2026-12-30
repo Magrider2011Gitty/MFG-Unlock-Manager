@@ -10,7 +10,7 @@ namespace MFGUnlockManager
 {
     static class Lumenite
     {
-        public const string Repo = "umar-afzaal/LumeniteFX";
+        public static string Repo { get { return Catalog.Repo("lumenite"); } }
         public const string Fx = "lumenite_Kernel.fx";
         public const int Provider = 3;   // DLSS5_MV_PROVIDER=3 → LumeniteFX Kernel
 

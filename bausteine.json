@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "stand": "2026-12-30",
+  "bausteine": {
+    "mfg":          { "name": "MFG-Addon",            "quelle": "mavismmg/MFGAdaUnlock-RenoDx",   "fassung": "", "meiden": [], "hinweis": "" },
+    "optiscaler":   { "name": "OptiScaler",           "quelle": "optiscaler/OptiScaler",          "fassung": "", "meiden": [], "hinweis": "" },
+    "opti-nightly": { "name": "OptiScaler (Nightly)", "quelle": "optiscaler/OptiScaler-nightly",  "fassung": "", "meiden": [], "hinweis": "" },
+    "feeder":       { "name": "DLSS5-Feeder",         "quelle": "jlrouzies-fr/DLSS5-Feeder",      "fassung": "", "meiden": [], "hinweis": "" },
+    "bridge":       { "name": "DLSS5-Bridge",         "quelle": "NIGos/dlss5-bridge",             "fassung": "", "meiden": [], "hinweis": "" },
+    "renodx":       { "name": "RenoDX DLSS5",         "quelle": "RankFTW/rhi-repo",               "fassung": "", "meiden": [], "hinweis": "" },
+    "dgvoodoo":     { "name": "dgVoodoo2",            "quelle": "dege-diosg/dgVoodoo2",           "fassung": "", "meiden": [], "hinweis": "" },
+    "lumenite":     { "name": "LumeniteFX",           "quelle": "umar-afzaal/LumeniteFX",         "fassung": "", "meiden": [], "hinweis": "" },
+    "presentmon":   { "name": "PresentMon",           "quelle": "GameTechDev/PresentMon",         "fassung": "", "meiden": [], "hinweis": "" }
+  },
+  "shaderspeicher": [
+    { "exe": "RDR.exe", "ordner": "%APPDATA%\\Red Dead Redemption\\cache", "dateien": "*.cache" }
+  ]
+}

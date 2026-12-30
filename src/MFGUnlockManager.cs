@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.66";
+        public const string AppVersion = "3.67";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -208,8 +208,7 @@ namespace MFGUnlockManager
         public const string IniSection = "RenoDX.MFGUnlock";
         public static readonly string[] IniOrder = { "Enabled", "MaxCount", "ForceFlipMeteringOff", "TemporalFix", "ForceMultiplier", "RaiseFrameCeiling", "ForceOTAPlugins" };
 
-        public const string AddonApi = "https://api.github.com/repos/mavismmg/MFGAdaUnlock-RenoDx/releases/latest";
-        public const string AddonPage = "https://github.com/mavismmg/MFGAdaUnlock-RenoDx/releases";
+        public static string AddonPage { get { return "https://github.com/" + Catalog.Repo("mfg") + "/releases"; } }
         public const string DllPage = "https://www.techpowerup.com/download/nvidia-dlss-3-frame-generation-dll/";
         public const string ReShadePage = "https://reshade.me/";
 
