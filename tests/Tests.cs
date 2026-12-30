@@ -66,6 +66,21 @@ static class Tests
         Eq("Unbekannte Proxy-DLL wird genannt", "Unbekannter Mod (version.dll)", ModList.Merge(new[] { F(D + "version.dll", 64) })[0].Name);
     }
 
+    static void RollbackTests()
+    {
+        Console.WriteLine("Rückweg nach einem Update:");
+        const string B = "MFG 4x + DLSS 5 lief";
+        Eq("alles lief", "", RollbackRule.Lost(B, true, true, false, false, 600));
+        Eq("DLSS 5 fehlt", "DLSS 5 lief nicht", RollbackRule.Lost(B, true, false, false, false, 600));
+        Eq("DLSS 5 selbst ausgeschaltet: kein Angebot", "", RollbackRule.Lost(B, true, false, true, false, 600));
+        Eq("nur kurz im Menü: kein Angebot", "", RollbackRule.Lost(B, false, false, false, false, 40));
+        Eq("Absturz zählt immer", "das Spiel ist abgestürzt", RollbackRule.Lost(B, false, false, false, true, 5));
+        Eq("lief vorher nicht: kein Angebot", "", RollbackRule.Lost("MFG 2x lief", true, false, false, false, 600));
+        Eq("von Hand gemerkt: nur bei Absturz", "", RollbackRule.Lost("von Hand gemerkt", false, false, false, false, 600));
+        Dictionary<string, string> d = RollbackRule.Read("renodx@renodx-dlss5-v10.8.0;mfg@");
+        Check("Festhalten: lesen und schreiben", d.Count == 2 && d["renodx"] == "renodx-dlss5-v10.8.0" && RollbackRule.Write(d) == "renodx@renodx-dlss5-v10.8.0;mfg@" && RollbackRule.Read("").Count == 0);
+    }
+
     static void CatalogTests(string file)
     {
         Console.WriteLine("Bausteinliste:");
@@ -230,6 +245,7 @@ static class Tests
 
         int su, sr;
         Check("Gespeicherte Shader: letzte Zeile zählt", LogParse.SavedShaders("MFG: saved shaders of the game so far: 2 reused, 1 refused by the driver\nMFG: saved shaders of the game so far: 5 reused, 2290 refused by the driver", out su, out sr) && su == 5 && sr == 2290 && !LogParse.SavedShaders("", out su, out sr));
+        RollbackTests();
         ModTests();
         CatalogTests(args.Length > 1 ? args[1] : "bausteine.json");
         Console.WriteLine();

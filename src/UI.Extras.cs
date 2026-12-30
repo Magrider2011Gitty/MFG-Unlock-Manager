@@ -319,6 +319,7 @@ namespace MFGUnlockManager
             MenuStyle.Head(m, "Dieses Spiel");
             QualityMenu(m, g);
             GoodMenu(m, g);
+            HoldMenu(m, g);
             ToolStripMenuItem sh = new ToolStripMenuItem("Shader-Speicher leeren");
             ToolStripItem shGame = sh.DropDownItems.Add("Nur dieses Spiel …");
             shGame.Enabled = !g.Running && ShaderStore.For(g).Count > 0;

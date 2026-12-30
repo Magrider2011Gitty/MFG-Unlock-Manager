@@ -27,6 +27,7 @@ namespace MFGUnlockManager
         public List<ModFile> Files = new List<ModFile>();
         public DateTime Date;
         public string Fixed;        // Grund, warum sich der Mod nicht einzeln abschalten lässt; null = abschaltbar
+        public bool Held;           // Fassung in diesem Spiel festgehalten
         public bool Off { get { return State == ModState.Off; } }
         public string FileText { get { return string.Join(", ", Files.Select(f => f.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()); } }
     }

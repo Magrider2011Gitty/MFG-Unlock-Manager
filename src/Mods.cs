@@ -141,6 +141,13 @@ namespace MFGUnlockManager
             Mark(r, g, "MFG-Addon", "mfg"); Mark(r, g, "OptiScaler", "opti"); Mark(r, g, "ReShade", "reshade"); Mark(r, g, Bundle.Name, "reshade"); Mark(r, g, Dxvk.Name, "dxvk");
             Mark(r, g, "Feeder", "feeder"); Mark(r, g, "Bridge", "bridge"); Mark(r, g, "RenoDX", "renodx"); Mark(r, g, RenoDX.HostName, "renodx");
 
+            foreach (ModItem m in r)
+            {
+                if (!Hold.Can(m.Key) || !g.Held.Contains(Hold.Norm(g, m.Key))) continue;
+                m.Held = true;
+                m.Note = (m.Note.Length > 0 ? m.Note + "  ·  " : "") + (g.HeldBack.Contains(Hold.Norm(g, m.Key)) ? "festgehalten, Update wartet" : "festgehalten");
+            }
+
             bool nr = false;
             try { nr = RenoDX.OptiNrEnabled(dir); } catch { }
             List<ModWarning> w = ModList.Conflicts(r, g.Analyzed ? (g.Is32 ? 32 : 64) : 0, nr);

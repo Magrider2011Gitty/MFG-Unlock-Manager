@@ -89,6 +89,14 @@ namespace MFGUnlockManager
         // Aktualisiert, was dieses Tool in einem Spiel installiert hat – ohne Einstellungen anzufassen
         int UpdateGame(GameEntry g)
         {
+            int n = 0;
+            Hold.Protect(settings, g, delegate { n = UpdateGameCore(g); }, Log);
+            if (g.Held.Count > 0) ScanGame(g, false);
+            return n;
+        }
+
+        int UpdateGameCore(GameEntry g)
+        {
             Mods.Complete(g);
             string dir = g.ExeDir;
             if (dir == null) return 0;

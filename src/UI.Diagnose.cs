@@ -159,6 +159,7 @@ namespace MFGUnlockManager
             Dxvk.Describe(sb, g);
             AppendProbe(sb, g);
             AppendGood(sb, g);
+            AppendHeld(sb, g);
             AppendQuality(sb, g);
 
             DateTime session = DateTime.MinValue;

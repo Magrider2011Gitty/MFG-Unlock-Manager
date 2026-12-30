@@ -375,6 +375,45 @@ namespace MFGUnlockManager
             games = all; RefreshList(g.Root); Wait(200);
         }
 
+        // Fassung festhalten und nach einem Update zurück
+        void HoldTest(string dir, GameEntry g)
+        {
+            Action<string> log = s => Console.WriteLine("     " + s);
+            RefreshGameState(g);
+            string f = Bundle.FileIn(g.ExeDir), sum = Components.Sha256(f), host = Path.Combine(g.ExeDir, "host64", Bundle.Host);
+            Must(Bundle.Active(g) && !g.Outdated.Contains(Bundle.Name) && g.Held.Count == 0, "Ausgangslage: ReShade mit MFG aktuell, nichts festgehalten");
+            Profiles.Capture(g, "DLSS 5 lief", log);
+            // „Update“: andere Datei, vom Tool gelegt
+            using (FileStream s = new FileStream(f, FileMode.Append)) s.WriteByte(1);
+            Profiles.Accept(f);
+            Must(string.Join(",", Back(g, Profiles.Load(g)).ToArray()) == "ReShade", "Update lässt sich zurücknehmen");
+            g.RunStart = DateTime.Now.AddMinutes(-10); g.SawMfg = false; g.NrState = 0;
+            Must(!OfferRollback(g, false, false), "DLSS 5 selbst ausgeschaltet: kein Angebot");
+            g.NrState = 1;
+            Must(!OfferRollback(g, true, false), "DLSS 5 lief: kein Angebot");
+            RollBack(g);
+            Must(Components.Sha256(f) == sum && Hold.Is(settings, g, "reshade") && Hold.Is(settings, g, "feeder"), "alte Fassung zurück und festgehalten");
+            // Ab jetzt gibt es eine „neuere“ (die im Tool): bleibt draußen
+            using (FileStream s = new FileStream(f, FileMode.Append)) s.WriteByte(2);
+            string old = Components.Sha256(f);
+            RefreshGameState(g);
+            Must(!g.Outdated.Contains(Bundle.Name) && g.HeldBack.Contains("reshade") && g.Mods.First(m => m.Key == "reshade").Held, "festgehalten: kein Update angeboten, aber angezeigt");
+            RefreshProbesEverywhere();
+            Must(Components.Sha256(f) == old, "automatisches Erneuern lässt es in Ruhe");
+            Hold.Protect(settings, g, delegate { Bundle.Refresh(g, settings, log); }, log);
+            Must(Components.Sha256(f) == old, "auch ein Sammel-Update ändert es nicht");
+            ShowMods(true); UpdateDetail(); Wait(300);
+            Grab(Path.Combine(dir, "mods-halten.png"), new Rectangle(Left, Top, Width, Height));
+            OnModMenu(g.Mods.First(m => m.Key == "reshade"), new Point(60, 40)); Wait(400);
+            Grab(Path.Combine(dir, "mods-menue.png"), new Rectangle(Left, Top, Width, Height));
+            lastMenu.Close(); ShowMods(false);
+            SetHold(g, "reshade", false);
+            Must(g.Outdated.Contains(Bundle.Name) && g.Held.Count == 0, "freigegeben: Update wird wieder angeboten");
+            UpdateGame(g);
+            Must(Components.Sha256(f) == sum, "danach normal aktualisiert");
+            Profiles.Forget(g); g.RunStart = DateTime.MinValue; g.NrState = -1;
+        }
+
         // Shader-Speicher: nur die richtigen Dateien, eigene Angaben in der Bausteinliste
         void StoreTest(string dir)
         {
@@ -420,6 +459,7 @@ namespace MFGUnlockManager
             BundleTest(g);
             ModTest(dir, g);
             StoreTest(dir);
+            HoldTest(dir, g);
             SafeTest(dir, g);
             foreach (string lang in new[] { "de", "en" })
             {

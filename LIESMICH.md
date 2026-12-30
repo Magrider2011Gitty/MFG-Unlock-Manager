@@ -130,6 +130,12 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.68 – Fassungen festhalten und zurückgehen
+
+- **Fassung je Spiel festhalten:** Reiter „Mods“, Rechtsklick auf einen Eintrag (oder „Diagnose“ › „Fassungen festhalten“). Updates lassen diesen Baustein in diesem Spiel in Ruhe, andere Spiele werden normal aktualisiert. Festgehaltenes trägt ein ■, und das Tool zeigt, wenn ein Update wartet.
+- **Rückweg nach einem Update:** Lief MFG oder DLSS 5 vor einem Update und danach nicht mehr, oder stürzt das Spiel ab, bietet das Tool nach dem Beenden an, zur vorigen Fassung zurückzugehen und sie festzuhalten. Es fragt je Update nur einmal, und nicht, wenn du DLSS 5 selbst ausgeschaltet hast oder nur kurz (unter 90 Sekunden) im Spiel warst. Abschalten: „Diagnose“ › „Funktionierender Stand“.
+- Ein Lauf, in dem etwas fehlt, überschreibt den gemerkten funktionierenden Stand nicht mehr, solange ein Update rücknehmbar ist. Gesichert werden jetzt Dateien bis 32 MB und auch DXVK.
+
 ## Änderungen in 3.67 – Bausteinliste und Shader-Speicher
 
 - **Bausteinliste als Datei** (`bausteine.json` im Repo): Quelle und Fassung jedes Bausteins stehen nicht mehr fest im Programm. Zieht ein Projekt um oder ist eine Fassung kaputt, reicht eine geänderte Zeile – das Tool übernimmt sie bei der nächsten Update-Suche, ohne neue Tool-Version. Ohne Netz gilt die zuletzt geladene, sonst die eingebaute Liste.

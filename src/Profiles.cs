@@ -39,6 +39,7 @@ namespace MFGUnlockManager
         public string AddonPath { get; set; }
         public string EffectSearchPaths { get; set; }
         public List<GoodFile> Files { get; set; }
+        public Dictionary<string, string> Manifest { get; set; }   // Einträge dieser Dateien und die Fassungen („meta:“)
         public GoodState() { Files = new List<GoodFile>(); FeedMode = -1; }
     }
 
@@ -51,7 +52,7 @@ namespace MFGUnlockManager
 
     static class Profiles
     {
-        const long MaxSaved = 16L * 1024 * 1024;
+        const long MaxSaved = 32L * 1024 * 1024;
 
         static string Dir { get { return Path.Combine(Settings.Dir, "profiles"); } }
 
@@ -129,7 +130,7 @@ namespace MFGUnlockManager
             File.WriteAllLines(preset, lines.ToArray(), new UTF8Encoding(false));
         }
 
-        static IEnumerable<string> TrackedFiles(GameEntry g)
+        internal static IEnumerable<string> TrackedFiles(GameEntry g)
         {
             HashSet<string> r = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, string> kv in Util.ReadManifest(g.ExeDir))
@@ -139,6 +140,11 @@ namespace MFGUnlockManager
                 if (ext == ".ini" || ext == ".cfg" || ext == ".log" || ext == ".conf") continue;   // Einstellungen werden inhaltlich verglichen
                 if (File.Exists(kv.Key)) r.Add(kv.Key);
             }
+            // Bausteine ohne Eintrag im Manifest (DXVK, ReShade als Vulkan-Schicht, Helfer)
+            foreach (ModItem m in g.Mods.Where(x => x.Part && x.Origin == Mods.Tool))
+                foreach (ModFile f in m.Files.Where(x => !x.Paused)) if (File.Exists(f.Path)) r.Add(f.Path);
+            string helper = Path.Combine(g.ExeDir, "host64", Bundle.Host);
+            if (Bundle.Active(g) && File.Exists(helper)) r.Add(helper);
             foreach (string name in new[] { Probe.Addon32, Probe.Addon64 })
             {
                 string p = Path.Combine(g.AddonDir ?? g.ExeDir, name);
@@ -176,6 +182,7 @@ namespace MFGUnlockManager
             s.AddonPath = File.Exists(ini) ? Ini.Read(ini, "ADDON", "AddonPath") : null;
             s.EffectSearchPaths = File.Exists(ini) ? Ini.Read(ini, "GENERAL", "EffectSearchPaths") : null;
 
+            s.Manifest = Util.ReadManifest(g.ExeDir);
             int n = 0;
             foreach (string f in TrackedFiles(g))
             {
@@ -259,17 +266,28 @@ namespace MFGUnlockManager
             return s.Files.Where(f => f.Saved && f.ToolSize > 0 && f.ToolSha1 != f.Sha1 && File.Exists(Path.Combine(files, f.Sha1 + ".bin")) && ByTool(f)).ToList();
         }
 
-        public static int Undo(GameEntry g, GoodState s, Action<string> log)
+        // Rückgabe: Schlüssel der zurückgestellten Bausteine
+        public static List<string> Undo(GameEntry g, GoodState s, Action<string> log)
         {
-            int n = 0;
+            List<string> keys = new List<string>();
+            Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
             foreach (GoodFile f in Undoable(g, s))
             {
+                string key = Hold.KeyOf(g, f.Path, man), rec;
                 File.Copy(Path.Combine(FolderFor(g.Root), "files", f.Sha1 + ".bin"), f.Path, true);
                 Accept(f.Path);
+                if (s.Manifest != null && s.Manifest.TryGetValue(f.Path, out rec)) man[f.Path] = rec;
+                if (key.Length > 0 && !keys.Contains(key)) keys.Add(key);
                 log("→ " + Path.GetFileName(f.Path) + " auf die Fassung vor dem Update zurückgestellt.");
-                n++;
             }
-            return n;
+            // Auch die vermerkte Fassung zurück, sonst zeigt das Tool die neue an
+            foreach (string k in keys)
+            {
+                string meta = Hold.MetaOf(k), v;
+                if (meta != null && s.Manifest != null && s.Manifest.TryGetValue(meta, out v)) man[meta] = v;
+            }
+            Util.WriteManifest(g.ExeDir, man);
+            return keys;
         }
 
         // Was weicht vom gemerkten Stand ab?

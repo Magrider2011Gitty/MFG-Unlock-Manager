@@ -13,7 +13,7 @@ namespace MFGUnlockManager
     static class Bundle
     {
         public const string Name = "ReShade mit MFG", Std = ".mfgstd", Section = "MFG_UNLOCK";
-        const string Host = "dlss5-feed-host64.exe", HelperAddon = "dlss5-feed-helper.addon64";
+        internal const string Host = "dlss5-feed-host64.exe", HelperAddon = "dlss5-feed-helper.addon64";
         internal static readonly string[] Parts = { "dlss5-feed.addon32", "dlss5-feed.addon64", "dlss5-feed.addon", Probe.Addon32, Probe.Addon64 };
 
         internal static string Folder { get { return Path.Combine(Components.Dir, "mfg-reshade"); } }

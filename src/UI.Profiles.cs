@@ -54,13 +54,14 @@ namespace MFGUnlockManager
         {
             try
             {
-                if (settings.Get("good.auto") == "0") return;
                 Thread.Sleep(3000);   // Logs fertig schreiben lassen
                 string crash = LastCrash(g, Path.Combine(g.ExeDir, "ReShade.log"));
-                if (crash.Length > 0) { Log("✗ " + g.Name + ": Absturz in " + crash + " – dieser Stand wird nicht als funktionierend gemerkt."); return; }
+                if (crash.Length > 0) { Log("✗ " + g.Name + ": Absturz in " + crash + " – dieser Stand wird nicht als funktionierend gemerkt."); OfferRollback(g, false, true); return; }
+                bool nr = g.SawNr || (HostLogFresh(g) && FeederHostEngaged(g));
+                if (OfferRollback(g, nr, false) || settings.Get("good.auto") == "0") return;
                 List<string> why = new List<string>();
                 if (g.SawMfg) why.Add("MFG " + g.MultText);
-                if (g.SawNr || (HostLogFresh(g) && FeederHostEngaged(g))) why.Add("DLSS 5");
+                if (nr) why.Add("DLSS 5");
                 if (why.Count == 0) return;
                 Profiles.Capture(g, string.Join(" + ", why.ToArray()) + " lief", Log);
                 AutoSafe(g.Name + ": " + string.Join(" + ", why.ToArray()) + " lief");
@@ -101,6 +102,13 @@ namespace MFGUnlockManager
             sb.AppendLine();
         }
 
+        void AppendHeld(StringBuilder sb, GameEntry g)
+        {
+            if (g.Held.Count == 0) return;
+            sb.AppendLine("Festgehaltene Fassungen: " + string.Join(", ", g.Held.Select(k => Hold.Name(k) + (g.HeldBack.Contains(k) ? " (Update wartet)" : "")).ToArray()));
+            sb.AppendLine();
+        }
+
         void RestoreGood(GameEntry g)
         {
             if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
@@ -127,16 +135,7 @@ namespace MFGUnlockManager
                 sub.DropDownItems.Add("Wiederherstellen").Click += delegate { Guard(delegate { RestoreGood(g); }); };
             int undo = Profiles.Undoable(g, s).Count;
             if (undo > 0)
-                sub.DropDownItems.Add("Letztes Komponenten-Update zurücknehmen (" + undo + ")").Click += delegate
-                {
-                    Guard(delegate
-                    {
-                        if (g.Running) throw new Exception("Das Spiel läuft gerade – erst beenden.");
-                        Profiles.Undo(g, Profiles.Load(g), Log);
-                        ScanGame(g, false);
-                        RefreshList(g.Root);
-                    });
-                };
+                sub.DropDownItems.Add("Letztes Komponenten-Update zurücknehmen (" + undo + ")").Click += delegate { Guard(delegate { RollBack(g); }); };
             sub.DropDownItems.Add("Aktuellen Stand als funktionierend merken").Click += delegate { Guard(delegate { Profiles.Capture(g, "von Hand gemerkt", Log); }); };
             if (s != null)
                 sub.DropDownItems.Add("Gemerkten Stand vergessen").Click += delegate { Guard(delegate { Profiles.Forget(g); Log(g.Name + ": gemerkter Stand gelöscht."); }); };
@@ -144,6 +143,10 @@ namespace MFGUnlockManager
             auto.Checked = settings.Get("good.auto") != "0";
             auto.Click += delegate { settings.Set("good.auto", auto.Checked ? "0" : "1"); settings.Save(); };
             sub.DropDownItems.Add(auto);
+            ToolStripMenuItem rb = new ToolStripMenuItem("Nach einem Update anbieten, zurückzugehen, wenn etwas fehlt");
+            rb.Checked = settings.Get("rb.auto") != "0";
+            rb.Click += delegate { settings.Set("rb.auto", rb.Checked ? "0" : "1"); settings.Save(); };
+            sub.DropDownItems.Add(rb);
             m.Items.Add(MenuStyle.Icon(sub, "\uE81C", Theme.Muted));
         }
     }

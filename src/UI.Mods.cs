@@ -23,6 +23,7 @@ namespace MFGUnlockManager
             modsView.SetBounds(14, 160, 464, 372);
             modsView.Visible = false;
             modsView.Toggle = OnModToggle;
+            modsView.Menu = OnModMenu;
             det.Controls.Add(modsView);
             modsView.BringToFront();
         }

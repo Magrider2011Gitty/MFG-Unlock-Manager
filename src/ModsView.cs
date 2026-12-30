@@ -20,6 +20,7 @@ namespace MFGUnlockManager
         bool drag;
         string root;
         public bool Locked;                     // Spiel läuft: nichts umschalten
+        public Action<ModItem, Point> Menu;     // Rechtsklick
         public Action<ModItem, bool> Toggle;    // Mod, gewünschter Zustand
 
         public ModsView()
@@ -77,7 +78,7 @@ namespace MFGUnlockManager
                     using (SolidBrush q = new SolidBrush(m == hot ? Theme.Input : Theme.CardAlt)) g.FillRectangle(q, r);
                     using (SolidBrush q = new SolidBrush(c)) g.FillRectangle(q, r.X, r.Y, 3, r.Height);
                     int right = r.Right - 52;
-                    string st = I18n.T(StateText(m.State));
+                    string st = (m.Held ? "■ " : "") + I18n.T(StateText(m.State));
                     int sw = TextRenderer.MeasureText(g, st, Theme.SmallBold, Size.Empty, TextFormatFlags.NoPadding).Width;
                     TextRenderer.DrawText(g, st, Theme.SmallBold, new Rectangle(right - sw, r.Y + 3, sw + 2, 18), c, line);
                     string name = I18n.T(m.Name);
@@ -140,7 +141,8 @@ namespace MFGUnlockManager
             if (h.Value == hot) return;
             hot = h.Value;
             tip.SetToolTip(this, hot == null ? null : I18n.T(hot.Name) + (hot.Version.Length > 0 ? " " + hot.Version : "") + "\n" + string.Join("\n", hot.Files.Select(f => Mods.Real(f)).ToArray())
-                + (hot.Fixed != null ? "\n\n" + I18n.T(hot.Fixed) : hot.Files.Count > 0 ? "\n\n" + I18n.T("Schalter: benennt die Dateien um (Endung .mfgpause) – nichts wird gelöscht.") : ""));
+                + (hot.Fixed != null ? "\n\n" + I18n.T(hot.Fixed) : hot.Files.Count > 0 ? "\n\n" + I18n.T("Schalter: benennt die Dateien um (Endung .mfgpause) – nichts wird gelöscht.") : "")
+                + (Hold.Can(hot.Key) ? "\n" + I18n.T("Rechtsklick: Fassung festhalten oder zurückstellen.") : ""));
             Invalidate();
         }
 
@@ -155,6 +157,12 @@ namespace MFGUnlockManager
         {
             base.OnMouseDown(e);
             Focus();
+            if (e.Button == MouseButtons.Right)
+            {
+                KeyValuePair<Rectangle, ModItem> r = hits.FirstOrDefault(x => x.Key.Contains(e.Location));
+                if (r.Value != null && Menu != null) Menu(r.Value, e.Location);
+                return;
+            }
             if (e.Button != MouseButtons.Left) return;
             if (total > Height && e.X >= Width - 12) { drag = true; DragTo(e.Y); return; }
             KeyValuePair<Rectangle, ModItem> h = hits.FirstOrDefault(x => OnSwitch(x.Key, e.Location));
