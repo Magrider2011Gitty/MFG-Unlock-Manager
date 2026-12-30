@@ -130,6 +130,14 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.66 – Red Dead Redemption: falsches Fehlerfenster, Shader beim Start
+
+Beides steckt in „ReShade mit MFG“ r8; im Spiel kommt es mit „↑ Aktualisieren“ an.
+
+- **„Red Dead Redemption exited unexpectedly“:** RenoDX DLSS5 stößt beim Spielstart auf einen Speicherfehler, den es selbst abfängt. Das Spiel öffnete trotzdem sofort sein Absturzfenster – hinter dem Spiel, deshalb sah man es erst nach dem Beenden. Es wird jetzt zurückgehalten, wenn der Fehler aus einem Add-on kommt. Fehler im Spiel selbst meldet das Fenster weiterhin. Abschalten: `[MFG_UNLOCK] QuietFaults=0`.
+- **Gespeicherte Shader:** ReShade ließ den Shader-Speicher von DirectX-12-Spielen weg, sobald ein Add-on die Shader beobachtet. Jetzt bekommt ihn der Treiber wieder; lehnt er etwas ab, wird es wie bisher neu gebaut. Die Diagnose nennt die Zahlen und meldet einen veralteten Speicher.
+- **Red Dead Redemption** erneuert seinen Shader-Speicher offenbar nie von selbst. Einmal leeren: bei beendetem Spiel den Ordner `%APPDATA%\Red Dead Redemption\cache` löschen (keine Spielstände). Der nächste Start dauert einmal länger.
+
 ## Änderungen in 3.65 – Bildprofile und Vergleichsbilder
 
 Beides steckt in „ReShade mit MFG“ r7. Das Tool lädt die neue Fassung von selbst; im Spiel kommt sie mit „↑ Aktualisieren“ an.

@@ -211,7 +211,15 @@ namespace MFGUnlockManager
                 {
                     sb.AppendLine();
                     sb.AppendLine("ℹ ABGEFANGENE SPEICHERFEHLER (kein Absturz), ausgelöst von: " + string.Join(", ", caught.Take(6).ToArray()));
-                    sb.AppendLine("  Manche Spiele (z. B. Red Dead Redemption) öffnen dafür ein Fehlerfenster, laufen aber normal weiter. Bitte diese Zeile weitergeben, falls das Fenster stört.");
+                    if (rsText.Contains("MFG: held back the game's crash window")) sb.AppendLine("  Das Absturzfenster des Spiels wurde dafür zurückgehalten, es wäre ein Fehlalarm gewesen.");
+                    else sb.AppendLine("  Manche Spiele (z. B. Red Dead Redemption) öffnen dafür ein Fehlerfenster, laufen aber normal weiter. Bitte diese Zeile weitergeben, falls das Fenster stört.");
+                }
+                int reused, refused;
+                if (LogParse.SavedShaders(rsText, out reused, out refused))
+                {
+                    sb.AppendLine();
+                    sb.AppendLine("Gespeicherte Shader des Spiels: " + reused + " wiederverwendet, " + refused + " vom Treiber abgelehnt.");
+                    if (refused > reused) sb.AppendLine("  → Der Shader-Speicher des Spiels ist veraltet (z. B. von einem älteren Treiber). Leerst du ihn einmal, baut das Spiel ihn neu auf und startet danach schneller.");
                 }
                 if (took) sb.AppendLine("  → Ursache: Der Feeder hat sich vor dem Spiel bei NVIDIAs DLSS angemeldet, danach startete das DLSS des Spiels nicht mehr. Behoben ab „ReShade mit MFG“ r5 – bitte aktualisieren.");
 

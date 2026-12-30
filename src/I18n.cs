@@ -1399,6 +1399,10 @@ namespace MFGUnlockManager
             "  ✗ Keine Bewegungserkennung aktiv: Der Effekt erwartet LumeniteFX, das ist aber ausgeschaltet. DLSS 5 läuft so mit schlechterem Bild in Bewegung.", "  ✗ No motion estimation active: the effect expects LumeniteFX, but that is switched off. DLSS 5 then looks worse in motion.",
             " ist eine 64-Bit-Datei und in diesem Spiel nutzlos – sie wird gesichert und ersetzt.", " is a 64-bit file and useless in this game – it is backed up and replaced.",
             " ist eine 32-Bit-Datei und in diesem Spiel nutzlos – sie wird gesichert und ersetzt.", " is a 32-bit file and useless in this game – it is backed up and replaced.",
+            // ---------------- Diagnose (3.66)
+            "  Das Absturzfenster des Spiels wurde dafür zurückgehalten, es wäre ein Fehlalarm gewesen.", "  The game's crash window was held back for this; it would have been a false alarm.",
+            "Gespeicherte Shader des Spiels: ", "Saved shaders of the game: ", " wiederverwendet, ", " reused, ", " vom Treiber abgelehnt.", " refused by the driver.",
+            "  → Der Shader-Speicher des Spiels ist veraltet (z. B. von einem älteren Treiber). Leerst du ihn einmal, baut das Spiel ihn neu auf und startet danach schneller.", "  → The game's shader store is outdated (e.g. from an older driver). Empty it once and the game rebuilds it and starts faster afterwards.",
             // ---------------- Vergleichsbilder (3.65)
             "Vergleichsbilder öffnen (im Spiel: Strg+F8)", "Open comparison pictures (in the game: Ctrl+F8)",
             "Es gibt noch keine Vergleichsbilder. Im Spiel Strg+F8 drücken (braucht „ReShade mit MFG“ ab r7) – aufgenommen wird dieselbe Stelle einmal ohne und einmal mit DLSS 5.", "There are no comparison pictures yet. Press Ctrl+F8 in the game (needs \"ReShade mit MFG\" from r7) – it takes the same spot once without and once with DLSS 5.",

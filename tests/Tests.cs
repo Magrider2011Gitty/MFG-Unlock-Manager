@@ -203,6 +203,8 @@ static class Tests
         Check("dgVoodoo-Speicherangabe gelesen", LogParse.Megabytes("4096") == 4096 && LogParse.Megabytes(" 1GB ") == 1024 && LogParse.Megabytes("auto") == 0 && LogParse.Megabytes(null) == 0);
         Check("Vermutung des Helfers ist kein Fehler", LogParse.HostGuess("18:09:52.977  [host] WARNING: renodx-dlss5 v4.6 with NVIDIA driver 621.47 is a combination measured to fail. The neural evaluate faults inside"));
 
+        int su, sr;
+        Check("Gespeicherte Shader: letzte Zeile zählt", LogParse.SavedShaders("MFG: saved shaders of the game so far: 2 reused, 1 refused by the driver\nMFG: saved shaders of the game so far: 5 reused, 2290 refused by the driver", out su, out sr) && su == 5 && sr == 2290 && !LogParse.SavedShaders("", out su, out sr));
         ModTests();
         Console.WriteLine();
         Console.WriteLine(passed + " bestanden, " + failed + " fehlgeschlagen.");

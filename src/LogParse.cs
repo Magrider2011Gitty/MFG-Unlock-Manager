@@ -154,6 +154,16 @@ namespace MFGUnlockManager
 
         // Speicherfehler, die „ReShade mit MFG“ (ab r6) mitgeschrieben hat und die abgefangen wurden: Verursacher → Anzahl der Stellen.
         // Windows-Module sind nie der Verursacher, dann zählt der erste fremde Aufrufer.
+        // „MFG: saved shaders of the game so far: 2 reused, 2 refused …“ – die letzte Zeile zählt
+        public static bool SavedShaders(string reshadeLog, out int reused, out int refused)
+        {
+            reused = refused = 0;
+            MatchCollection all = Regex.Matches(reshadeLog ?? "", @"MFG: saved shaders of the game so far: (\d+) reused, (\d+) refused");
+            if (all.Count == 0) return false;
+            reused = int.Parse(all[all.Count - 1].Groups[1].Value); refused = int.Parse(all[all.Count - 1].Groups[2].Value);
+            return true;
+        }
+
         public static List<string> CaughtFaults(string reshadeLog)
         {
             List<string> r = new List<string>();
