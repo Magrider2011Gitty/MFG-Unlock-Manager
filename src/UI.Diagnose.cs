@@ -139,6 +139,7 @@ namespace MFGUnlockManager
             sb.AppendLine("Grafik-API: " + (g.Api.Length > 0 ? g.Api : "?") + (g.Is32 ? " · 32-Bit" : " · 64-Bit"));
             sb.AppendLine("Addon-Ordner: " + (g.AddonDir ?? dir));
             sb.AppendLine("nvngx_dlssg.dll: " + (g.Dlls.Count == 0 ? "keine" : g.Dlls.Count + "x, " + Util.VerText(g.DllVersion)) + (g.SlVersion != null ? "   ·   Streamline " + Util.VerText(g.SlVersion) : ""));
+            if (dir != null) foreach (string l in AltFg.Describe(g)) sb.AppendLine(l);
             sb.AppendLine();
             sb.AppendLine("Proxy-DLLs neben der EXE:");
             bool anyProxy = false;

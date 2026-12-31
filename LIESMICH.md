@@ -130,6 +130,15 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.70 – Frame Generation ohne MFG-Addon
+
+- **Ersatz, falls ein Treiber das MFG-Addon aussperrt:** Rechtsklick auf „Diagnose“ (oder das OptiScaler-Menü) › „Frame Generation ohne MFG-Addon“.
+  - **FSR** (AMD, 2x) oder **XeSS** (Intel, 2x) über OptiScaler; beide laufen auf jeder Karte und auch in Spielen, die nur DLSS, aber keine Frame Generation haben.
+  - **DLSS des Spiels**: die normale 2x Frame Generation, die RTX 40 ohne Addon kann.
+- Das Addon wird nur pausiert. „Zurück zum vorherigen Stand“ stellt alles wieder her; ein schon vorhandenes OptiScaler behält seine Einstellungen.
+- Geht mit 64-Bit-Spielen unter DirectX 12, nicht zusammen mit dem Feeder und nicht bei Anti-Cheat. Meldet das Tool einen Addon-Fehler, weist es auf den Ersatz hin.
+- OptiScaler lässt sich jetzt auch in Spielen mit „ReShade mit MFG“ sauber ein- und ausbauen.
+
 ## Änderungen in 3.69 – DXVK als Standard bei alten Spielen
 
 - **DirectX 8/9 läuft jetzt über DXVK** (unser eigener Build, DirectX → Vulkan) statt über dgVoodoo2. „DLSS 5 einrichten“ richtet DXVK, „ReShade mit MFG“ und die empfohlenen Einstellungen in einem Zug ein.

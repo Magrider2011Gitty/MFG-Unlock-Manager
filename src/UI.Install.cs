@@ -67,6 +67,7 @@ namespace MFGUnlockManager
                     return;
                 if (!File.Exists(addonPath)) throw new Exception("Das MFG-Addon fehlt – bei „Komponenten“ auf „Update“ klicken.");
                 if (!g.AddonInstalled && !ConfirmAntiCheat(g)) return;
+                if (g.AltFg.Length > 0) { AltFg.Disable(g, Log); RefreshGameState(g); }   // Addon und Ersatz schließen sich aus
                 if (!g.HasReShade && Util.DetectReShade(g.ExeDir).Count == 0 &&
                     Msg(this, "Neben der Spiel-EXE wurde kein ReShade gefunden.\nOhne ReShade (mit Add-on-Support) wird das Addon nicht geladen.\n\nTrotzdem fortfahren?", "ReShade fehlt", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                     return;
@@ -243,6 +244,7 @@ namespace MFGUnlockManager
             ToolStripItem up = m.Items.Add(g.Outdated.Contains("OptiScaler") ? "Aktualisieren auf " + latest : "Neu installieren (" + latest + ")");
             up.Enabled = latest.Length > 0 && (g.OptiTag.Length > 0 || !g.OptiInstalled); // fremde Installationen (z. B. DLSS-NR-Fork) nicht überschreiben
             up.Click += delegate { Guard(delegate { OptiInstall(g); }); };
+            AltFgMenu(m, g);
             m.Items.Add("OptiScaler.ini öffnen").Click += delegate
             {
                 string ini = Path.Combine(g.ExeDir, "OptiScaler.ini");

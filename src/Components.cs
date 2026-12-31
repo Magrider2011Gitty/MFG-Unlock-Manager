@@ -496,6 +496,7 @@ namespace MFGUnlockManager
         public static void InstallOpti(GameEntry g, Settings st, string proxyWanted, Action<string> log, List<string> plan)
         {
             Mods.Complete(g);
+            if (plan == null && Bundle.Around(g, log, delegate { InstallOpti(g, st, proxyWanted, log, null); })) return;   // ReShade zieht dabei ggf. um
             string pkg = st.Get("opti.root");
             string tag = st.Get("opti.tag");
             if (pkg.Length == 0 || !File.Exists(Path.Combine(pkg, "OptiScaler.dll")))
@@ -572,6 +573,7 @@ namespace MFGUnlockManager
         public static void UninstallOpti(GameEntry g, Action<string> log)
         {
             Mods.Complete(g);
+            if (Bundle.Around(g, log, delegate { UninstallOpti(g, log); })) return;
             string exeDir = g.ExeDir;
             Dictionary<string, string> man = Util.ReadManifest(exeDir);
             string[] meta = OptiMeta(man);
@@ -608,6 +610,7 @@ namespace MFGUnlockManager
                 if (File.Exists(rs) && !File.Exists(back)) { File.Move(rs, back); log("ReShade: ReShade64.dll → " + meta[1]); }
             }
             man.Remove(OptiMetaKey);
+            AltFg.Forget(g, man, log);
             Util.WriteManifest(exeDir, man);
             log("OptiScaler entfernt (" + removed + " Dateien).");
         }

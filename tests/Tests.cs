@@ -245,6 +245,16 @@ static class Tests
 
         int su, sr;
         Check("Gespeicherte Shader: letzte Zeile zählt", LogParse.SavedShaders("MFG: saved shaders of the game so far: 2 reused, 1 refused by the driver\nMFG: saved shaders of the game so far: 5 reused, 2290 refused by the driver", out su, out sr) && su == 5 && sr == 2290 && !LogParse.SavedShaders("", out su, out sr));
+        Console.WriteLine("Frame Generation ohne Addon:");
+        Eq("Spiel mit DLSS-FG und Streamline 2", "dlssg", AltFgRule.Input(true, 2, true));
+        Eq("altes Streamline: über den Upscaler", "upscaler", AltFgRule.Input(true, 1, true));
+        Eq("ohne DLSS-FG: über den Upscaler", "upscaler", AltFgRule.Input(false, 0, true));
+        Check("ohne DLSS gar nicht", AltFgRule.Input(false, 0, false) == null);
+        Check("DX12 oder unbekannt geht", AltFgRule.Why(false, "DX12", false, false, false, "dlssg") == null && AltFgRule.Why(false, "DX11/DX12", false, false, false, "dlssg") == null && AltFgRule.Why(false, "?", false, false, false, "dlssg") == null);
+        Check("Vulkan, 32-Bit, Anti-Cheat, Feeder, fremdes OptiScaler nicht", AltFgRule.Why(false, "Vulkan", false, false, false, "dlssg") != null && AltFgRule.Why(true, "DX12", false, false, false, "dlssg") != null
+            && AltFgRule.Why(false, "DX12", true, false, false, "dlssg") != null && AltFgRule.Why(false, "DX12", false, true, false, "dlssg") != null && AltFgRule.Why(false, "DX12", false, false, true, "dlssg") != null);
+        string[] up = AltFgRule.Unpack(AltFgRule.Pack("fsr", true, false, new[] { "auto", "nofg", "false", "dlss" }));
+        Check("gemerkter Stand übersteht Speichern", up != null && up[1] == "1" && up[2] == "0" && up[4] == "nofg" && up[6] == "dlss" && AltFgRule.Unpack("quatsch") == null);
         RollbackTests();
         ModTests();
         CatalogTests(args.Length > 1 ? args[1] : "bausteine.json");

@@ -202,6 +202,30 @@ namespace MFGUnlockManager
             Dictionary<string, string> after = Snap(d); foreach (string k in after.Keys.Where(k => !before.ContainsKey(k))) Console.WriteLine("übrig: " + k);
             Must(Equal(before, after), "entfernt, alles wie vorher");
             Must(Components.UpdateOpti(settings, 0, log) && !settings.Get("opti.tag").StartsWith("eigen"), "zurück zum Original: " + settings.Get("opti.tag"));
+            // Frame Generation ohne MFG-Addon, mit „ReShade mit MFG“ im selben Spiel
+            string rs = Path.Combine(d, "dxgi.dll"), ini = Path.Combine(d, "OptiScaler.ini"), addon = Path.Combine(d, Util.AddonName);
+            g.Api = "DX12"; File.WriteAllText(addon, "addon"); File.WriteAllText(Path.Combine(d, "nvngx_dlssg.dll"), "x"); g.Dlls = new List<string> { Path.Combine(d, "nvngx_dlssg.dll") };
+            g.DllVersion = new Version(310, 9, 0, 0); g.SlVersion = new Version(2, 8, 0, 0); g.SrVersion = new Version(310, 9, 0, 0);
+            Components.InstallReShadeOnly(g, settings, log, null); Bundle.Enable(g, log); RefreshGameState(g);
+            Must(g.AddonInstalled && Bundle.Active(g) && AltFg.Why(g) == null, "Ausgangslage mit Addon und ReShade mit MFG");
+            before = Snap(d);
+            AltFg.Enable(g, settings, "fsr", true, log); RefreshGameState(g);
+            Must(Ini.Read(ini, "FrameGen", "FGInput") == "dlssg" && Ini.Read(ini, "FrameGen", "FGOutput") == "fsrfg" && Ini.Read(ini, "FrameGen", "Enabled") == "true" && Ini.Read(ini, "Upscalers", "Dx12Upscaler") == "dlss", "FSR eingetragen");
+            Must(g.AltFg == "fsr" && !g.AddonInstalled && File.Exists(addon + Util.PauseExt) && Components.IsOptiFile(rs) && Bundle.IsBundleFile(Path.Combine(d, "ReShade64.dll")) && Ini.Read(ini, "Plugins", "LoadReshade") == "true", "Addon pausiert, OptiScaler lädt ReShade mit MFG");
+            Must(StatusInfo.Of(g).Short.Contains("FSR") && Diagnose(g).Contains("FGOutput=fsrfg"), "Status und Diagnose nennen den Ersatz");
+            Must(AltFg.HasXess(settings), "Original-Paket bringt alles für XeSS mit");
+            AltFg.Enable(g, settings, "xess", true, log); Must(Ini.Read(ini, "FrameGen", "FGOutput") == "xefg", "auf XeSS gewechselt");
+            AltFg.Enable(g, settings, "dlss", true, log); RefreshGameState(g);
+            Must(g.AltFg == "dlss" && !g.OptiInstalled && !g.AddonInstalled && Bundle.Active(g), "eigene DLSS-FG des Spiels: OptiScaler weg, Addon pausiert");
+            AltFg.Disable(g, log); RefreshGameState(g); after = Snap(d);
+            foreach (string k in after.Keys.Union(before.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k])) Console.WriteLine("anders: " + k);
+            Must(g.AltFg == "" && g.AddonInstalled && Equal(before, after), "zurück: alles wie vorher");
+            // OptiScaler war schon da: bleibt, nur die Werte kommen zurück
+            Components.InstallOpti(g, settings, "Auto", log, null); Ini.Write(ini, "FrameGen", "FGInput", "nofg", true); RefreshGameState(g);
+            AltFg.Enable(g, settings, "fsr", true, log); AltFg.Disable(g, log); RefreshGameState(g);
+            Must(g.OptiInstalled && g.AddonInstalled && Ini.Read(ini, "FrameGen", "FGInput") == "nofg" && Ini.Read(ini, "FrameGen", "FGOutput") == "auto", "vorhandenes OptiScaler bleibt mit seinen Einstellungen");
+            AltFg.Enable(g, settings, "fsr", true, log); Components.UninstallOpti(g, log); RefreshGameState(g);
+            Must(g.AltFg == "" && g.AddonInstalled && Bundle.Active(g) && Equal(before, Snap(d)), "OptiScaler von Hand entfernt: Addon kommt zurück");
         }
 
         // ReShade, das nicht vom Tool stammt: einzeln aktualisieren, Fassung umschalten; und unsere Fassung in ein Spiel ohne ReShade

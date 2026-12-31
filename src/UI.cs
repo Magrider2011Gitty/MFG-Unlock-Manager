@@ -138,6 +138,12 @@ namespace MFGUnlockManager
             StatusInfo s = new StatusInfo();
             if (g == null) { s.State = St.NoFg; s.Short = ""; s.Title = "KEIN SPIEL AUSGEWÄHLT"; s.Detail = "Wähle links ein Spiel aus."; s.Color = Theme.Gray; return s; }
 
+            if (g.AltFg.Length > 0 && !g.AddonInstalled)
+            {
+                s.State = g.Running ? St.Starting : St.Installed; s.Short = AltFgRule.Label(g.AltFg); s.Title = "FRAME GENERATION OHNE MFG-ADDON · " + (g.AltFg == "fsr" ? "FSR" : g.AltFg == "xess" ? "XESS" : "DLSS 2X");
+                s.Detail = g.AltFg == "dlss" ? "Das Addon ist pausiert, das Spiel nutzt seine eigene DLSS Frame Generation (2x)." : "OptiScaler rechnet die Zwischenbilder, das MFG-Addon ist pausiert. Einfg öffnet im Spiel das OptiScaler-Menü.";
+                s.Color = Theme.Teal; return s;
+            }
             if (!g.AddonInstalled)
             {
                 if (!g.HasFg) { s.State = St.NoFg; s.Short = "Kein DLSS-FG"; s.Title = "KEIN DLSS FRAME GENERATION"; s.Detail = "Das Spiel bringt keine nvngx_dlssg.dll mit – MFG ist hier nicht möglich."; s.Color = Theme.Gray; }
@@ -157,7 +163,7 @@ namespace MFGUnlockManager
                 switch (g.LoadState)
                 {
                     case 1: s.State = St.Active; s.Short = "MFG AKTIV · " + g.MultText; s.Title = "MFG AKTIV · " + g.MultText.ToUpperInvariant(); s.Detail = "Spiel läuft – ReShade hat das MFG-Addon geladen. Multiplikator im Spiel bzw. ReShade-Menü (Pos1) wählen."; s.Color = Theme.Accent; break;
-                    case -1: s.State = St.Error; s.Short = "Läuft · Addon-Fehler"; s.Title = "SPIEL LÄUFT · ADDON-FEHLER"; s.Detail = "ReShade konnte das Addon nicht laden. Details in ReShade.log im Spielordner."; s.Color = Theme.Red; break;
+                    case -1: s.State = St.Error; s.Short = "Läuft · Addon-Fehler"; s.Title = "SPIEL LÄUFT · ADDON-FEHLER"; s.Detail = "ReShade konnte das Addon nicht laden. Details in ReShade.log im Spielordner. Ersatz: Rechtsklick auf „Diagnose“ › „Frame Generation ohne MFG-Addon“."; s.Color = Theme.Red; break;
                     case -2: s.State = St.Error; s.Short = "Läuft · ohne ReShade"; s.Title = "SPIEL LÄUFT · RESHADE NICHT GELADEN"; s.Detail = "ReShade wurde beim Start nicht geladen (falsche DLL-Art/API oder Anti-Cheat?)."; s.Color = Theme.Red; break;
                     default: s.State = St.Starting; s.Short = "Läuft · wird geprüft"; s.Title = "SPIEL LÄUFT · WIRD GEPRÜFT …"; s.Detail = "Warte auf ReShade.log …"; s.Color = Theme.Amber; break;
                 }
@@ -1238,6 +1244,7 @@ namespace MFGUnlockManager
             g.OptiInstalled = dir != null && (om != null || File.Exists(Path.Combine(dir, "OptiScaler.ini")));
             g.OptiTag = om != null ? om[0] : "";
             g.OptiProxy = om != null && om.Length > 1 ? om[1] : "";
+            g.AltFg = AltFg.Mode(man);
 
             // --- Welche installierten Komponenten sind veraltet?
             List<string> od = new List<string>();
