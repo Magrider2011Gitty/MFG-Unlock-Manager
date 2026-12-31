@@ -132,13 +132,14 @@ namespace MFGUnlockManager
             foreach (ModItem m in r)
             {
                 if (m.Key == "mfg" && !m.Off) m.Fixed = "Das MFG-Addon schaltest du in der Checkliste mit „Addon aktiv“ aus.";
+                if (m.Key == "anr" && AltFg.Mode(man) == "anr") m.Fixed = "ANR schaltest du mit Rechtsklick auf „Diagnose“ › „Frame Generation ohne MFG-Addon“ um – nur so kommt auch das MFG-Addon zurück.";
                 if (m.Key == "probe") m.Fixed = "Der Messfühler gehört zur Einblendung im Spiel (Rechtsklick auf „Diagnose“).";
                 if (m.Key == "dxvk" && File.Exists(Path.Combine(dir, Dxvk.Layer))) m.Fixed = "DXVK schaltest du im Menü „ReShade“ um – nur so kommen auch die vorherigen Dateien zurück.";
                 if (m.Key == "opti" && !m.Off && r.Any(x => x.Key == "reshade" && x.Files.Any(f => f.Name.Equals("ReShade64.dll", StringComparison.OrdinalIgnoreCase)))) m.Note = "lädt hier auch ReShade";
             }
 
             // --- Zustand
-            Mark(r, g, "MFG-Addon", "mfg"); Mark(r, g, "OptiScaler", "opti"); Mark(r, g, "ReShade", "reshade"); Mark(r, g, Bundle.Name, "reshade"); Mark(r, g, Dxvk.Name, "dxvk");
+            Mark(r, g, "MFG-Addon", "mfg"); Mark(r, g, "OptiScaler", "opti"); Mark(r, g, "ReShade", "reshade"); Mark(r, g, Bundle.Name, "reshade"); Mark(r, g, Dxvk.Name, "dxvk"); Mark(r, g, Anr.Name, "anr");
             Mark(r, g, "Feeder", "feeder"); Mark(r, g, "Bridge", "bridge"); Mark(r, g, "RenoDX", "renodx"); Mark(r, g, RenoDX.HostName, "renodx");
 
             foreach (ModItem m in r)

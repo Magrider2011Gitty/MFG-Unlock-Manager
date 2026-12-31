@@ -26,6 +26,20 @@ namespace MFGUnlockManager
             return null;
         }
 
+        // Dasselbe für Apex Neural Rendering: hängt sich an die DLSS-Schnittstelle, braucht also die Frame Generation des Spiels
+        public static string WhyAnr(bool is32, string api, bool antiCheat, bool feeder, bool hasFg, bool foreign)
+        {
+            api = api ?? "";
+            bool ok = api.Contains("DX12") || api.Contains("Vulkan"), other = api.Contains("DX11") || api.Contains("DX9") || api.Contains("DX10") || api.Contains("DX8") || api.Contains("OpenGL") || api.Contains("DDraw");
+            if (is32) return "nur für 64-Bit-Spiele";
+            if (antiCheat) return "bei Anti-Cheat gesperrt";
+            if (!hasFg) return "das Spiel bringt keine DLSS Frame Generation mit";
+            if (other && !ok) return "nur für DirectX 12 und Vulkan";
+            if (feeder) return "nicht zusammen mit dem DLSS5-Feeder";
+            if (foreign) return "neben der EXE liegt schon eine fremde _nvngx.dll";
+            return null;
+        }
+
         // Gemerkter Stand im Manifest: Art|OptiScaler von uns eingebaut|Addon pausiert|alte Werte (Input, Output, Enabled, Upscaler)
         public static string Pack(string mode, bool ownOpti, bool paused, string[] old)
         {
@@ -34,8 +48,8 @@ namespace MFGUnlockManager
         public static string[] Unpack(string v)
         {
             string[] p = (v ?? "").Split('|');
-            return p.Length == 7 && (p[0] == "fsr" || p[0] == "xess" || p[0] == "dlss") ? p : null;
+            return p.Length == 7 && (p[0] == "fsr" || p[0] == "xess" || p[0] == "dlss" || p[0] == "anr") ? p : null;
         }
-        public static string Label(string mode) { return mode == "fsr" ? "FSR-FG · 2x" : mode == "xess" ? "XeSS-FG" : mode == "dlss" ? "DLSS-FG · 2x (Spiel)" : ""; }
+        public static string Label(string mode) { return mode == "fsr" ? "FSR-FG · 2x" : mode == "xess" ? "XeSS-FG" : mode == "dlss" ? "DLSS-FG · 2x (Spiel)" : mode == "anr" ? "ANR-FG · bis 6x" : ""; }
     }
 }

@@ -10,6 +10,7 @@
     "renodx":       { "name": "RenoDX DLSS5",         "quelle": "RankFTW/rhi-repo",               "fassung": "", "meiden": [], "hinweis": "" },
     "dgvoodoo":     { "name": "dgVoodoo2",            "quelle": "dege-diosg/dgVoodoo2",           "fassung": "", "meiden": [], "hinweis": "" },
     "lumenite":     { "name": "LumeniteFX",           "quelle": "umar-afzaal/LumeniteFX",         "fassung": "", "meiden": [], "hinweis": "" },
+    "anr":          { "name": "ANR (Apex Compute)",   "quelle": "apex-compute/ANR",               "fassung": "", "meiden": [], "hinweis": "" },
     "presentmon":   { "name": "PresentMon",           "quelle": "GameTechDev/PresentMon",         "fassung": "", "meiden": [], "hinweis": "" }
   },
   "shaderspeicher": [

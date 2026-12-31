@@ -130,6 +130,14 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.73 – ANR: Multi Frame Generation ohne MFG-Addon
+
+- **Neue Wahl unter „Frame Generation ohne MFG-Addon“: ANR** (Apex Neural Rendering von [Apex Compute](https://github.com/apex-compute/ANR)). Ein eigenes neuronales Netz rechnet die Zwischenbilder, bis 6x und auf jeder Karte.
+- Das Tool lädt das Paket direkt vom Hersteller, denn es ist nicht offen lizenziert. In unserem Repo, in den Releases und in der zweiten Ablage liegt nichts davon.
+- Eingeschaltet wird nur die Frame Generation. Hochskalieren, Raytracing-Filter und DLSS 5 bleiben bei NVIDIA. Die Aufnahmetasten F6 und F7 von ANR sind abgeschaltet, damit sie nicht mit DLSS 5 zusammenstoßen.
+- Voraussetzung: 64-Bit-Spiel mit eigener DLSS Frame Generation unter DirectX 12 oder Vulkan, ohne Anti-Cheat. „Zurück zum vorherigen Stand“ entfernt alles und schaltet das MFG-Addon wieder ein.
+- „Diagnose“ zeigt die Fassung, die Schalter und das Wichtigste aus dem Protokoll von ANR.
+
 ## Änderungen in 3.72 – Eigene Bildverbesserung ohne NVIDIA
 
 - **Neuer Effekt im F8-Menü (ReShade mit MFG r9): „Bildverbesserung“.** Er glättet Kanten, schärft feine Details und hebt Klarheit, Kontrast und blasse Farben an. Drei Stufen (Sanft, Klar, Kräftig) und fünf Regler, alles wirkt sofort.

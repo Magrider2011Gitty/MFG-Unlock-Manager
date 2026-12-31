@@ -61,7 +61,7 @@ namespace MFGUnlockManager
         {
             string n = (name ?? "").ToLowerInvariant();
             return Proxies.Contains(n) || n.EndsWith(".asi") || Regex.IsMatch(n, @"\.addon(32|64)?$") || n.StartsWith("scripthook") && n.EndsWith(".dll")
-                || n == "optiscaler.dll" || n == "reshade32.dll" || n == "reshade64.dll" || n == "mfg-reshade32.dll" || n == "mfg-reshade64.dll" || n == "enbhelper.dll" || n == "dlsstweaks.dll";
+                || n == "optiscaler.dll" || n == "_nvngx.dll" || n == "reshade32.dll" || n == "reshade64.dll" || n == "mfg-reshade32.dll" || n == "mfg-reshade64.dll" || n == "enbhelper.dll" || n == "dlsstweaks.dll";
         }
 
         // Zu welchem Mod gehört die Datei? null = Datei des Spiels oder von Windows/NVIDIA
@@ -100,6 +100,8 @@ namespace MFGUnlockManager
             if (Has(all, "MelonLoader")) return Make(f, "melon", "MelonLoader", "", false, 30);
             if (Has(all, "Doorstop")) return Make(f, "bepinex", "BepInEx", "", false, 30);
             if (n.StartsWith("scripthook")) return Make(f, "scripthook", "ScriptHook", "", false, 36);
+
+            if (n == "_nvngx.dll" && !Has(f.Company, "NVIDIA")) return Make(f, "anr", "ANR (Frame Generation, Apex Compute)", "", false, 7);
 
             if (!Proxies.Contains(n)) return null;
             // Windows, Grafiktreiber und mitgelieferte Laufzeiten sind keine Mods

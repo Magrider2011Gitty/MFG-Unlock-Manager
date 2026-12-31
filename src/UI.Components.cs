@@ -49,6 +49,7 @@ namespace MFGUnlockManager
                     if (settings.Get("fps") == "1") n += Step("PresentMon", delegate { return Components.UpdatePresentMon(settings, Log); });
                     if (settings.Get("upd.repo").Length > 0) n += Step("MFG Probe", delegate { return Probe.Update(settings, Log); });
                     if (settings.Get("mrs.tag").Length > 0) n += Step(Bundle.Name, delegate { return Bundle.Update(settings, Log); });
+                    if (settings.Get("anr.tag").Length > 0) n += Step(Anr.Name, delegate { return Anr.Update(settings, Log); });
                     if (settings.Get("mdx.tag").Length > 0) n += Step(Dxvk.Name, delegate { return Dxvk.Update(settings, Log); });
                     RefreshProbesEverywhere();
                     if (settings.Get("upd.repo").Length > 0 && !startupUpdateShown) { try { CheckSelfUpdate(false); } catch (Exception ex) { Log("Tool-Update: " + ex.Message); } }
@@ -148,6 +149,7 @@ namespace MFGUnlockManager
             if (g.Outdated.Contains("OptiScaler")) { Components.InstallOpti(g, settings, null, Log, null); n++; }
             if (g.Outdated.Contains("ReShade")) n += Components.UpdateReShadeInGame(g, settings, Log);
             if (g.Outdated.Contains(Bundle.Name)) { Bundle.Refresh(g, settings, Log); n++; }
+            if (g.Outdated.Contains(Anr.Name)) { Anr.Install(g, settings, Log); Log("  ANR → " + settings.Get("anr.tag")); n++; man = Util.ReadManifest(dir); }
             if (g.Outdated.Contains(Dxvk.Name)) { Dxvk.Refresh(g, settings, Log); n++; }
             if (g.Outdated.Contains("Feeder"))
             {

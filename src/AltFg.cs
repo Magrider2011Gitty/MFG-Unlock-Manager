@@ -77,7 +77,21 @@ namespace MFGUnlockManager
                 log("✓ " + g.Name + ": Das Spiel nutzt seine eigene DLSS Frame Generation (2x, ohne Addon). Im Spiel einschalten.");
                 return;
             }
-            if (cur == "dlss") Disable(g, log);
+            if (mode == "anr")
+            {
+                string no = Anr.Why(g);
+                if (no != null) throw new Exception("ANR geht hier nicht: " + no + ".");
+                if (cur.Length > 0) Disable(g, log);
+                bool p = Pause(g, log);
+                Dictionary<string, string> m = Util.ReadManifest(g.ExeDir);
+                m[MetaKey] = AltFgRule.Pack(mode, false, p, new[] { "", "", "", "" });
+                Util.WriteManifest(g.ExeDir, m);
+                try { Anr.Install(g, st, log); }
+                catch { try { Disable(g, delegate { }); } catch { } throw; }
+                log("✓ " + g.Name + ": Frame Generation läuft jetzt über ANR (Apex Compute, bis 6x). Im Spiel DLSS Frame Generation einschalten und dort den Faktor wählen; F11 blendet die Anzeige von ANR ein und aus.");
+                return;
+            }
+            if (cur == "dlss" || cur == "anr") Disable(g, log);
             string why = Why(g);
             if (why != null) throw new Exception("Frame Generation über OptiScaler geht hier nicht: " + why + ".");
             if (mode == "xess" && !HasXess(st)) throw new Exception("Für XeSS fehlen Dateien im geladenen OptiScaler-Paket. Bitte bei „Komponenten“ OptiScaler als „Original“ laden.");
@@ -115,7 +129,8 @@ namespace MFGUnlockManager
             Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
             string[] was = State(man);
             if (was == null) return;
-            if (was[0] != "dlss")
+            if (was[0] == "anr") Anr.Remove(g, man);
+            else if (was[0] != "dlss")
             {
                 if (was[1] == "1" && Components.OptiMeta(man) != null) { Components.UninstallOpti(g, log); return; }   // räumt über Forget auch den Rest auf
                 string ini = Path.Combine(g.ExeDir, "OptiScaler.ini");
@@ -141,6 +156,7 @@ namespace MFGUnlockManager
             string m = Mode(Util.ReadManifest(g.ExeDir));
             if (m.Length == 0) return r;
             r.Add("Frame Generation ohne MFG-Addon: " + AltFgRule.Label(m));
+            if (m == "anr") { try { r.AddRange(Anr.Describe(g)); } catch (Exception ex) { r.Add("  ANR: " + ex.Message); } return r; }
             string ini = Path.Combine(g.ExeDir, "OptiScaler.ini"), lf = Path.Combine(g.ExeDir, "OptiScaler.log");
             if (m != "dlss") r.Add("  OptiScaler.ini: " + string.Join(", ", Keys.Select(k => k[1] + "=" + (Ini.Read(ini, k[0], k[1]) ?? "fehlt")).ToArray()));
             try

@@ -38,6 +38,7 @@ namespace MFGUnlockManager
             add("renodx", "RenoDX DLSS5", "RankFTW/rhi-repo");
             add("dgvoodoo", "dgVoodoo2", "dege-diosg/dgVoodoo2");
             add("lumenite", "LumeniteFX", "umar-afzaal/LumeniteFX");
+            add("anr", "ANR (Apex Compute)", "apex-compute/ANR");
             add("presentmon", "PresentMon", "GameTechDev/PresentMon");
             d.Shaders.Add(new ShaderRule { Exe = "RDR.exe", Folder = @"%APPDATA%\Red Dead Redemption\cache", Files = "*.cache" });
             return d;

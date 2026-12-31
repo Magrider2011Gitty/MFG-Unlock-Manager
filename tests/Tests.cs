@@ -277,6 +277,12 @@ static class Tests
         Check("DX12 oder unbekannt geht", AltFgRule.Why(false, "DX12", false, false, false, "dlssg") == null && AltFgRule.Why(false, "DX11/DX12", false, false, false, "dlssg") == null && AltFgRule.Why(false, "?", false, false, false, "dlssg") == null);
         Check("Vulkan, 32-Bit, Anti-Cheat, Feeder, fremdes OptiScaler nicht", AltFgRule.Why(false, "Vulkan", false, false, false, "dlssg") != null && AltFgRule.Why(true, "DX12", false, false, false, "dlssg") != null
             && AltFgRule.Why(false, "DX12", true, false, false, "dlssg") != null && AltFgRule.Why(false, "DX12", false, true, false, "dlssg") != null && AltFgRule.Why(false, "DX12", false, false, true, "dlssg") != null);
+        Check("ANR: DX12, Vulkan oder unbekannt geht", AltFgRule.WhyAnr(false, "DX12", false, false, true, false) == null && AltFgRule.WhyAnr(false, "Vulkan", false, false, true, false) == null && AltFgRule.WhyAnr(false, "?", false, false, true, false) == null);
+        Check("ANR: ohne DLSS-FG, 32-Bit, DX11, Anti-Cheat, Feeder, fremde Datei nicht", AltFgRule.WhyAnr(false, "DX12", false, false, false, false) != null && AltFgRule.WhyAnr(true, "DX12", false, false, true, false) != null && AltFgRule.WhyAnr(false, "DX11", false, false, true, false) != null
+            && AltFgRule.WhyAnr(false, "DX12", true, false, true, false) != null && AltFgRule.WhyAnr(false, "DX12", false, true, true, false) != null && AltFgRule.WhyAnr(false, "DX12", false, false, true, true) != null);
+        Check("ANR: gemerkter Stand", AltFgRule.Unpack(AltFgRule.Pack("anr", false, true, new[] { "", "", "", "" }))[2] == "1");
+        ModItem nv = ModList.Identify(new ModFile { Path = @"C:\S\_nvngx.dll", Company = "NVIDIA Corporation" }), ap = ModList.Identify(new ModFile { Path = @"C:\S\_nvngx.dll", Company = "Apex Compute" });
+        Check("ANR erkannt, NVIDIAs eigene Datei nicht", nv == null && ap != null && ap.Key == "anr");
         string[] up = AltFgRule.Unpack(AltFgRule.Pack("fsr", true, false, new[] { "auto", "nofg", "false", "dlss" }));
         Check("gemerkter Stand übersteht Speichern", up != null && up[1] == "1" && up[2] == "0" && up[4] == "nofg" && up[6] == "dlss" && AltFgRule.Unpack("quatsch") == null);
         MirrorTests();

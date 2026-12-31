@@ -140,8 +140,8 @@ namespace MFGUnlockManager
 
             if (g.AltFg.Length > 0 && !g.AddonInstalled)
             {
-                s.State = g.Running ? St.Starting : St.Installed; s.Short = AltFgRule.Label(g.AltFg); s.Title = "FRAME GENERATION OHNE MFG-ADDON · " + (g.AltFg == "fsr" ? "FSR" : g.AltFg == "xess" ? "XESS" : "DLSS 2X");
-                s.Detail = g.AltFg == "dlss" ? "Das Addon ist pausiert, das Spiel nutzt seine eigene DLSS Frame Generation (2x)." : "OptiScaler rechnet die Zwischenbilder, das MFG-Addon ist pausiert. Einfg öffnet im Spiel das OptiScaler-Menü.";
+                s.State = g.Running ? St.Starting : St.Installed; s.Short = AltFgRule.Label(g.AltFg); s.Title = "FRAME GENERATION OHNE MFG-ADDON · " + (g.AltFg == "fsr" ? "FSR" : g.AltFg == "xess" ? "XESS" : g.AltFg == "anr" ? "ANR" : "DLSS 2X");
+                s.Detail = g.AltFg == "dlss" ? "Das Addon ist pausiert, das Spiel nutzt seine eigene DLSS Frame Generation (2x)." : g.AltFg == "anr" ? "Apex Neural Rendering rechnet die Zwischenbilder (bis 6x), das MFG-Addon ist pausiert. DLSS Frame Generation im Spiel einschalten." : "OptiScaler rechnet die Zwischenbilder, das MFG-Addon ist pausiert. Einfg öffnet im Spiel das OptiScaler-Menü.";
                 s.Color = Theme.Teal; return s;
             }
             if (!g.AddonInstalled)
@@ -1299,6 +1299,7 @@ namespace MFGUnlockManager
             }
             if (Bundle.Outdated(g)) od.Add(Bundle.Name);
             if (Dxvk.Outdated(g)) od.Add(Dxvk.Name);
+            if (g.AltFg == "anr" && Anr.Outdated(g, settings, man)) od.Add(Anr.Name);
             if (!Bundle.Active(g) && g.FeedTag.Length > 0 && settings.Get("feed.tag").Length > 0 && g.FeedTag != settings.Get("feed.tag")) od.Add("Feeder");
             if (g.BridgeTag.Length > 0 && settings.Get("bridge.tag").Length > 0 && g.BridgeTag != settings.Get("bridge.tag")) od.Add("Bridge");
             string rv;
