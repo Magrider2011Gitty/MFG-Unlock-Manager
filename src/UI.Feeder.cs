@@ -337,6 +337,7 @@ namespace MFGUnlockManager
                 {
                     if (g.Running) throw new Exception("Bitte zuerst das Spiel beenden.");
                     int n = Legacy.RemoveDgVoodoo(g, Log);
+                    if (n > 0) { settings.Set(Dxvk.WayKey(g), ""); settings.Save(); }   // nächstes Einrichten nimmt wieder DXVK
                     Log(n > 0 ? "dgVoodoo2 entfernt (" + n + " Dateien)." : "dgVoodoo2 wurde nicht von diesem Tool installiert – bitte von Hand entfernen.");
                     ScanGame(g, true);
                     RefreshList(g.Root);

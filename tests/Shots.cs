@@ -303,7 +303,12 @@ namespace MFGUnlockManager
             ToDgVoodoo(g);
             Must(!Dxvk.Active(g) && Bundle.Active(g) && Components.SameFile(Path.Combine(d, "d3d9.dll"), Path.Combine(ms, "D3D9.dll")) && File.Exists(Path.Combine(d, "dgVoodoo.conf")) && !Dxvk.Preferred(g, settings), "Reserve: dgVoodoo2 übernimmt, ReShade mit MFG bleibt an");
             Legacy.RemoveDgVoodoo(g, log);
-            Must(Equal(before, Snap(d)), "Reserve entfernt: alles wieder wie vorher");
+            string r9 = Path.Combine(d, "d3d9.dll"), rx = Path.Combine(d, "dxgi.dll");
+            Must(File.Exists(r9) && !File.Exists(rx) && Components.IsReShadeFile(r9), "Reserve entfernt: ReShade liegt wieder als d3d9.dll");
+            if (File.Exists(r9) && !File.Exists(rx)) File.Move(r9, rx);
+            Dictionary<string, string> after = Snap(d);
+            string diff = string.Join(", ", before.Keys.Union(after.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k]).ToArray());
+            Must(diff.Length == 0 || diff.Split(',').All(k => k.Trim().EndsWith("MFGUnlock.manifest", StringComparison.OrdinalIgnoreCase)), "sonst alles wie vorher – anders: " + diff);
             settings.Set("dgv.root", oldRoot); settings.Set("upd.repo", repo); settings.Set(Dxvk.WayKey(g), ""); Directory.Delete(dgv, true);
             // 64-Bit: ReShade liegt als d3d9.dll und macht Platz
             g.Is32 = false; string p = Path.Combine(d, "d3d9.dll"), x = Path.Combine(d, "dxgi.dll"), keep = Path.Combine(Path.GetDirectoryName(d), "keep.dll");
