@@ -251,6 +251,7 @@ namespace MFGUnlockManager
             AltFg.Enable(g, settings, "anr", true, log); RefreshGameState(g);
             string nr = Path.Combine(d, "_nvngx.dll"), ai = Path.Combine(d, "anr", "anr.ini");
             try { Console.WriteLine("     Signatur: " + System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(nr).Subject); } catch (Exception ex) { Console.WriteLine("     Signatur: " + ex.Message); }
+            Console.WriteLine("     Stand: AltFg=" + g.AltFg + " Addon=" + g.AddonInstalled + " Pe64=" + Components.IsPe64(nr) + " Bundle=" + Bundle.Active(g) + " Opti=" + g.OptiInstalled + " Fg=" + g.HasFg + " Sr=" + g.SrVersion + " Sl=" + g.SlVersion + " Meta=" + Util.ReadManifest(d).Where(x => x.Key.StartsWith("meta:altfg")).Select(x => x.Value).FirstOrDefault());
             Must(g.AltFg == "anr" && !g.AddonInstalled && Components.IsPe64(nr) && Bundle.Active(g) && !g.OptiInstalled, "ANR eingebaut, Addon pausiert, ReShade mit MFG bleibt");
             Must(Anr.Get(ai, "fg") == "1" && Anr.Get(ai, "sr") == "0" && Anr.Get(ai, "rr") == "0" && Anr.Get(ai, "record") == "0" && Anr.Get(ai, "record_key") == "" && Anr.Get(ai, "capture_key") == "", "nur Frame Generation, F6 und F7 frei");
             Anr.SetHud(g, false); Must(!Anr.Hud(g), "Anzeige abschaltbar");
