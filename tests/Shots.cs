@@ -49,6 +49,7 @@ namespace MFGUnlockManager
             Action<string> log = s => Console.WriteLine("     " + s);
             string shaders = Path.Combine(d, "reshade-shaders", "Shaders"), host = Path.Combine(d, "host64");
             Directory.CreateDirectory(shaders); Directory.CreateDirectory(host);
+            for (int i = 0; i < 4 && !File.Exists(settings.Get("rs.dll32")); i++) try { Components.UpdateReShade(settings, log); } catch (Exception ex) { log("ReShade: " + ex.Message); System.Threading.Thread.Sleep(15000); }   // reshade.me antwortet auf dem Server nicht immer
             Must(File.Exists(settings.Get("rs.dll32")), "normales ReShade geladen");
             File.Copy(settings.Get("rs.dll32"), Path.Combine(d, "dxgi.dll"), true);
             File.WriteAllText(Path.Combine(d, "dlss5-feed.addon32"), "feeder"); File.WriteAllText(Path.Combine(d, "mfg-probe.addon32"), "probe");
