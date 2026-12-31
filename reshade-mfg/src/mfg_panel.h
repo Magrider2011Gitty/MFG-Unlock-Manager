@@ -419,6 +419,66 @@ static void MfgCompareStep(reshade::api::effect_runtime *rt)
 }
 static const bool g_mfg_cmp_there = (mfg::compare_step_with(&MfgCompareStep), true);
 
+// ---- Eigene Bildverbesserung (MFG_Bild.fx): läuft ohne NVIDIA auf jeder Karte, unabhängig von DLSS 5 und zusätzlich dazu
+static const char *const kMfgPicFx = "MFG_Bild.fx";
+static const int kMfgPicN = 5;
+static const char *const kMfgPicVar[kMfgPicN] = { "Sharp", "Smooth", "Clarity", "Contrast", "Vivid" };
+static const float kMfgPics[3][kMfgPicN] = { { 0.35f, 0.50f, 0.15f, 0.00f, 0.00f }, { 0.50f, 0.75f, 0.30f, 0.15f, 0.20f }, { 0.75f, 0.90f, 0.55f, 0.35f, 0.40f } };
+static void MfgPicture(reshade::api::effect_runtime *rt, float w, float gap, float h, const ImVec4 &muted, const ImVec4 &head, ImU32 on_back)
+{
+    ImGui::TextColored(head, "%s", MfgT("Bildverbesserung", "Picture improvement"));
+    const reshade::api::effect_technique tech = rt->find_technique(kMfgPicFx, "MFG_Bild");
+    if (tech.handle == 0) { ImGui::TextColored(muted, "%s", MfgT("wird noch übersetzt …", "still compiling …")); return; }
+    bool on = rt->get_technique_state(tech);
+    if (ImGui::Checkbox(MfgT("Eigener Effekt, ohne NVIDIA##mfgp", "Own effect, without NVIDIA##mfgp"), &on))
+    {
+        rt->set_technique_state(tech, on);
+        rt->save_current_preset();
+        if (g_panel_env.log != nullptr) g_panel_env.log("[picture] switched %s", on ? "on" : "off");
+    }
+    if (!on) return;
+    reshade::api::effect_uniform_variable var[kMfgPicN];
+    float v[kMfgPicN];
+    for (int k = 0; k < kMfgPicN; ++k)
+    {
+        var[k] = rt->find_uniform_variable(kMfgPicFx, kMfgPicVar[k]);
+        if (var[k].handle == 0) return;
+        rt->get_uniform_value_float(var[k], &v[k], 1);
+    }
+    bool save = false;
+    const char *names[3] = { MfgT("Sanft##mfgp", "Soft##mfgp"), MfgT("Klar##mfgp", "Clear##mfgp"), MfgT("Kräftig##mfgp", "Strong##mfgp") };
+    const float bw = (w - gap * 2.0f) / 3.0f;
+    for (int p = 0; p < 3; ++p)
+    {
+        bool same = true;
+        for (int k = 0; k < kMfgPicN; ++k) same = same && fabsf(v[k] - kMfgPics[p][k]) < 0.005f;
+        if (p != 0) ImGui::SameLine(0.0f, gap);
+        if (same) { ImGui::PushStyleColor(ImGuiCol_Button, on_back); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, on_back); }
+        if (ImGui::Button(names[p], ImVec2(bw, h)) && !same)
+        {
+            for (int k = 0; k < kMfgPicN; ++k) { v[k] = kMfgPics[p][k]; rt->set_uniform_value_float(var[k], &v[k], 1); }
+            save = true;
+            if (g_panel_env.log != nullptr) g_panel_env.log("[picture] profile %s", p == 0 ? "soft" : p == 1 ? "clear" : "strong");
+        }
+        if (same) ImGui::PopStyleColor(2);
+    }
+    const char *labels[kMfgPicN] = { MfgT("Schärfe", "Sharpness"), MfgT("Kanten glätten", "Smooth edges"), MfgT("Klarheit", "Clarity"), MfgT("Kontrast", "Contrast"), MfgT("Farbe", "Colour") };
+    for (int k = 0; k < kMfgPicN; ++k)
+    {
+        char id[32]; sprintf_s(id, "##mfgp%d", k);
+        float pct = v[k] * 100.0f;
+        ImGui::TextColored(muted, "%s", labels[k]);
+        ImGui::SetNextItemWidth(w);
+        if (ImGui::SliderFloat(id, &pct, 0.0f, 100.0f, "%.0f %%", ImGuiSliderFlags_None))
+        {
+            v[k] = floorf(pct + 0.5f) / 100.0f;
+            rt->set_uniform_value_float(var[k], &v[k], 1);
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
+    }
+    if (save) rt->save_current_preset();
+}
+
 static void FeedPanelDraw(reshade::api::effect_runtime *rt)
 {
     ImGuiIO &io = ImGui::GetIO();
@@ -664,6 +724,8 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
                 }
             }
         }
+        ImGui::Dummy(ImVec2(1.0f, S(6.0f)));
+        MfgPicture(rt, rw, S(6.0f), S(30.0f), muted, green, IM_COL32(92, 146, 0, 255));
         ImGui::EndChild();
 
         // ---- Fuß: Übernehmen (nur wenn nötig), Hinweis, Größe

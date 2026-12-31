@@ -194,11 +194,32 @@ int main(int argc, char **argv)
         SetForegroundWindow(wnd); SetFocus(wnd);
         ID3D11Texture2D *bb = nullptr; ID3D11RenderTargetView *rtv = nullptr;
         sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void **)&bb); dev->CreateRenderTargetView(bb, nullptr, &rtv); bb->Release();
+        // MFG_TESTBILD: Bild mit Treppenstufen, feinem Muster und glatten Flächen statt einer Farbe, für Effekte
+        ID3D11Texture2D *pic = nullptr, *dst = nullptr;
+        if (GetEnvironmentVariableA("MFG_TESTBILD", nullptr, 0) > 0)
+        {
+            std::string px((size_t)w * h * 4, '\0');
+            for (UINT y = 0; y < h; ++y) for (UINT x = 0; x < w; ++x)
+            {
+                const float u = (float)x / w, v = (float)y / h;
+                float r = 0.30f + 0.10f * v, g = 0.38f + 0.10f * v, b = 0.46f + 0.10f * v;
+                const int fan = (int)((v * 1.7f - u * 0.45f + 1.0f) * 9.0f);
+                if (u < 0.33f && fan % 2 == 0) { r = 0.85f; g = 0.80f; b = 0.70f; }                     // harte schräge Kanten
+                if (u > 0.36f && u < 0.60f && v > 0.1f && v < 0.5f) { const float t = 0.04f * (float)(((x / 2) + (y / 3)) % 3 - 1); r = 0.45f + t; g = 0.36f + t; b = 0.28f + t; }   // feines Muster
+                unsigned char *p = (unsigned char *)&px[((size_t)y * w + x) * 4];
+                p[0] = (unsigned char)(r * 255.0f + 0.5f); p[1] = (unsigned char)(g * 255.0f + 0.5f); p[2] = (unsigned char)(b * 255.0f + 0.5f); p[3] = 255;
+            }
+            D3D11_TEXTURE2D_DESC td = {}; td.Width = w; td.Height = h; td.MipLevels = td.ArraySize = 1; td.Format = fmt; td.SampleDesc.Count = 1; td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            D3D11_SUBRESOURCE_DATA sr = { px.data(), w * 4, 0 };
+            dev->CreateTexture2D(&td, &sr, &pic);
+            sc->GetBuffer(0, __uuidof(ID3D11Texture2D), (void **)&dst);
+        }
         const auto run = [&](DWORD ms) {
             for (const ULONGLONG e = GetTickCount64() + ms; GetTickCount64() < e;)
             {
                 MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
                 const float col[4] = { 0.22f, 0.30f, 0.36f, 1.0f }; ctx->ClearRenderTargetView(rtv, col);
+                if (pic && dst) ctx->CopyResource(dst, pic);
                 sc->Present(0, 0); Sleep(10);
             }
         };
@@ -216,6 +237,8 @@ int main(int argc, char **argv)
             else if (*t == 's') { run(100); shot(wnd, t + 1); }
         }
         rtv->Release();
+        if (pic) pic->Release();
+        if (dst) dst->Release();
     }
 #endif
     fflush(stdout);

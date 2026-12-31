@@ -1,0 +1,39 @@
+diff --git a/res/resource.h b/res/resource.h
+index 42848c4..769f6fa 100644
+--- a/res/resource.h
++++ b/res/resource.h
+@@ -17,6 +17,7 @@
+ #define IDB_MAIN_ICON                   600
+ #define IDR_MFG_FEED_FX                 690
+ #define IDR_MFG_RESHADE_FXH             691
++#define IDR_MFG_BILD_FX                 692
+ #define IDR_LICENSE_GLAD                701
+ #define IDR_LICENSE_IMGUI               702
+ #define IDR_LICENSE_MINHOOK             703
+diff --git a/res/resource.rc b/res/resource.rc
+index 75ced41..855ddee 100644
+--- a/res/resource.rc
++++ b/res/resource.rc
+@@ -68,6 +68,8 @@ IDR_MFG_FEED_FX         RCDATA                  "..\\mfg\\feeder\\shaders\\DLSS5
+ 
+ IDR_MFG_RESHADE_FXH     RCDATA                  "..\\mfg\\ReShade.fxh"
+ 
++IDR_MFG_BILD_FX         RCDATA                  "..\\mfg\\MFG_Bild.fx"
++
+ IDB_MAIN_ICON           RCDATA                  "main_icon_small.png"
+ 
+ IDR_COPY_PS             RCDATA                  "shaders\\copy_ps.cso"
+diff --git a/source/runtime.cpp b/source/runtime.cpp
+index 623d53a..d8c8574 100644
+--- a/source/runtime.cpp
++++ b/source/runtime.cpp
+@@ -1618,7 +1618,8 @@ bool reshade::runtime::load_effect(const std::filesystem::path &source_file, con
+ 		effect.permutations.resize(1);
+ 	}
+ 
+-	if (_effect_load_skipping && !force_load)
++	// The built-in picture effect can be switched on from the in-game menu at any time, so it is always loaded
++	if (_effect_load_skipping && !force_load && source_file.stem() != L"MFG_Bild")
+ 	{
+ 		if (std::vector<std::string> techniques;
+ 			preset.get({}, "Techniques", techniques) && !techniques.empty())

@@ -12,6 +12,7 @@ Nur für Einzelspieler-Spiele. Fehler bitte hier melden, nicht bei den Originalp
 | `src/mfg_bundle.*` | Lebenszyklus der eingebauten Teile. |
 | `src/mfg_feed32/64.cpp`, `mfg_probe.cpp` | Kompilieren die unveränderten Add-on-Quellen in die DLL. |
 | `src/mfg_panel.h` | Das Menü im Spiel. |
+| `src/MFG_Bild.fx` | Eigene Bildverbesserung ohne NVIDIA: Kanten glätten, Schärfe, Klarheit, Kontrast, Farbe. |
 | `pruefen.ps1` | Prüfung nach jedem Bau in einem Testprogramm. |
 
-Schalter in `ReShade.ini`: `[MFG_UNLOCK] Feeder=1` (ohne ihn bleibt der Feeder aus), `Probe=0`, `Language=de|en`, `NativeDlss=0|1` (Spiel hat eigenes DLSS; das Tool trägt 2 ein, wenn es welches in den Spielordnern findet: Der Schalter im Menü steuert dann RenoDX statt des Feeder-Effekts; normalerweise automatisch).
+Schalter in `ReShade.ini`: `[MFG_UNLOCK] Feeder=1` (ohne ihn bleibt der Feeder aus), `Probe=0`, `Picture=0` (eigene Bildverbesserung nicht laden), `Language=de|en`, `NativeDlss=0|1` (Spiel hat eigenes DLSS; das Tool trägt 2 ein, wenn es welches in den Spielordnern findet: Der Schalter im Menü steuert dann RenoDX statt des Feeder-Effekts; normalerweise automatisch).

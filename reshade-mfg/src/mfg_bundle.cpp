@@ -171,36 +171,46 @@ static bool write_if_changed(const std::filesystem::path &path, const reshade::r
 	return ok;
 }
 
-void mfg::add_effects(std::vector<std::filesystem::path> &effect_files)
+// Legt die eingebauten Effekte in einen Ordner, der nach ihrem Inhalt heißt: Zwei Spiele mit verschiedenen Fassungen
+// kommen sich nicht in die Quere, und der Zwischenspeicher von ReShade bleibt gültig.
+static void add_effect(std::vector<std::filesystem::path> &effect_files, const wchar_t *name, int id)
 {
-	if (!feeder_active())
-		return;
 	for (const std::filesystem::path &file : effect_files)
-		if (_wcsicmp(file.filename().c_str(), L"DLSS5_Feed.fx") == 0)
+		if (_wcsicmp(file.filename().c_str(), name) == 0)
 		{
 			reshade::log::message(reshade::log::level::info, "Using '%s' instead of the built-in effect.", file.u8string().c_str());
 			return;
 		}
 
-	const reshade::resources::data_resource fx = reshade::resources::load_data_resource(IDR_MFG_FEED_FX);
+	const reshade::resources::data_resource fx = reshade::resources::load_data_resource(id);
 	const reshade::resources::data_resource fxh = reshade::resources::load_data_resource(IDR_MFG_RESHADE_FXH);
 
-	// Ein Ordner je Inhalt: zwei Spiele mit verschiedenen Fassungen kommen sich nicht in die Quere
 	uint64_t hash = 14695981039346656037ull;
 	for (const reshade::resources::data_resource &r : { fx, fxh })
 		for (size_t i = 0; i < r.data_size; ++i)
 			hash = (hash ^ static_cast<const uint8_t *>(r.data)[i]) * 1099511628211ull;
-	wchar_t temp[MAX_PATH + 1] = L"", name[32];
+	wchar_t temp[MAX_PATH + 1] = L"", key[32];
 	GetTempPathW(MAX_PATH, temp);
-	swprintf_s(name, L"%016llx", static_cast<unsigned long long>(hash));
+	swprintf_s(key, L"%016llx", static_cast<unsigned long long>(hash));
 
 	std::error_code ec;
-	const std::filesystem::path dir = std::filesystem::path(temp) / L"MFGUnlockManager" / L"effects" / name;
+	const std::filesystem::path dir = std::filesystem::path(temp) / L"MFGUnlockManager" / L"effects" / key;
 	std::filesystem::create_directories(dir, ec);
-	if (!write_if_changed(dir / L"ReShade.fxh", fxh) || !write_if_changed(dir / L"DLSS5_Feed.fx", fx))
+	if (!write_if_changed(dir / L"ReShade.fxh", fxh) || !write_if_changed(dir / name, fx))
 	{
 		reshade::log::message(reshade::log::level::error, "Failed to write the built-in effect to '%s'!", dir.u8string().c_str());
 		return;
 	}
-	effect_files.push_back(dir / L"DLSS5_Feed.fx");
+	effect_files.push_back(dir / name);
+}
+
+void mfg::add_effects(std::vector<std::filesystem::path> &effect_files)
+{
+	if (feeder_active())
+		add_effect(effect_files, L"DLSS5_Feed.fx", IDR_MFG_FEED_FX);
+	// Eigene Bildverbesserung; läuft auf jeder Karte und auch ohne den Feeder
+	bool picture = true;
+	reshade::global_config().get("MFG_UNLOCK", "Picture", picture);
+	if (picture)
+		add_effect(effect_files, L"MFG_Bild.fx", IDR_MFG_BILD_FX);
 }

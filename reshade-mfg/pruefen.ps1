@@ -148,6 +148,33 @@ if ($Bits -eq 64) {
   Remove-Item env:MFG_RDR, env:RENOTEST_AV, env:MFG_EIGEN, env:MFG_PSO, env:RENOTEST_PSO -ErrorAction SilentlyContinue
 }
 
+# 1f. Eigene Bildverbesserung: läuft ohne NVIDIA und ohne RenoDX, wird im Menü bedient und merkt sich ihren Stand
+Remove-Item env:MFG_TWICE -ErrorAction SilentlyContinue; $env:MFG_TESTBILD = '1'
+$db = Neu 'bild' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n"
+Set-Content "$db\ReShadePreset.ini" "PreprocessorDefinitions=DLSS5_MV_PROVIDER=5,RESHADE_DEPTH_INPUT_IS_REVERSED=0`r`nTechniques=`r`n"
+$env:MFG_STEPS = "w9000 s$d\bild-roh.bmp k119 w1200 s$d\bild-menue.bmp c1065,$(if ($env:BILD_Y) { $env:BILD_Y } else { 378 }) w700 s$d\bild-an.bmp k119 w900 s$d\bild-klar.bmp"
+$o = & "$db\iw3sp.exe" 1440 960 28 MFG_Bild.fx 300 any; $eb = $LASTEXITCODE
+$pb = Get-Content "$db\ReShadePreset.ini" -Raw; $fb = Get-Content "$db\dlss5-feed.log" -Raw
+Write-Host "CMP Ende Bildverbesserung: $eb"
+Soll ($eb -eq 0 -and $fb -match '\[picture\] switched on' -and $pb -match '(?m)^Techniques=.*MFG_Bild@MFG_Bild\.fx') 'Bildverbesserung lässt sich im Menü einschalten und wird gemerkt'
+# Ohne Feeder: derselbe Effekt allein, Stufe „Kräftig“ aus dem Preset
+$dk = Neu 'bild-stark' ''
+Set-Content "$dk\ReShadePreset.ini" "Techniques=MFG_Bild@MFG_Bild.fx`r`n`r`n[MFG_Bild.fx]`r`nSharp=0.75`r`nSmooth=0.9`r`nClarity=0.55`r`nContrast=0.35`r`nVivid=0.4`r`n"
+$env:MFG_STEPS = "w5000 s$d\bild-kraeftig.bmp"
+$o = & "$dk\iw3sp.exe" 1440 960 28 MFG_Bild.fx 300 any; $ek = $LASTEXITCODE; $lk = Get-Content "$dk\ReShade.log" -Raw
+Remove-Item env:MFG_TESTBILD
+Soll ($ek -eq 0 -and $lk -match "Successfully compiled '.*MFG_Bild\.fx'" -and $lk -notmatch 'DLSS5_Feed\.fx') 'Bildverbesserung läuft auch ohne Feeder'
+Add-Type -AssemblyName System.Drawing
+function Stufen($datei) {   # Kanten: Anteil der Zwischentöne an den Streifen; Muster: Streuung der Helligkeit
+  $b = New-Object Drawing.Bitmap $datei; $zw = 0; $n = 0; $s = 0.0; $q = 0.0; $m = 0
+  for ($y = 200; $y -lt 800; $y += 7) { for ($x = 30; $x -lt 440; $x += 1) { $r = $b.GetPixel($x, $y).R; $n++; if ($r -gt 118 -and $r -lt 195) { $zw++ } } }
+  for ($y = 120; $y -lt 460; $y += 11) { for ($x = 540; $x -lt 840; $x += 3) { $h = $b.GetPixel($x, $y).G; $s += $h; $q += $h * $h; $m++ } }
+  $b.Dispose(); return @(($zw / $n), [Math]::Sqrt([Math]::Max(0, $q / $m - ($s / $m) * ($s / $m))))
+}
+$r0 = Stufen "$d\bild-roh.bmp"; $r1 = Stufen "$d\bild-klar.bmp"; $r2 = Stufen "$d\bild-kraeftig.bmp"
+Write-Host ('CMP Bilder: Zwischentöne an Kanten {0:P2} / {1:P2} / {2:P2}, feines Muster {3:N2} / {4:N2} / {5:N2}' -f $r0[0], $r1[0], $r2[0], $r0[1], $r1[1], $r2[1])
+Soll ($r1[0] -gt $r0[0] * 1.5 + 0.002 -and $r2[1] -gt $r0[1] * 1.15) 'Bildverbesserung wirkt: Kanten geglättet, feines Muster deutlicher'
+
 # 2. Ohne Schalter bleibt der Feeder aus (ReShade allein, z. B. für MFG)
 Remove-Item env:MFG_TWICE -ErrorAction SilentlyContinue; $env:MFG_STEPS = "k119 w300 s$PWD\ohne\bild.bmp"
 $d2 = Neu 'ohne' ''
