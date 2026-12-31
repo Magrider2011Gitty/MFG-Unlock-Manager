@@ -558,6 +558,7 @@ namespace MFGUnlockManager
         public MainForm()
         {
             settings.Load();
+            Mirror.Init(settings, Log);
             string lang = settings.Get("lang");
             if (lang.Length == 0) lang = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de" ? "de" : "en";
             I18n.En = lang == "en";

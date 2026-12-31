@@ -777,6 +777,7 @@ namespace MFGUnlockManager
                 cat.DropDownItems.Add(ci);
             }
             m.Items.Add(cat);
+            MirrorMenu(m.Items);
             ToolStripMenuItem st = new ToolStripMenuItem("Beim Start nach Tool-Updates suchen");
             st.Checked = settings.Get("upd.startup") != "0";
             st.Click += delegate { settings.Set("upd.startup", st.Checked ? "0" : "1"); settings.Save(); };

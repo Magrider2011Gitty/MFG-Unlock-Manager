@@ -102,6 +102,31 @@ namespace MFGUnlockManager
         static Dictionary<string, string> Full(string root) { return Directory.GetFiles(root, "*", SearchOption.AllDirectories).ToDictionary(f => f.Substring(root.Length), f => Components.Sha256(f)); }
 
         // Sicherung: vollständiger Durchlauf über eine Netzwerkfreigabe, mit Schäden, Umzug und Rückweg
+        // GitHub „fällt aus“: Tool und eigene Bausteine kommen aus der Ablage auf dem NAS
+        void MirrorTest()
+        {
+            Action<string> log = t => Console.WriteLine("     " + t);
+            string old = settings.Get("backup.dir"), nas = @"C:\mfgnas\ablagetest", repo = "Magrider2011Gitty/MFG-Unlock-Manager", up = settings.Get("upd.repo");
+            Directory.CreateDirectory(nas); settings.Set("backup.dir", nas); settings.Set("upd.repo", repo); settings.Set("mirror.seen", ""); Mirror.Init(settings, log);
+            try
+            {
+                int n = Mirror.Fill(log); string a = Mirror.NasDir;
+                Must(n > 10 && File.Exists(Path.Combine(a, "ablage.json")) && Directory.GetFiles(a, "*.part", SearchOption.AllDirectories).Length == 0, "Ablage gefüllt: " + n + " Dateien");
+                Must(Mirror.Fill(log) == 0, "beim zweiten Mal nichts zu tun");
+                Func<string, int> dx = x => x == "d3d9-32.dll" ? 3 : 0, exe = x => x == "MFG-Unlock-Manager.exe" ? 3 : 0;
+                ReleaseAsset gh = Components.LatestTaggedAsset(repo, "mfg-dxvk-", dx);
+                Mirror.TestBlock = "github"; Mirror.TestReset();
+                ReleaseAsset na = Components.LatestTaggedAsset(repo, "mfg-dxvk-", dx), tool = Components.LatestAsset(repo, 0, exe);
+                Must(na.Tag == gh.Tag && na.Digest == gh.Digest && na.Url.StartsWith(a) && tool.Tag.StartsWith("v3."), "ohne GitHub: dieselbe Fassung vom NAS (" + na.Tag + ", " + tool.Tag + ")");
+                string f = Path.Combine(nas, "probe.dll"); Components.Download(na, f, log); Must(Components.IsPe32(f), "geladen und Prüfsumme richtig");
+                File.Delete(f); Util.DownloadFile(gh.Url, f); Must(Components.IsPe32(f), "auch eine alte GitHub-Adresse wird umgeleitet");
+                File.AppendAllText(na.Url, "x"); bool no = false; try { Components.Download(na, f, log); } catch { no = true; } Must(no && !File.Exists(f), "beschädigte Datei abgelehnt");
+                no = false; try { Components.LatestAsset("optiscaler/OptiScaler", 0, x => 3); } catch { no = true; } Must(no, "fremde Projekte kommen nicht aus der Ablage");
+                string rep = Mirror.Report(); Must(rep.Contains("✓ Ablage auf dem NAS") && rep.Contains(na.Tag), "Bericht");
+            }
+            finally { Mirror.TestBlock = ""; Mirror.TestReset(); settings.Set("backup.dir", old); settings.Set("upd.repo", up); settings.Save(); Directory.Delete(nas, true); }
+        }
+
         void SafeTest(string dir, GameEntry g)
         {
             Action<string> log = s => Console.WriteLine("     " + s);
@@ -507,6 +532,7 @@ namespace MFGUnlockManager
             StoreTest(dir);
             HoldTest(dir, g);
             SafeTest(dir, g);
+            MirrorTest();
             foreach (string lang in new[] { "de", "en" })
             {
                 I18n.En = lang == "en";

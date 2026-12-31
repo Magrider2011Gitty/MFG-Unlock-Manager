@@ -36,6 +36,7 @@ namespace MFGUnlockManager
                 {
                     int n = 0;
                     Catalog.Update(settings, Log);
+                    ThreadPool.QueueUserWorkItem(delegate { FillMirror(false); });
                     n += Step("MFG-Addon", delegate { return Components.UpdateAddon(settings, CacheDir, Log); });
                     n += Step("nvngx_dlssg.dll", delegate { return Components.UpdateDlssg(settings, CacheDir, Log); });
                     if (File.Exists(settings.Get("dll"))) dllPath = settings.Get("dll");

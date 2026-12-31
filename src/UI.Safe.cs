@@ -39,6 +39,45 @@ namespace MFGUnlockManager
         {
             try { Safe.Sources(settings, Log); }
             catch (Exception ex) { Log("ℹ Quellcode konnte nicht mitgesichert werden (" + ex.Message + ") – die Sicherung selbst ist vollständig."); }
+            FillMirror(true);
+        }
+
+        // Tool und eigene Bausteine auf dem NAS mitführen, damit es ohne GitHub weitergeht
+        void FillMirror(bool always)
+        {
+            if (!Mirror.NasOn) return;
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            if (!always && settings.Get("mirror.last") == today) return;
+            settings.Set("mirror.last", today); settings.Save();
+            try { Mirror.Fill(Log); }
+            catch (Exception ex) { Log("ℹ Ablage auf dem NAS nicht aktualisiert: " + ex.Message); }
+        }
+
+        void MirrorMenu(ToolStripItemCollection to)
+        {
+            ToolStripMenuItem m = new ToolStripMenuItem("Zweite Ablage (falls GitHub ausfällt)");
+            m.DropDownItems.Add("Prüfen, was dort liegt").Click += delegate { RunBg("Zweite Ablage", delegate { string t = Mirror.Report(); Ui(delegate { ShowText("Zweite Ablage", t); }); }, null); };
+            ToolStripMenuItem nas = new ToolStripMenuItem("Auf dem NAS mitführen (Ordner der Sicherung)");
+            nas.Checked = Mirror.NasOn; nas.Enabled = Safe.On(settings);
+            nas.Click += delegate
+            {
+                settings.Set("mirror.nas", Mirror.NasOn ? "0" : "1"); settings.Save();
+                if (Mirror.NasOn) RunBg("Zweite Ablage", delegate { FillMirror(true); Log("Zweite Ablage: Das NAS führt Tool und eigene Bausteine mit."); }, null);
+                else Log("Zweite Ablage: Das NAS wird nicht mehr aktualisiert.");
+            };
+            m.DropDownItems.Add(nas);
+            m.DropDownItems.Add("Zweiten Anbieter festlegen …" + (Mirror.Url.Length > 0 ? " (" + new Uri(Mirror.Url).Host + ")" : "")).Click += delegate
+            {
+                Guard(delegate
+                {
+                    string v = Prompt("Projektseite bei Codeberg oder einem eigenen Forgejo, oder die Webadresse eines Ordners mit „ablage.json“ (leer = keiner):", "Zweite Ablage", settings.Get("mirror.typed"));
+                    if (v == null) return;
+                    string u = MirrorRule.Address(v);
+                    settings.Set("mirror.typed", v.Trim()); settings.Set("mirror.url", u); settings.Save();
+                    Log(u.Length > 0 ? "Zweite Ablage: " + u : "Zweite Ablage: kein zweiter Anbieter mehr.");
+                });
+            };
+            to.Add(m);
         }
 
         void WeeklySafe()

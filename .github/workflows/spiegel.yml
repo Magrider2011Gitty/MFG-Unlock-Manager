@@ -1,0 +1,84 @@
+# Zweite Ablage neben GitHub: spiegelt Quellcode und Releases auf ein Forgejo/Gitea (z. B. Codeberg oder das eigene NAS).
+# Läuft nur, wenn in den Repo-Einstellungen unter „Secrets and variables › Actions“ steht:
+#   Variable SPIEGEL_URL   = Projektseite dort        Secret SPIEGEL_TOKEN = Zugangsschlüssel mit Schreibrecht
+name: Zweite Ablage
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  push:
+    branches: [ bewegung ]
+    paths: [ 'tools/spiegel.py', '.github/workflows/spiegel.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: spiegel-${{ github.event_name == 'push' }}
+jobs:
+  spiegeln:
+    if: github.event_name != 'push' && vars.SPIEGEL_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SPIEGEL_URL: ${{ vars.SPIEGEL_URL }}
+      SPIEGEL_OHNE: ${{ vars.SPIEGEL_OHNE }}
+      SPIEGEL_TOKEN: ${{ secrets.SPIEGEL_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - name: Quellcode
+        run: |
+          echo "::add-mask::$(printf 'x:%s' "$SPIEGEL_TOKEN" | base64 -w0)"
+          git -c http.extraHeader="Authorization: Basic $(printf 'x:%s' "$SPIEGEL_TOKEN" | base64 -w0)" push --force "${SPIEGEL_URL%.git}.git" HEAD:refs/heads/main
+      - name: Releases
+        run: python3 tools/spiegel.py
+
+  # Probelauf gegen einen echten Forgejo-Server, der nur für diese Prüfung läuft
+  probe:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      forgejo:
+        image: codeberg.org/forgejo/forgejo:11
+        ports: [ '3000:3000' ]
+        env:
+          FORGEJO__security__INSTALL_LOCK: 'true'
+          FORGEJO__server__ROOT_URL: http://localhost:3000/
+          FORGEJO__attachment__MAX_SIZE: '100'
+          FORGEJO__repository_0X2E_release__FILE_MAX_SIZE: '100'
+    env:
+      SPIEGEL_URL: http://localhost:3000/probe/MFG-Unlock-Manager
+      SPIEGEL_OHNE: mfg-optiscaler-
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Server vorbereiten
+        run: |
+          for i in $(seq 60); do curl -sf http://localhost:3000/api/v1/version && break; sleep 2; done
+          C=${{ job.services.forgejo.id }}
+          PW=$(openssl rand -hex 12)
+          docker exec -u git "$C" forgejo admin user create --username probe --password "$PW" --email probe@example.invalid --must-change-password=false
+          T=$(docker exec -u git "$C" forgejo admin user generate-access-token --username probe --scopes write:repository,write:user --raw | tail -1)
+          echo "::add-mask::$T"; echo "SPIEGEL_TOKEN=$T" >> "$GITHUB_ENV"
+          curl -sf -H "Authorization: token $T" -H 'Content-Type: application/json' -d '{"name":"MFG-Unlock-Manager","default_branch":"main"}' http://localhost:3000/api/v1/user/repos | head -c 200
+      - name: Spiegeln, zweimal (beim zweiten Mal ist nichts zu tun)
+        run: |
+          git -c http.extraHeader="Authorization: Basic $(printf 'x:%s' "$SPIEGEL_TOKEN" | base64 -w0)" push --force "$SPIEGEL_URL.git" HEAD:refs/heads/main
+          python3 tools/spiegel.py
+          python3 tools/spiegel.py | tee zwei.txt
+          ! grep -q "hochgeladen: v\|hochgeladen: mfg" zwei.txt
+      - name: Ohne Anmeldung lesen wie das Tool
+        run: |
+          curl -sfL "$SPIEGEL_URL/raw/branch/ablage/ablage.json" -o a.json
+          python3 - <<'P'
+          import hashlib, json, urllib.request
+          d = json.load(open("a.json"))
+          for r in d["releases"]: print(r["tag_name"], len(r["assets"]))
+          r = next(r for r in d["releases"] if r["tag_name"].startswith("v"))
+          a = next(a for a in r["assets"] if a["name"] == "MFG-Unlock-Manager.exe")
+          b = urllib.request.urlopen(a["browser_download_url"]).read()
+          assert "sha256:" + hashlib.sha256(b).hexdigest() == a["digest"]
+          assert json.loads(d["bausteine"]) and not any(r["tag_name"].startswith("mfg-optiscaler") for r in d["releases"])
+          print("ERG Ablage lesbar und Prüfsumme richtig")
+          P

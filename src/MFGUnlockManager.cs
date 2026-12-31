@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.70";
+        public const string AppVersion = "3.71";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -428,7 +428,9 @@ namespace MFGUnlockManager
             wc.Headers[HttpRequestHeader.UserAgent] = "MFGUnlockManager/2.0 (Windows)";
             return wc;
         }
-        public static string DownloadString(string url)
+        // Mit Ausweichweg: Antwortet GitHub nicht, springt die zweite Ablage ein (Mirror.cs)
+        public static string DownloadString(string url) { return Mirror.String(url, RawString); }
+        internal static string RawString(string url)
         {
             using (WebClient wc = Client()) { wc.Encoding = Encoding.UTF8; return wc.DownloadString(url); }
         }
@@ -436,10 +438,12 @@ namespace MFGUnlockManager
         {
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
             string tmp = dest + ".part";
-            using (WebClient wc = Client()) { wc.DownloadFile(url, tmp); }
+            Mirror.File_(url, tmp, RawFile);
             if (File.Exists(dest)) File.Delete(dest);
             File.Move(tmp, dest);
         }
+
+        internal static void RawFile(string url, string dest) { using (WebClient wc = Client()) wc.DownloadFile(url, dest); }
 
         public static bool ExtractEntry(string zip, Func<string, bool> match, string dest)
         {

@@ -66,6 +66,30 @@ static class Tests
         Eq("Unbekannte Proxy-DLL wird genannt", "Unbekannter Mod (version.dll)", ModList.Merge(new[] { F(D + "version.dll", 64) })[0].Name);
     }
 
+    static void MirrorTests()
+    {
+        Console.WriteLine("Zweite Ablage:");
+        const string R = "Wer/Tool", A = "https://api.github.com/repos/Wer/Tool/releases";
+        Eq("Liste", "liste", MirrorRule.Wants(A + "?per_page=100", R)); Eq("neueste", "neueste", MirrorRule.Wants(A + "/latest", R)); Eq("ein Release", "tag:quellen", MirrorRule.Wants(A + "/tags/quellen", R));
+        Eq("Bausteinliste", "bausteine", MirrorRule.Wants("https://raw.githubusercontent.com/Wer/Tool/main/bausteine.json", R)); Eq("Datei", "datei:v3.70/x y.exe", MirrorRule.Wants("https://github.com/Wer/Tool/releases/download/v3.70/x%20y.exe", R));
+        Check("fremde Projekte nie", MirrorRule.Wants("https://api.github.com/repos/Wer/Tool2/releases/latest", R) == null && MirrorRule.Wants("https://api.github.com/repos/a/b/releases/latest", R) == null && MirrorRule.Wants(A, "") == null);
+        Eq("Reihen", "v|mfg-reshade|mfg-dxvk|mfg-reserve|feeder|quellen|mfg-optiscaler", string.Join("|", new[] { "v3.70", "mfg-reshade-v6.9.1-r8", "mfg-dxvk-v3.2.1-r2", "mfg-reserve-r1", "feeder-v2.0.0-r5", "quellen", "mfg-optiscaler-v0.9.5-r1" }.Select(t => MirrorRule.Family(t)).ToArray()));
+        string dig = "sha256:" + new string('a', 64);
+        string j = "{\"format\":1,\"bausteine\":\"{}\",\"releases\":[{\"tag_name\":\"v3.69\",\"published_at\":\"2026-12-31T10:00:00Z\",\"prerelease\":false,\"assets\":[{\"name\":\"T.exe\",\"digest\":\"" + dig + "\",\"browser_download_url\":\"v3.69/T.exe\"}]},"
+            + "{\"tag_name\":\"feeder-v2-r5\",\"published_at\":\"2026-12-20T10:00:00Z\",\"prerelease\":true,\"assets\":[{\"name\":\"f.zip\",\"digest\":\"\",\"browser_download_url\":\"https://x.y/f.zip\"}]}]}";
+        Check("NAS: Pfad aus relativer Adresse", MirrorRule.Answer(j, "neueste", @"\\NAS\b\ablage\", "").Contains(@"\\\\NAS\\b\\ablage\\v3.69\\T.exe"));
+        Check("Web: Adresse ergänzt", MirrorRule.Answer(j, "tag:v3.69", "https://m.de/a/", "").Contains("https://m.de/a/v3.69/T.exe"));
+        Check("ohne Prüfsumme nicht verwendbar", MirrorRule.Answer(j, "tag:feeder-v2-r5", "https://m.de/a/", "").Contains("sha256:fehlt"));
+        Check("unbekanntes Release", MirrorRule.Answer(j, "tag:v1", "https://m.de/a/", "") == null);
+        string seen = MirrorRule.Seen("", MirrorRule.Releases(MirrorRule.Js().DeserializeObject("[{\"tag_name\":\"v3.70\",\"published_at\":\"2026-12-31T12:00:00Z\"},{\"tag_name\":\"feeder-v2-r5\",\"published_at\":\"2026-12-20T10:00:00Z\"}]")));
+        string f = MirrorRule.Answer(j, "liste", "https://m.de/a/", seen);
+        Check("veraltete Ablage dreht nichts zurück", !f.Contains("v3.69") && f.Contains("feeder-v2-r5") && MirrorRule.Answer(j, "neueste", "https://m.de/a/", seen) == null);
+        bool no = false; try { MirrorRule.Answer(j.Replace("v3.69/T.exe", "../T.exe"), "liste", "https://m.de/a/", ""); } catch { no = true; } Check("Ausbruch aus dem Ordner abgelehnt", no);
+        Eq("Projektseite", "https://codeberg.org/wer/tool/raw/branch/ablage/", MirrorRule.Address(" https://codeberg.org/wer/tool.git "));
+        Eq("Ordner im Web", "https://m.de/a/", MirrorRule.Address("https://m.de/a/ablage.json")); Eq("leer", "", MirrorRule.Address(" "));
+        no = false; try { MirrorRule.Address("C:\\x"); } catch { no = true; } Check("keine Webadresse abgelehnt", no);
+    }
+
     static void RollbackTests()
     {
         Console.WriteLine("Rückweg nach einem Update:");
@@ -255,6 +279,7 @@ static class Tests
             && AltFgRule.Why(false, "DX12", true, false, false, "dlssg") != null && AltFgRule.Why(false, "DX12", false, true, false, "dlssg") != null && AltFgRule.Why(false, "DX12", false, false, true, "dlssg") != null);
         string[] up = AltFgRule.Unpack(AltFgRule.Pack("fsr", true, false, new[] { "auto", "nofg", "false", "dlss" }));
         Check("gemerkter Stand übersteht Speichern", up != null && up[1] == "1" && up[2] == "0" && up[4] == "nofg" && up[6] == "dlss" && AltFgRule.Unpack("quatsch") == null);
+        MirrorTests();
         RollbackTests();
         ModTests();
         CatalogTests(args.Length > 1 ? args[1] : "bausteine.json");

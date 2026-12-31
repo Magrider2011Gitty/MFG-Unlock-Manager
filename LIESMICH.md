@@ -130,6 +130,14 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.71 – Zweite Ablage neben GitHub
+
+- **Fällt GitHub aus oder gibt es das Projekt dort nicht mehr, geht es trotzdem weiter:** Tool-Updates, unsere eigenen Bausteine (ReShade mit MFG, DXVK, OptiScaler, Feeder …) und die Bausteinliste kommen dann aus einer zweiten Ablage.
+- **NAS:** Ist „Sicherung“ eingerichtet, führt das Tool dort den Ordner `ablage` selbst mit (etwa 0,5 GB, je Baustein die neueste Fassung samt Quellcode).
+- **Zweiter Anbieter (auf Wunsch):** Codeberg oder ein eigenes Forgejo, etwa auf dem NAS. Der Workflow „Zweite Ablage“ spiegelt Quellcode und Releases jede Nacht dorthin, sobald in den Repo-Einstellungen `SPIEGEL_URL` (Variable) und `SPIEGEL_TOKEN` (Secret) stehen. Im Tool: Rechtsklick auf „Updates suchen“ › „Zweite Ablage“.
+- Jede Datei wird mit ihrer SHA-256-Prüfsumme verglichen. Eine veraltete Ablage kann nichts auf eine ältere Fassung zurückdrehen.
+- Fremde Bausteine (MFG-Addon, RenoDX, NVIDIA-Dateien) liegen aus Lizenzgründen nicht in der Ablage. Die sichert „Sicherung“ mit.
+
 ## Änderungen in 3.70 – Frame Generation ohne MFG-Addon
 
 - **Ersatz, falls ein Treiber das MFG-Addon aussperrt:** Rechtsklick auf „Diagnose“ (oder das OptiScaler-Menü) › „Frame Generation ohne MFG-Addon“.
