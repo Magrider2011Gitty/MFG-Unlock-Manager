@@ -295,7 +295,7 @@ namespace MFGUnlockManager
             Must(!ac && !dd, "Anti-Cheat und DirectDraw: weiter dgVoodoo2");
             List<string> plan = new List<string>();
             try { Legacy.Setup32(g, settings, new List<GameEntry>(), true, log, plan); } catch (Exception ex) { plan.Add("Fehler: " + ex.Message); }
-            Must(plan.Any(x => x.StartsWith("DXVK mit MFG")) && !plan.Any(x => x.StartsWith("dgVoodoo2:")), "Vorschau nennt DXVK statt dgVoodoo2 – " + string.Join(" | ", plan.Take(4).ToArray()));
+            Must(plan.Any(t => t.StartsWith("DXVK mit MFG")) && !plan.Any(t => t.StartsWith("dgVoodoo2:")), "Vorschau nennt DXVK statt dgVoodoo2 – " + string.Join(" | ", plan.Take(4).ToArray()));
             Bundle.Enable(g, log); Dxvk.Enable(g, log);
             string dgv = Path.Combine(Path.GetDirectoryName(d), "dgv-test"), ms = Path.Combine(dgv, @"MS\x86"), oldRoot = settings.Get("dgv.root");
             Directory.CreateDirectory(ms); File.Copy(@"C:\Windows\SysWOW64\notepad.exe", Path.Combine(ms, "D3D9.dll")); File.WriteAllText(Path.Combine(dgv, "dgVoodoo.conf"), "[General]\r\nOutputAPI = bestavailable\r\n[DirectX]\r\nVRAM = 256\r\n");
