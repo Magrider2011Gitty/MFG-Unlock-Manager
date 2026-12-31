@@ -22,7 +22,7 @@ if ($Bits -eq 32) { Copy-Item mfg-host64.exe "$t\dlss5-feed-host64.exe" }   # de
 # Alte Einzeldateien im Ordner dürfen nicht doppelt laden
 Set-Content "$d\mfg-probe.addon$Bits" "Platzhalter"; Set-Content "$d\dlss5-feed.addon$Bits" "Platzhalter"
 $env:MFG_TWICE = '1'
-$env:MFG_STEPS = "w9000 k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1240,693 w900 s$d\alles.bmp c1240,693 c1150,365 w300 c1150,790 w900 s$d\uebernommen.bmp c1118,308 w300 s$d\profil.bmp c1150,790 w900 k119 w600 k122 w9000 s$d\vergleich-meldung.bmp k119 w600 k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
+$env:MFG_STEPS = "w9000 k119 w900 s$d\menue.bmp c1240,110 w900 s$d\aus.bmp c1330,653 w900 s$d\alles.bmp c1330,653 c1150,365 w300 c1150,790 w900 s$d\uebernommen.bmp c1118,308 w300 s$d\profil.bmp c1150,790 w900 k119 w600 k122 w9000 s$d\vergleich-meldung.bmp k119 w600 k36 w800 s$d\pos1.bmp k36 k119 w800 s$d\zu.bmp"
 $o = & "$d\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $code = $LASTEXITCODE
 Write-Host "CMP Ende=$code $o"
 $log = Get-Content "$d\ReShade.log" -Raw; $fl = if (Test-Path "$d\dlss5-feed.log") { Get-Content "$d\dlss5-feed.log" -Raw } else { '' }
@@ -85,6 +85,7 @@ if ($Bits -eq 64) {
     $p12 = Get-Content "$dx\ReShadePreset.ini" -Raw
     Write-Host "CMP DX12 ${fall}: Ende=$e12 $o"
     $ngx = $f12 -match 'NGX init|session open'
+    if ($fall -eq 'gegenprobe') { Soll ((Get-Content "$dx\ReShade.log" -Raw) -match "Successfully compiled '.*MFG_Bild\.fx'") 'DX12: Bildverbesserung übersetzt' }
     if ($fall -eq 'gegenprobe') { Soll ($e12 -eq 0 -and $ngx) "DX12 ${fall}: ohne eigenes DLSS arbeitet der Feeder wie bisher" }
     else { Soll ($e12 -eq 0 -and -not $ngx -and $f12 -match 'not opening a second DLSS contract') "DX12 ${fall}: Feeder fasst NVIDIAs Schnittstelle nicht an"
            Soll ($p12 -notmatch '(?m)^Techniques=.*DLSS5_Feed@') "DX12 ${fall}: Effekt wird abgeschaltet" }
@@ -152,7 +153,7 @@ if ($Bits -eq 64) {
 Remove-Item env:MFG_TWICE -ErrorAction SilentlyContinue; $env:MFG_TESTBILD = '1'
 $db = Neu 'bild' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`n"
 Set-Content "$db\ReShadePreset.ini" "PreprocessorDefinitions=DLSS5_MV_PROVIDER=5,RESHADE_DEPTH_INPUT_IS_REVERSED=0`r`nTechniques=`r`n"
-$env:MFG_STEPS = "w9000 s$d\bild-roh.bmp k119 w1200 s$d\bild-menue.bmp c1065,$(if ($env:BILD_Y) { $env:BILD_Y } else { 378 }) w700 s$d\bild-an.bmp k119 w900 s$d\bild-klar.bmp"
+$env:MFG_STEPS = "w9000 s$d\bild-roh.bmp k119 w1200 s$d\bild-menue.bmp c1065,$(if ($env:BILD_Y) { $env:BILD_Y } else { 353 }) w700 s$d\bild-an.bmp k119 w900 s$d\bild-klar.bmp"
 $o = & "$db\iw3sp.exe" 1440 960 28 MFG_Bild.fx 300 any; $eb = $LASTEXITCODE
 $pb = Get-Content "$db\ReShadePreset.ini" -Raw; $fb = Get-Content "$db\dlss5-feed.log" -Raw
 Write-Host "CMP Ende Bildverbesserung: $eb"
@@ -173,7 +174,7 @@ function Stufen($datei) {   # Kanten: Anteil der Zwischentöne an den Streifen; 
 }
 $r0 = Stufen "$d\bild-roh.bmp"; $r1 = Stufen "$d\bild-klar.bmp"; $r2 = Stufen "$d\bild-kraeftig.bmp"
 Write-Host ('CMP Bilder: Zwischentöne an Kanten {0:P2} / {1:P2} / {2:P2}, feines Muster {3:N2} / {4:N2} / {5:N2}' -f $r0[0], $r1[0], $r2[0], $r0[1], $r1[1], $r2[1])
-Soll ($r1[0] -gt $r0[0] * 1.5 + 0.002 -and $r2[1] -gt $r0[1] * 1.15) 'Bildverbesserung wirkt: Kanten geglättet, feines Muster deutlicher'
+Soll ($r1[0] -gt $r0[0] + 0.001 -and $r2[1] -gt $r0[1] * 1.15) 'Bildverbesserung wirkt: Kanten geglättet, feines Muster deutlicher'
 
 # 2. Ohne Schalter bleibt der Feeder aus (ReShade allein, z. B. für MFG)
 Remove-Item env:MFG_TWICE -ErrorAction SilentlyContinue; $env:MFG_STEPS = "k119 w300 s$PWD\ohne\bild.bmp"

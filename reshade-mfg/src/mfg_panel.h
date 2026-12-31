@@ -702,12 +702,11 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
                 if (strcmp(kBridge[i].label, r) == 0 && MfgRowShown(i, false)) commit |= MfgRow(i, rw, muted, mixed && !g_br_rowlive[i]);
             ImGui::Dummy(ImVec2(1.0f, S(2.0f)));
             {
-                char kn[96], cl[160];
-                MfgCompareKeyName(kn, sizeof(kn));
-                sprintf_s(cl, "%s%s%s%s##mfgcmp", MfgT("Vergleichsbild aufnehmen", "Take a comparison picture"), kn[0] != '\0' ? "  (" : "", kn, kn[0] != '\0' ? ")" : "");
-                if (ImGui::Button(cl, ImVec2(rw, S(32.0f)))) g_mfg_cmp_ask = true;
+                const float half = (rw - S(6.0f)) * 0.5f;
+                if (ImGui::Button(MfgT("Vergleichsbild##mfgcmp", "Compare##mfgcmp"), ImVec2(half, S(32.0f)))) g_mfg_cmp_ask = true;
+                ImGui::SameLine(0.0f, S(6.0f));
+                if (ImGui::Button(g_mfg_all ? MfgT("Weniger anzeigen##mfgall", "Show less##mfgall") : MfgT("Alle Einstellungen##mfgall", "All settings##mfgall"), ImVec2(half, S(32.0f)))) g_mfg_all = !g_mfg_all;
             }
-            if (ImGui::Button(g_mfg_all ? MfgT("Weniger anzeigen##mfgall", "Show less##mfgall") : MfgT("Alle Einstellungen##mfgall", "All settings##mfgall"), ImVec2(rw, S(32.0f)))) g_mfg_all = !g_mfg_all;
             if (g_mfg_all)
             {
                 const char *group = nullptr;
@@ -724,7 +723,7 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
                 }
             }
         }
-        ImGui::Dummy(ImVec2(1.0f, S(6.0f)));
+        ImGui::Dummy(ImVec2(1.0f, S(2.0f)));
         MfgPicture(rt, rw, S(6.0f), S(30.0f), muted, green, IM_COL32(92, 146, 0, 255));
         ImGui::EndChild();
 
@@ -782,7 +781,10 @@ static void FeedPanelDraw(reshade::api::effect_runtime *rt)
         {
             char key[96], line[256];
             FeedPanelKeyName(key, sizeof(key));
+            char kn[96] = "";
+            MfgCompareKeyName(kn, sizeof(kn));
             sprintf_s(line, MfgT("%s oder Esc schließt · Pos1: ReShade", "%s or Esc closes · Home: ReShade"), key);
+            if (kn[0] != '\0') sprintf_s(line + strlen(line), sizeof(line) - strlen(line), MfgT(" · %s: Vergleich", " · %s: compare"), kn);
             const ImVec2 p = ImGui::GetCursorScreenPos();
             dl->AddText(p, c_muted, line, nullptr);
             dl->AddText(nullptr, fs * 0.85f, ImVec2(p.x, p.y + fs + S(4.0f)), IM_COL32(105, 111, 122, 255), MfgT("Basiert auf ReShade (crosire) und DLSS5-Feeder (J.-L. Rouzies)", "Based on ReShade (crosire) and DLSS5-Feeder (J.-L. Rouzies)"), nullptr, 0.0f, nullptr);

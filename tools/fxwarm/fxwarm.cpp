@@ -205,7 +205,7 @@ int main(int argc, char **argv)
                 float r = 0.30f + 0.10f * v, g = 0.38f + 0.10f * v, b = 0.46f + 0.10f * v;
                 const int fan = (int)((v * 1.7f - u * 0.45f + 1.0f) * 9.0f);
                 if (u < 0.33f && fan % 2 == 0) { r = 0.85f; g = 0.80f; b = 0.70f; }                     // harte schräge Kanten
-                if (u > 0.36f && u < 0.60f && v > 0.1f && v < 0.5f) { const float t = 0.04f * (float)(((x / 2) + (y / 3)) % 3 - 1); r = 0.45f + t; g = 0.36f + t; b = 0.28f + t; }   // feines Muster
+                if (u > 0.36f && u < 0.60f && v > 0.1f && v < 0.5f) { const float t = 0.04f * (float)((int)(((x / 2) + (y / 3)) % 3) - 1); r = 0.45f + t; g = 0.36f + t; b = 0.28f + t; }   // feines Muster
                 unsigned char *p = (unsigned char *)&px[((size_t)y * w + x) * 4];
                 p[0] = (unsigned char)(r * 255.0f + 0.5f); p[1] = (unsigned char)(g * 255.0f + 0.5f); p[2] = (unsigned char)(b * 255.0f + 0.5f); p[3] = 255;
             }

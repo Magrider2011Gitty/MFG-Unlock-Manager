@@ -1593,6 +1593,7 @@ namespace MFGUnlockManager
             "Noch keine zweite Ablage. Am einfachsten: oben auf „Sicherung“ klicken und einen Ordner auf dem NAS wählen – das Tool führt die Ablage dort dann selbst mit.", "No second storage yet. Easiest: click \"Backup\" at the top and choose a folder on the NAS – the tool then keeps the copy there by itself.",
             "Darin liegen das Tool und unsere eigenen Bausteine samt Quellcode. Fremde Bausteine (MFG-Addon, RenoDX, NVIDIA-Dateien) sichert „Sicherung“ mit.", "It holds the tool and our own components including source code. Third-party components (MFG add-on, RenoDX, NVIDIA files) are saved by \"Backup\".",
             "Bitte eine Webadresse eingeben, z. B. https://codeberg.org/name/MFG-Unlock-Manager.", "Please enter a web address, e.g. https://codeberg.org/name/MFG-Unlock-Manager.",
+            "Bildverbesserung (eigener Effekt, ohne NVIDIA): eingeschaltet", "Picture improvement (own effect, without NVIDIA): switched on",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "aktiv", "active",
             "Standard", "Default",

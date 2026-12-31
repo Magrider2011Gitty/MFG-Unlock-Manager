@@ -140,6 +140,8 @@ namespace MFGUnlockManager
             sb.AppendLine("Addon-Ordner: " + (g.AddonDir ?? dir));
             sb.AppendLine("nvngx_dlssg.dll: " + (g.Dlls.Count == 0 ? "keine" : g.Dlls.Count + "x, " + Util.VerText(g.DllVersion)) + (g.SlVersion != null ? "   ·   Streamline " + Util.VerText(g.SlVersion) : ""));
             if (dir != null) foreach (string l in AltFg.Describe(g)) sb.AppendLine(l);
+            try { if (Bundle.Active(g) && PresetEdit.Items(PresetLines(g), "Techniques").Any(x => x.StartsWith("MFG_Bild@", StringComparison.OrdinalIgnoreCase))) sb.AppendLine("Bildverbesserung (eigener Effekt, ohne NVIDIA): eingeschaltet"); }
+            catch { }
             sb.AppendLine();
             sb.AppendLine("Proxy-DLLs neben der EXE:");
             bool anyProxy = false;

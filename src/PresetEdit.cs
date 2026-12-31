@@ -152,6 +152,9 @@ namespace MFGUnlockManager
                 n.Add(feed);
                 if (sorting || old.Any(x => Same(x, restore))) n.Add(restore);
                 if (sorting || old.Any(x => Same(x, debug))) n.Add(debug);
+                // Die eigene Bildverbesserung gehört hinter DLSS 5
+                List<string> own = n.Where(x => x.StartsWith("MFG_Bild@", StringComparison.OrdinalIgnoreCase)).ToList();
+                n.RemoveAll(x => own.Contains(x)); n.AddRange(own);
                 Set(lines, key, string.Join(",", n.ToArray()));
             }
             // Vorhandene Umschalttaste auf beide Techniken übertragen

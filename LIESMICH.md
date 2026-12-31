@@ -130,6 +130,13 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.72 – Eigene Bildverbesserung ohne NVIDIA
+
+- **Neuer Effekt im F8-Menü (ReShade mit MFG r9): „Bildverbesserung“.** Er glättet Kanten, schärft feine Details und hebt Klarheit, Kontrast und blasse Farben an. Drei Stufen (Sanft, Klar, Kräftig) und fünf Regler, alles wirkt sofort.
+- Er läuft auf jeder Karte und mit jedem Treiber, allein oder zusätzlich zu DLSS 5. **Er ersetzt DLSS 5 nicht:** Er verbessert das vorhandene Bild, erfindet aber keine neuen Details und kein neues Licht.
+- Ab Werk ist er aus. In Spielen ohne Feeder steht er im ReShade-Menü (Pos1) als „MFG Bild“. `Picture=0` unter `[MFG_UNLOCK]` in der ReShade.ini lässt ihn ganz weg.
+- „Vergleichsbild“ und „Alle Einstellungen“ stehen im F8-Menü jetzt nebeneinander.
+
 ## Änderungen in 3.71 – Zweite Ablage neben GitHub
 
 - **Fällt GitHub aus oder gibt es das Projekt dort nicht mehr, geht es trotzdem weiter:** Tool-Updates, unsere eigenen Bausteine (ReShade mit MFG, DXVK, OptiScaler, Feeder …) und die Bausteinliste kommen dann aus einer zweiten Ablage.

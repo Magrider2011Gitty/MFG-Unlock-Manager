@@ -280,6 +280,9 @@ static class Tests
         string[] up = AltFgRule.Unpack(AltFgRule.Pack("fsr", true, false, new[] { "auto", "nofg", "false", "dlss" }));
         Check("gemerkter Stand übersteht Speichern", up != null && up[1] == "1" && up[2] == "0" && up[4] == "nofg" && up[6] == "dlss" && AltFgRule.Unpack("quatsch") == null);
         MirrorTests();
+        List<string> pic = new List<string> { "Techniques=MFG_Bild@MFG_Bild.fx,Andere@a.fx", "TechniqueSorting=MFG_Bild@MFG_Bild.fx,Andere@a.fx" };
+        PresetEdit.Configure(pic, PresetEdit.BuiltIn, "x@x.fx");
+        Check("Bildverbesserung bleibt an und läuft nach DLSS 5", PresetEdit.Items(pic, "Techniques").Last() == "MFG_Bild@MFG_Bild.fx" && PresetEdit.Items(pic, "TechniqueSorting").Last() == "MFG_Bild@MFG_Bild.fx" && PresetEdit.Items(pic, "Techniques").Count == 3);
         RollbackTests();
         ModTests();
         CatalogTests(args.Length > 1 ? args[1] : "bausteine.json");
