@@ -41,6 +41,14 @@ namespace MFGUnlockManager
             return Legacy.NeedsDgVoodoo(g) && (api.Contains("DX9") || (g.Is32 && api.Contains("DX8")));
         }
 
+        // DXVK ist bei alten Spielen der übliche Weg. dgVoodoo2 bleibt, wo es schon liegt, wo DXVK nicht passt oder auf Wunsch.
+        public static string WayKey(GameEntry g) { return "dx.way:" + g.Root; }
+        public static bool Preferred(GameEntry g, Settings st)
+        {
+            if (Active(g)) return true;
+            return Suits(g) && g.AntiCheat == null && st.Get("upd.repo").Length > 0 && st.Get(WayKey(g)) != "dgv" && !Legacy.HasDgVoodoo(g.ExeDir) && !RunsAsAdmin(g.Exe);
+        }
+
         // Windows startet die EXE als Administrator? Dann übergeht der Vulkan-Loader ReShade aus dem Spielordner.
         public static bool RunsAsAdmin(string exe)
         {

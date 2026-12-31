@@ -130,6 +130,12 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.69 – DXVK als Standard bei alten Spielen
+
+- **DirectX 8/9 läuft jetzt über DXVK** (unser eigener Build, DirectX → Vulkan) statt über dgVoodoo2. „DLSS 5 einrichten“ richtet DXVK, „ReShade mit MFG“ und die empfohlenen Einstellungen in einem Zug ein.
+- **dgVoodoo2 bleibt als Reserve:** für DirectDraw, bei Anti-Cheat, wenn DXVK nicht geladen werden kann oder das Spiel als Administrator startet. Von Hand: „DXVK ▾“ › „dgVoodoo2 nehmen“.
+- Spiele, in denen dgVoodoo2 schon läuft, bleiben unverändert. Umstellen geht dort wie bisher über „dgVoodoo ▾“ › „DXVK statt dgVoodoo2“.
+
 ## Änderungen in 3.68 – Fassungen festhalten und zurückgehen
 
 - **Fassung je Spiel festhalten:** Reiter „Mods“, Rechtsklick auf einen Eintrag (oder „Diagnose“ › „Fassungen festhalten“). Updates lassen diesen Baustein in diesem Spiel in Ruhe, andere Spiele werden normal aktualisiert. Festgehaltenes trägt ein ■, und das Tool zeigt, wenn ein Update wartet.

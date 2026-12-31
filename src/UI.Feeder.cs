@@ -106,9 +106,9 @@ namespace MFGUnlockManager
             bool dxvk = Dxvk.Active(g), apiBad = needDgv && !g.Is32 && !Dxvk.Suits(g);   // 64-Bit-DX9 läuft über DXVK
             SetCheck(1, apiBad && !g.FeedPresent ? 0 : (g.Api == "?" || !g.Analyzed ? 2 : (needDgv && !hasDgv ? 2 : 1)),
                 "Grafik-API: " + (g.Analyzed ? g.Api : "…") + (g.Is32 ? " · 32-Bit (Helfer host64)" : " · 64-Bit")
-                + (needDgv ? (dxvk ? " · DXVK → Vulkan ✓" : hasDgv ? " · dgVoodoo2 → D3D11 ✓" : g.Is32 ? " · dgVoodoo2 wird eingerichtet" : " · DXVK wird eingerichtet") : ""));
+                + (needDgv ? (dxvk ? " · DXVK → Vulkan ✓" : hasDgv ? " · dgVoodoo2 → D3D11 ✓" : g.Is32 && (g.DgvWay || !Dxvk.Suits(g)) ? " · dgVoodoo2 wird eingerichtet" : " · DXVK wird eingerichtet") : ""));
             btnDgv.Visible = g.Is32 ? needDgv || hasDgv : dxvk || (Dxvk.Suits(g) && g.FeedPresent);
-            btnDgv.Text = dxvk || !g.Is32 ? "DXVK ▾" : hasDgv ? "dgVoodoo ▾" : "dgVoodoo2";
+            btnDgv.Text = dxvk || !g.Is32 || (!hasDgv && !g.DgvWay && Dxvk.Suits(g)) ? "DXVK ▾" : hasDgv ? "dgVoodoo ▾" : "dgVoodoo2";
             SetCheck(2, g.FeedPresent ? 1 : 0, g.FeedPresent ? "Feeder " + (g.FeedTag.Length > 0 ? g.FeedTag : "(manuell)") + " · DLSS5_Feed.fx" : "Feeder-Addon noch nicht installiert");
             if (g.Is32)
             {
@@ -199,7 +199,30 @@ namespace MFGUnlockManager
             List<GameEntry> lib = games.ToList();
             RunBg("DLSS 5 (32-Bit)", delegate
             {
+                bool dxvk = Dxvk.Preferred(g, settings) && !Dxvk.Active(g);
+                if (dxvk)
+                    try
+                    {
+                        if (!Dxvk.Ready || settings.Get("mdx.tag").Length == 0) Dxvk.Update(settings, Log);
+                        NeedBundle();
+                    }
+                    catch (Exception ex)
+                    {
+                        // Reserve: ohne DXVK geht es mit dgVoodoo2 weiter
+                        dxvk = false;
+                        settings.Set(Dxvk.WayKey(g), "dgv"); settings.Save();
+                        Log("⚠ DXVK mit MFG ließ sich nicht laden (" + ex.Message + ") – dieses Spiel nimmt dgVoodoo2.");
+                    }
                 Legacy.Setup32(g, settings, lib, r40, Log, null);
+                if (dxvk)
+                {
+                    RefreshGameState(g);
+                    if (!Bundle.Active(g)) Bundle.Enable(g, Log);
+                    Dxvk.Enable(g, Log);
+                    Log("✓ Eingerichtet. Im Spiel: F8 öffnet das Menü, F7 schaltet DLSS 5. Läuft das Spiel mit DXVK nicht, gibt es unter „DXVK ▾“ dgVoodoo2 als Reserve.");
+                    Ui(delegate { Guard(delegate { UpdateFiles(); ScanGame(g, true); RefreshList(g.Root); OptimizeFeeder(g); }); });
+                    return;
+                }
                 Log("✓ Eingerichtet. Spiel starten, Pos1 → Bewegungsvektor-Effekt und darunter „DLSS 5 Feed“ aktivieren; F7 zeigt das DLSS-5-Panel.");
                 Ui(delegate { UpdateFiles(); ScanGame(g, true); RefreshList(g.Root); });
             }, null);
@@ -234,33 +257,50 @@ namespace MFGUnlockManager
             ShowMenu(m, btnMv);
         }
 
+        // Reserve: dgVoodoo2 statt DXVK. „ReShade mit MFG“ bleibt an, wenn es an war.
+        void UseDgVoodoo(GameEntry g)
+        {
+            NotRunning(g);
+            RunBg("dgVoodoo2", delegate { ToDgVoodoo(g); Ui(delegate { ScanGame(g, true); RefreshList(g.Root); }); }, null);
+        }
+        void ToDgVoodoo(GameEntry g)
+        {
+            settings.Set(Dxvk.WayKey(g), "dgv"); settings.Save();
+            bool bundle = Bundle.Active(g);
+            Dxvk.Disable(g, Log);
+            if (!Legacy.HasDgVoodoo(g.ExeDir))
+            {
+                Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
+                Legacy.InstallDgVoodoo(g, settings, man, Log, Log, false);
+                Util.WriteManifest(g.ExeDir, man);
+                if (bundle && !Bundle.Active(g)) Bundle.Enable(g, Log);
+            }
+            Log("✓ dgVoodoo2 eingerichtet (" + g.Api + " → Direct3D 11).");
+        }
+
         void OnDgv(object sender, EventArgs e)
         {
             GameEntry g = Selected();
             if (g == null || g.ExeDir == null) return;
-            if (Dxvk.Active(g) || !g.Is32)
+            if (Dxvk.Active(g) || !g.Is32 || (!Legacy.HasDgVoodoo(g.ExeDir) && !g.DgvWay && Dxvk.Suits(g)))
             {
                 ContextMenuStrip x = new ContextMenuStrip();
                 x.Items.Add(DxvkItem(g));
                 x.Items.Add("DXVK-Einstellungen öffnen (dxvk.conf)").Click += delegate { Guard(delegate { Process.Start("notepad.exe", "\"" + Path.Combine(g.ExeDir, Dxvk.Conf) + "\""); }); };
                 x.Items[1].Enabled = Dxvk.Active(g);
+                if (g.Is32)
+                {
+                    x.Items.Add(new ToolStripSeparator());
+                    ToolStripItem back = x.Items.Add("dgVoodoo2 nehmen (Reserve, falls DXVK Probleme macht)");
+                    back.Enabled = !g.Running;
+                    back.Click += delegate { Guard(delegate { UseDgVoodoo(g); }); };
+                }
                 ShowMenu(x, btnDgv);
                 return;
             }
             if (!Legacy.HasDgVoodoo(g.ExeDir))
             {
-                Guard(delegate
-                {
-                    if (g.Running) throw new Exception("Bitte zuerst das Spiel beenden.");
-                    RunBg("dgVoodoo2", delegate
-                    {
-                        Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
-                        Legacy.InstallDgVoodoo(g, settings, man, Log, Log, false);
-                        Util.WriteManifest(g.ExeDir, man);
-                        Log("✓ dgVoodoo2 eingerichtet (" + g.Api + " → Direct3D 11).");
-                        Ui(delegate { ScanGame(g, true); RefreshList(g.Root); });
-                    }, null);
-                });
+                Guard(delegate { UseDgVoodoo(g); });
                 return;
             }
             ContextMenuStrip m = new ContextMenuStrip();

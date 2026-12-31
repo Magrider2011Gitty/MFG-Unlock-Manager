@@ -288,6 +288,23 @@ namespace MFGUnlockManager
             Bundle.Enable(g, log); g.AntiCheat = "Test"; no = false; try { Dxvk.Enable(g, log); } catch { no = true; } g.AntiCheat = null;
             Must(no && !Dxvk.Active(g), "DXVK bei Anti-Cheat gesperrt");
             Bundle.Disable(g, log);
+            // DXVK ist der übliche Weg, dgVoodoo2 die Reserve
+            string repo = settings.Get("upd.repo"); settings.Set("upd.repo", "test/test");
+            Must(Dxvk.Preferred(g, settings), "altes Spiel ohne Übersetzer: DXVK wird genommen");
+            g.AntiCheat = "Test"; bool ac = Dxvk.Preferred(g, settings); g.AntiCheat = null; g.Api = "DDraw"; bool dd = Dxvk.Preferred(g, settings); g.Api = "DX9";
+            Must(!ac && !dd, "Anti-Cheat und DirectDraw: weiter dgVoodoo2");
+            List<string> plan = new List<string>();
+            try { Legacy.Setup32(g, settings, new List<GameEntry>(), true, log, plan); } catch (Exception ex) { plan.Add("Fehler: " + ex.Message); }
+            Must(plan.Any(x => x.StartsWith("DXVK mit MFG")) && !plan.Any(x => x.StartsWith("dgVoodoo2:")), "Vorschau nennt DXVK statt dgVoodoo2 – " + string.Join(" | ", plan.Take(4).ToArray()));
+            Bundle.Enable(g, log); Dxvk.Enable(g, log);
+            string dgv = Path.Combine(Path.GetDirectoryName(d), "dgv-test"), ms = Path.Combine(dgv, @"MS\x86"), oldRoot = settings.Get("dgv.root");
+            Directory.CreateDirectory(ms); File.Copy(@"C:\Windows\SysWOW64\notepad.exe", Path.Combine(ms, "D3D9.dll")); File.WriteAllText(Path.Combine(dgv, "dgVoodoo.conf"), "[General]\r\nOutputAPI = bestavailable\r\n[DirectX]\r\nVRAM = 256\r\n");
+            settings.Set("dgv.root", dgv);
+            ToDgVoodoo(g);
+            Must(!Dxvk.Active(g) && Bundle.Active(g) && Components.SameFile(Path.Combine(d, "d3d9.dll"), Path.Combine(ms, "D3D9.dll")) && File.Exists(Path.Combine(d, "dgVoodoo.conf")) && !Dxvk.Preferred(g, settings), "Reserve: dgVoodoo2 übernimmt, ReShade mit MFG bleibt an");
+            Legacy.RemoveDgVoodoo(g, log);
+            Must(Equal(before, Snap(d)), "Reserve entfernt: alles wieder wie vorher");
+            settings.Set("dgv.root", oldRoot); settings.Set("upd.repo", repo); settings.Set(Dxvk.WayKey(g), ""); Directory.Delete(dgv, true);
             // 64-Bit: ReShade liegt als d3d9.dll und macht Platz
             g.Is32 = false; string p = Path.Combine(d, "d3d9.dll"), x = Path.Combine(d, "dxgi.dll"), keep = Path.Combine(Path.GetDirectoryName(d), "keep.dll");
             File.Move(x, keep); File.Copy(settings.Get("rs.dll"), p);

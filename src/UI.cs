@@ -187,9 +187,9 @@ namespace MFGUnlockManager
             if (g.Is32 && !g.FeedPresent)
             {
                 bool dgv = Legacy.NeedsDgVoodoo(g);
-                s.State = St.Ready; s.Short = dgv ? "32-Bit · " + g.Api + " · dgVoodoo2 + Helfer" : "32-Bit · Feeder mit Helfer";
+                s.State = St.Ready; s.Short = dgv ? "32-Bit · " + g.Api + (g.DgvWay ? " · dgVoodoo2 + Helfer" : " · DXVK + Helfer") : "32-Bit · Feeder mit Helfer";
                 s.Title = "BEREIT FÜR DLSS 5 (32-BIT)";
-                s.Detail = (dgv ? "dgVoodoo2 übersetzt " + g.Api + " nach Direct3D 11, " : "") + "der Feeder läuft im Spiel, DLSS 5 im 64-Bit-Helfer (host64). „DLSS 5 einrichten“ legt alles automatisch an.";
+                s.Detail = (dgv ? (g.DgvWay ? "dgVoodoo2 übersetzt " + g.Api + " nach Direct3D 11, " : "DXVK übersetzt " + g.Api + " nach Vulkan, ") : "") + "der Feeder läuft im Spiel, DLSS 5 im 64-Bit-Helfer (host64). „DLSS 5 einrichten“ legt alles automatisch an.";
                 s.Color = Theme.Blue;
                 return s;
             }
@@ -215,7 +215,7 @@ namespace MFGUnlockManager
                 if (!Directory.Exists(h) || Directory.GetFiles(h, "*.addon64").Length == 0) miss.Add("Consumer (host64)");
                 if (!File.Exists(Path.Combine(h, "nvngx_dlssnr.dll"))) miss.Add("nvngx_dlssnr (host64)");
                 if (!File.Exists(Path.Combine(h, "nvngx_dlss.dll"))) miss.Add("nvngx_dlss (host64)");
-                if (Legacy.NeedsDgVoodoo(g) && !Legacy.HasDgVoodoo(g.ExeDir)) miss.Add("dgVoodoo2");
+                if (Legacy.NeedsDgVoodoo(g) && !Legacy.HasDgVoodoo(g.ExeDir)) miss.Add(g.DgvWay ? "dgVoodoo2" : "DXVK");
             }
             else
             {
@@ -845,7 +845,7 @@ namespace MFGUnlockManager
             SetTip(btnMv, "Bewegungsvektoren für den Feeder: LumeniteFX Kernel installieren, DLSS5_MV_PROVIDER=3 setzen und den Kernel vor „DLSS 5 Feed“ einreihen.");
             btnDgv = Btn(det, "dgVoodoo2", 364, 183, 110, 24, OnDgv, Theme.Input, Theme.Teal);
             btnDgv.Visible = false;
-            SetTip(btnDgv, "dgVoodoo2 übersetzt DirectX 8/9 und DirectDraw nach Direct3D 11 – erst damit funktionieren ReShade-Add-ons und der Feeder in älteren Spielen.");
+            SetTip(btnDgv, "DXVK (eigener Build) übersetzt DirectX 8/9 nach Vulkan – erst damit funktionieren ReShade-Add-ons und der Feeder in älteren Spielen.\ndgVoodoo2 (nach Direct3D 11) bleibt als Reserve und für DirectDraw.");
             btnPanel = Btn(det, "Panel im Spiel", 364, 339, 110, 24, OnFeedPanel, Theme.Input, Theme.Purple);
             btnPanel.Visible = false;
             SetTip(btnPanel, "Ältere Spiele (32-Bit, DX9) nutzen den 64-Bit-Helfer des Feeders – sein DLSS-5-Panel erscheint sonst in einem Extra-Fenster.\nHier stellst du ein, dass es per Taste direkt im Spiel eingeblendet wird.");
@@ -1281,6 +1281,7 @@ namespace MFGUnlockManager
                 g.Is32 = b32;
                 g.Analyzed = true;
             }
+            g.DgvWay = g.Is32 && Legacy.NeedsDgVoodoo(g) && !Dxvk.Preferred(g, settings);
             g.WrongProxy = dir != null ? Components.WrongReShadeProxy(g) : null;
             g.NrToggleVk = 0;
             if (g.Consumer == "OptiScaler DLSS-NR")

@@ -1341,6 +1341,7 @@ namespace MFGUnlockManager
                 throw new Exception("Die ReShade-DLL (" + (g.Is32 ? "32" : "64") + "-Bit) ist noch nicht im Tool – bei „Komponenten“ in der Zeile ReShade auf „Update“ klicken.");
             string api = g.Api ?? "";
             string name = Legacy.HasDgVoodoo(g.ExeDir) ? "dxgi.dll" : ReShadeProxyFor(api);   // dgVoodoo gibt D3D11 aus
+            if (name == null && api.Contains("DX8") && Dxvk.Preferred(g, st)) name = "dxgi.dll";   // nur Zwischenablage: DXVK lädt ReShade gleich als Vulkan-Schicht
             if (name == null)
                 throw new Exception((api.Contains("DX8") || api.Contains("DDraw")) ? "DirectX 8 / DirectDraw: ReShade braucht hier zuerst dgVoodoo2 – in der Feeder-Ansicht „DLSS 5 einrichten“ oder „dgVoodoo ▾“ nutzen."
                     : api.Contains("Vulkan") ? "Vulkan-Spiel: ReShade wird hier über den Vulkan-Layer des offiziellen Setups installiert – im Menü von „ReShade“ „Offizielles Setup starten“ wählen."

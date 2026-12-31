@@ -137,7 +137,7 @@ namespace MFGUnlockManager
                         NeedBundle();
                         Bundle.Enable(g, Log);
                     }
-                    try { Dxvk.Enable(g, Log); }
+                    try { Dxvk.Enable(g, Log); settings.Set(Dxvk.WayKey(g), ""); settings.Save(); }
                     catch { if (!had) Bundle.Disable(g, Log); throw; }
                 }
                 else Dxvk.Disable(g, Log);
@@ -148,7 +148,7 @@ namespace MFGUnlockManager
         ToolStripMenuItem DxvkItem(GameEntry g)
         {
             bool on = Dxvk.Active(g);
-            ToolStripMenuItem i = new ToolStripMenuItem(g.Is32 ? "DXVK statt dgVoodoo2 (Vulkan, zum Ausprobieren)" : "DXVK (DirectX 9 über Vulkan)");
+            ToolStripMenuItem i = new ToolStripMenuItem(g.Is32 ? "DXVK statt dgVoodoo2 (Vulkan, empfohlen)" : "DXVK (DirectX 9 über Vulkan)");
             i.Checked = on;
             i.Enabled = !g.Running && (on || (Dxvk.Suits(g) && g.HasReShade && g.AntiCheat == null && settings.Get("upd.repo").Length > 0));
             i.Click += delegate

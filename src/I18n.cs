@@ -1527,6 +1527,16 @@ namespace MFGUnlockManager
             "\n\nZur vorigen Fassung zurück und sie in diesem Spiel festhalten?\n(Es kann auch am Spiel oder am Treiber liegen. Freigeben kannst du sie jederzeit.)", "\n\nGo back to the previous version and keep it in this game?\n(The game or the driver may also be the cause. You can release it at any time.)",
             "Nach dem Update", "After the update",
             "festgehalten", "kept",
+            // ---------------- DXVK als Standard (3.69)
+            "DXVK mit MFG: DirectX 8/9 → Vulkan (eigener Build), dazu „ReShade mit MFG“ mit Menü auf F8", "DXVK mit MFG: DirectX 8/9 → Vulkan (own build), plus \"ReShade mit MFG\" with its menu on F8",
+            "⚠ DXVK mit MFG ließ sich nicht laden (", "⚠ DXVK mit MFG could not be downloaded (",
+            ") – dieses Spiel nimmt dgVoodoo2.", ") – this game uses dgVoodoo2.",
+            "✓ Eingerichtet. Im Spiel: F8 öffnet das Menü, F7 schaltet DLSS 5. Läuft das Spiel mit DXVK nicht, gibt es unter „DXVK ▾“ dgVoodoo2 als Reserve.", "✓ Set up. In the game: F8 opens the menu, F7 toggles DLSS 5. If the game does not run with DXVK, \"DXVK ▾\" offers dgVoodoo2 as a fallback.",
+            "dgVoodoo2 nehmen (Reserve, falls DXVK Probleme macht)", "Use dgVoodoo2 (fallback if DXVK causes problems)",
+            "DXVK statt dgVoodoo2 (Vulkan, empfohlen)", "DXVK instead of dgVoodoo2 (Vulkan, recommended)",
+            "DXVK übersetzt ", "DXVK translates ",
+            " nach Vulkan, ", " to Vulkan, ",
+            "DXVK (eigener Build) übersetzt DirectX 8/9 nach Vulkan – erst damit funktionieren ReShade-Add-ons und der Feeder in älteren Spielen.\ndgVoodoo2 (nach Direct3D 11) bleibt als Reserve und für DirectDraw.", "DXVK (own build) translates DirectX 8/9 to Vulkan – only then do ReShade add-ons and the Feeder work in older games.\ndgVoodoo2 (to Direct3D 11) remains as a fallback and for DirectDraw.",
             // ---------------- einzelne Wörter (nur ganze Wörter)
             "aktiv", "active",
             "Standard", "Default",

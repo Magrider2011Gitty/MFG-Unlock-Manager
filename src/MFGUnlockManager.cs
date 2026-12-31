@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.68";
+        public const string AppVersion = "3.69";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -95,6 +95,7 @@ namespace MFGUnlockManager
         public volatile List<ModItem> Mods = new List<ModItem>();
         public volatile List<ModWarning> ModWarnings = new List<ModWarning>();
         // Festgehaltene Bausteine (Hold.cs) und davon die, für die ein Update wartet
+        public volatile bool DgvWay;   // altes Spiel nimmt dgVoodoo2 statt DXVK (Reserve oder schon so eingerichtet)
         public volatile List<string> Held = new List<string>(), HeldBack = new List<string>();
         // Addons, die neben der EXE liegen, obwohl ReShade über AddonPath woanders sucht → werden NICHT geladen
         public List<string> StrayAddons = new List<string>();

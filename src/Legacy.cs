@@ -234,15 +234,18 @@ namespace MFGUnlockManager
             Dictionary<string, string> man = Util.ReadManifest(exeDir);
             say("32-Bit-Spiel · Grafik-API " + (string.IsNullOrEmpty(g.Api) ? "?" : g.Api) + " → Feeder mit 64-Bit-Helfer (host64)");
 
-            // 1. dgVoodoo2 für D3D8/9/DDraw
-            if (NeedsDgVoodoo(g) && !HasDgVoodoo(exeDir)) InstallDgVoodoo(g, st, man, say, log, dry);
+            // 1. DXVK (kommt nach der Einrichtung dazu, siehe Feeder32Setup) oder dgVoodoo2 für D3D8/9/DDraw
+            bool viaDxvk = NeedsDgVoodoo(g) && Dxvk.Preferred(g, st);
+            if (viaDxvk) { if (dry) say("DXVK mit MFG: DirectX 8/9 → Vulkan (eigener Build), dazu „ReShade mit MFG“ mit Menü auf F8"); }
+            else if (NeedsDgVoodoo(g) && !HasDgVoodoo(exeDir)) InstallDgVoodoo(g, st, man, say, log, dry);
             else if (HasDgVoodoo(exeDir)) say("dgVoodoo2 ist bereits eingerichtet.");
 
             // 2. ReShade 32-Bit neben das Spiel (bei dgVoodoo als dxgi.dll)
             if (!g.HasReShade || g.WrongProxy != null)
             {
-                if (dry && (NeedsDgVoodoo(g) || !File.Exists(st.Get("rs.dll32"))))
-                    say("ReShade " + (st.Get("rs.ver").Length > 0 ? st.Get("rs.ver") + " " : "") + "(32-Bit, Add-on-Support) als " + (NeedsDgVoodoo(g) ? "dxgi.dll" : Components.ReShadeProxyFor(g.Api) ?? "dxgi.dll"));
+                bool dx11 = NeedsDgVoodoo(g) && !viaDxvk;
+                if (dry && (dx11 || !File.Exists(st.Get("rs.dll32"))))
+                    say("ReShade " + (st.Get("rs.ver").Length > 0 ? st.Get("rs.ver") + " " : "") + "(32-Bit, Add-on-Support) als " + (dx11 ? "dxgi.dll" : Components.ReShadeProxyFor(g.Api) ?? "dxgi.dll"));
                 else Components.InstallReShadeFor(g, st, man, say, dry);
             }
             else say("ReShade ist bereits installiert.");
@@ -324,7 +327,7 @@ namespace MFGUnlockManager
             }
             say("Im Spiel MSAA/Kantenglättung ausschalten – ReShade kann sonst die Tiefe nicht lesen.");
             say("Im Spiel: Pos1 → Bewegungsvektor-Effekt und direkt darunter „DLSS 5 Feed“ aktivieren. Danach unter „Panel im Spiel“ die DLSS-5-Taste festlegen.");
-            if (NeedsDgVoodoo(g)) say("Tipp: Erscheint nichts, unter „dgVoodoo ▾“ das Wasserzeichen einschalten – ist es im Spiel sichtbar, läuft dgVoodoo2.");
+            if (NeedsDgVoodoo(g) && !viaDxvk) say("Tipp: Erscheint nichts, unter „dgVoodoo ▾“ das Wasserzeichen einschalten – ist es im Spiel sichtbar, läuft dgVoodoo2.");
         }
 
         public static int RemoveDgVoodoo(GameEntry g, Action<string> log)
