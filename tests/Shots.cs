@@ -259,6 +259,7 @@ namespace MFGUnlockManager
             string dg = Diagnose(g); Must(StatusInfo.Of(g).Short.Contains("ANR") && dg.Contains("fg=1") && dg.Contains("ANR FG ready") && g.Mods.Any(x => x.Key == "anr" && x.Fixed != null), "Status, Mod-Liste und Diagnose kennen ANR");
             string at = settings.Get("anr.tag"); settings.Set("anr.tag", "v9"); RefreshGameState(g); Must(g.Outdated.Contains(Anr.Name), "neue Fassung wird gemeldet");
             UpdateGameCore(g); RefreshGameState(g); Must(!g.Outdated.Contains(Anr.Name) && !Anr.Hud(g) && Anr.Get(ai, "record") == "0", "aktualisiert, Einstellungen bleiben"); settings.Set("anr.tag", at);
+            g.SlVersion = new Version(2, 8, 0, 0); g.SrVersion = new Version(310, 9, 0, 0);   // das Aktualisieren liest die Attrappen neu ein
             AltFg.Enable(g, settings, "fsr", true, log); RefreshGameState(g); Must(g.AltFg == "fsr" && !File.Exists(nr) && !Directory.Exists(Path.Combine(d, "anr")) && !g.AddonInstalled, "Wechsel zu FSR räumt ANR weg");
             AltFg.Disable(g, log); RefreshGameState(g); after = Snap(d);
             foreach (string k in after.Keys.Union(before.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k])) Console.WriteLine("anders: " + k);
