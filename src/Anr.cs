@@ -58,12 +58,12 @@ namespace MFGUnlockManager
             string ini = IniOf(g), keep = File.Exists(ini) ? File.ReadAllText(ini) : null;
             Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
             // Eine neue Fassung bringt andere Rechendateien mit; alte dürfen nicht dazwischen liegen
-            foreach (string f in man.Where(x => x.Value.StartsWith("anr|")).Select(x => x.Key).ToList()) { if (File.Exists(f)) File.Delete(f); man.Remove(f); }
+            foreach (string f in man.Where(x => x.Value.StartsWith("anrdatei|")).Select(x => x.Key).ToList()) { if (File.Exists(f)) File.Delete(f); man.Remove(f); }
             foreach (string rel in Files())
             {
                 string dest = Path.Combine(g.ExeDir, rel);
                 Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                man[dest] = "anr|" + st.Get("anr.tag");
+                man[dest] = "anrdatei|" + st.Get("anr.tag");
                 Util.WriteManifest(g.ExeDir, man);   // vor dem Kopieren: Bricht es ab, findet der Rückweg jede Datei
                 File.Copy(Path.Combine(Pkg, rel), dest, true);
                 Profiles.Accept(dest);
@@ -99,7 +99,7 @@ namespace MFGUnlockManager
 
         public static void Remove(GameEntry g, Dictionary<string, string> man)
         {
-            foreach (string f in man.Where(x => x.Value.StartsWith("anr|")).Select(x => x.Key).ToList()) { if (File.Exists(f)) File.Delete(f); man.Remove(f); }
+            foreach (string f in man.Where(x => x.Value.StartsWith("anrdatei|")).Select(x => x.Key).ToList()) { if (File.Exists(f)) File.Delete(f); man.Remove(f); }
             string d = Path.Combine(g.ExeDir, Sub);
             if (Directory.Exists(d)) Directory.Delete(d, true);   // Einstellungen, Protokolle; der Ordner war vorher nicht da (Why)
         }
@@ -107,7 +107,7 @@ namespace MFGUnlockManager
         public static bool Outdated(GameEntry g, Settings st, Dictionary<string, string> man)
         {
             string v;
-            return Ready && man.TryGetValue(Path.Combine(g.ExeDir, Dll), out v) && v.StartsWith("anr|") && v.Substring(4) != st.Get("anr.tag");
+            return Ready && man.TryGetValue(Path.Combine(g.ExeDir, Dll), out v) && v.StartsWith("anrdatei|") && v.Substring(9) != st.Get("anr.tag");
         }
 
         public static List<string> Describe(GameEntry g)
@@ -115,7 +115,7 @@ namespace MFGUnlockManager
             List<string> r = new List<string>();
             string ini = IniOf(g), d = Path.GetDirectoryName(ini), v;
             Util.ReadManifest(g.ExeDir).TryGetValue(Path.Combine(g.ExeDir, Dll), out v);
-            r.Add("  Fassung " + (v == null ? "?" : v.Substring(4)) + ", anr.ini: " + string.Join(", ", new[] { "fg", "sr", "rr", "record", "overlay" }.Select(k => k + "=" + (Get(ini, k) ?? "fehlt")).ToArray()));
+            r.Add("  Fassung " + (v == null ? "?" : v.Substring(9)) + ", anr.ini: " + string.Join(", ", new[] { "fg", "sr", "rr", "record", "overlay" }.Select(k => k + "=" + (Get(ini, k) ?? "fehlt")).ToArray()));
             FileInfo log = Directory.Exists(d) ? new DirectoryInfo(d).GetFiles("anr-*.log").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault() : null;
             if (log == null) { r.Add("  noch kein ANR-Protokoll – Spiel starten und dort DLSS Frame Generation einschalten."); return r; }
             r.Add("  Protokoll " + log.Name + ":");
