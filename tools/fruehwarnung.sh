@@ -19,6 +19,24 @@ melde() {   # titel text
   if [ -n "$nr" ]; then echo "Issue #$nr gibt es schon: $1"; gh issue comment "$nr" --body "$2" >/dev/null; else gh issue create --title "$1" --body "$2"; fi
 }
 
+# NVIDIAs offizielle DLSS-5-Schnittstelle: Sobald Kopfdatei, Anleitung oder Plug-in öffentlich sind, kann dlss5-eigen fertig werden
+nvidia_dlss5() {
+  local p t f treffer="" titel="Frühwarnung: NVIDIAs DLSS-5-Schnittstelle ist öffentlich"
+  for p in NVIDIA-RTX/Streamline NVIDIA/DLSS; do
+    t=$(mktemp -d)
+    git clone -q --depth 1 --filter=blob:none --no-checkout "https://github.com/$p.git" "$t" 2>/dev/null || { echo "ERG DLSS5: $p nicht erreichbar"; continue; }
+    f=$(git -C "$t" ls-tree -r --name-only HEAD | grep -iE 'dlss_?nr' | head -10); rm -rf "$t"
+    [ -n "$f" ] && treffer+="**$p**"$'\n'"$(sed 's/^/- `/;s/$/`/' <<<"$f")"$'\n'
+  done
+  [ -n "$treffer" ] || { echo "ERG DLSS5: noch nicht öffentlich"; return; }
+  echo "ERG DLSS5: öffentlich"; echo "$treffer"
+  [ -z "$WUNSCH" ] || return
+  [ -z "$(gh issue list --state all --search "in:title \"$titel\"" --json number --jq '.[0].number // empty')" ] && gh issue create --title "$titel" --body "Gefunden:
+$treffer
+Damit lässt sich die eigene DLSS-5-Stufe fertigstellen (siehe \`dlss5-eigen/README.md\`)."
+}
+nvidia_dlss5
+
 rc=0
 while IFS='|' read -r name projekt wf; do
   [ -f ".github/workflows/$wf" ] || continue

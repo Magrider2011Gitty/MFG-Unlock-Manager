@@ -1,0 +1,31 @@
+# Prüft die eigene DLSS-5-Stufe (dlss5-eigen) auf einer Software-Grafikkarte. Es wird nichts veröffentlicht.
+name: Eigene DLSS-5-Stufe
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, bewegung ]
+    paths: [ 'dlss5-eigen/**', '.github/workflows/dlss5-eigen.yml' ]
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: NVIDIAs öffentliche DLSS-Datei holen (nur für die Echtheitsprüfung)
+        shell: bash
+        run: |
+          git clone -q --filter=blob:none --no-checkout --depth 1 https://github.com/NVIDIA/DLSS.git "$RUNNER_TEMP/dlss"
+          cd "$RUNNER_TEMP/dlss"; git sparse-checkout set --no-cone '/include/**' '/lib/Windows_x86_64/rel/**'; git checkout -q
+          cp lib/Windows_x86_64/rel/nvngx_dlss.dll "$GITHUB_WORKSPACE/nv.dll"; ls -l "$GITHUB_WORKSPACE/nv.dll"
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: x64 }
+      - name: Bauen und prüfen
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          cl /nologo /utf-8 /W4 /O2 /MT /EHsc /std:c++17 dlss5-eigen\test\regeln.cpp /Fe:regeln.exe; if ($LASTEXITCODE) { exit 1 }
+          cl /nologo /utf-8 /W4 /wd4324 /wd4189 /O2 /MT /EHsc /std:c++17 /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS "/I$env:RUNNER_TEMP\dlss\include" dlss5-eigen\test\nrtest.cpp /Fe:nrtest.exe; if ($LASTEXITCODE) { exit 1 }
+          .\regeln.exe; if ($LASTEXITCODE) { exit 1 }
+          .\nrtest.exe nv.dll (Get-Command dotnet).Source; Write-Host "CMP Ende $LASTEXITCODE"; exit $LASTEXITCODE
