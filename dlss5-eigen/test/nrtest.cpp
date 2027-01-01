@@ -5,11 +5,13 @@
 #include "../src/mfg_nr_nvidia.hpp"
 #include <d3d12sdklayers.h>
 #include <dxgi1_4.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <string>
 #include <vector>
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")

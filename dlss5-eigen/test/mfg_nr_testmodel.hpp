@@ -4,6 +4,7 @@
 #include "../src/mfg_nr_stage.hpp"
 #include <d3dcompiler.h>
 #include <cstring>
+#include <initializer_list>
 
 struct TestModel : mfg_nr::Model
 {
