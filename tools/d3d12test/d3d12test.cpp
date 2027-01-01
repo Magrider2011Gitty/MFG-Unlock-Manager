@@ -110,6 +110,14 @@ int main(int argc, char **argv)
     while (GetTickCount64() < ende && (schluss == 0 || GetTickCount64() < schluss))
     {
         MSG m; while (PeekMessageA(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageA(&m);
+        // MFG_TASTE=<Nummer>: dreimal kurz drücken, jeweils mit Abstand
+        static const int taste = getenv("MFG_TASTE") != nullptr ? atoi(getenv("MFG_TASTE")) : 0; static int schritt = 0;
+        static const ULONGLONG anfang = GetTickCount64();
+        if (taste != 0 && schritt < 6 && GetTickCount64() > anfang + 4000 + (schritt / 2) * 1500 + (schritt % 2) * 150)
+        {
+            if (schritt % 2 == 0) { SetForegroundWindow(wnd); SetFocus(wnd); }
+            keybd_event(BYTE(taste), BYTE(MapVirtualKeyA(taste, MAPVK_VK_TO_VSC)), schritt % 2 != 0 ? KEYEVENTF_KEYUP : 0, 0); ++schritt;
+        }
         const UINT i = sc->GetCurrentBackBufferIndex();
         al->Reset(); cl->Reset(al, nullptr);
         D3D12_RESOURCE_BARRIER b = {}; b.Transition.pResource = bb[i]; b.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT; b.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;

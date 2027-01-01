@@ -1,0 +1,114 @@
+diff --git a/OptiScaler/hooks/Streamline_Hooks.cpp b/OptiScaler/hooks/Streamline_Hooks.cpp
+index a2900743..b2e40145 100644
+--- a/OptiScaler/hooks/Streamline_Hooks.cpp
++++ b/OptiScaler/hooks/Streamline_Hooks.cpp
+@@ -1767,6 +1767,13 @@ sl::Result StreamlineHooks::sendDlssgOptions(const sl::ViewportHandle& viewport,
+     if (newOptions.numFramesToGenerate > 1 && providerLimit > 0)
+         newOptions.numFramesToGenerate = (uint32_t) std::min((int) newOptions.numFramesToGenerate, providerLimit);
+ 
++    if (dlssgKeyOff.load() && newOptions.mode != sl::DLSSGMode::eOff)
++    {
++        // Kept resources make switching back on quick
++        newOptions.mode = sl::DLSSGMode::eOff;
++        newOptions.flags |= sl::DLSSGFlags::eRetainResourcesWhenOff;
++    }
++
+     state.dlssgLastSetMode = newOptions.mode;
+ 
+     return o_slDLSSGSetOptions(viewport, newOptions);
+@@ -2468,6 +2475,25 @@ void StreamlineHooks::updateDlssgOptions()
+     }
+ }
+ 
++bool StreamlineHooks::toggleDlssgByKey()
++{
++    bool gameWantsIt = false;
++    {
++        std::unique_lock lock(dlssgSendMutex, std::try_to_lock);
++        gameWantsIt = !lock.owns_lock() || lastDlssgOptions.mode != sl::DLSSGMode::eOff;
++    }
++
++    // While the game itself has it off the key only clears our own off, so it runs once the game switches it on
++    const bool on = dlssgKeyOff.load() || !gameWantsIt;
++    dlssgKeyOff = !on;
++
++    if (gameWantsIt)
++        updateDlssgOptions();
++
++    LOG_INFO("MFG: frame generation {} via key, the game has it {}", on ? "ON" : "OFF", gameWantsIt ? "on" : "off");
++    return on;
++}
++
+ // SL INTERPOSER
+ 
+ void StreamlineHooks::unhookInterposer()
+diff --git a/OptiScaler/hooks/Streamline_Hooks.h b/OptiScaler/hooks/Streamline_Hooks.h
+index 5eee24a1..57a8fe64 100644
+--- a/OptiScaler/hooks/Streamline_Hooks.h
++++ b/OptiScaler/hooks/Streamline_Hooks.h
+@@ -144,6 +144,10 @@ class StreamlineHooks
+ 
+     static void updateDlssgOptions();
+ 
++    // FG shortcut with an nvngx replacement: off and back on through the game's own DLSSG options. Works with every
++    // Streamline version, the ratio override needs 2.7.1. Returns whether frames are generated now.
++    static bool toggleDlssgByKey();
++
+     static void unhookInterposer();
+     static void forgetInterposer();
+     static void hookInterposer(HMODULE slInterposer);
+@@ -377,6 +381,9 @@ class StreamlineHooks
+     static inline std::atomic_bool dlssgLimitResendPending = false;
+     static inline std::atomic_bool dlssgMenuResendPending = false;
+ 
++    // Switched off with the FG shortcut
++    static inline std::atomic_bool dlssgKeyOff = false;
++
+     static void populateDlssgMfgMax(const sl::ViewportHandle& viewport);
+ 
+     // eDynamic lets Streamline pick the counts up to its own maximum, a lower provider limit doesn't hold with it
+diff --git a/OptiScaler/menu/menu_common.cpp b/OptiScaler/menu/menu_common.cpp
+index ffe2052b..0b53e14c 100644
+--- a/OptiScaler/menu/menu_common.cpp
++++ b/OptiScaler/menu/menu_common.cpp
+@@ -88,7 +88,6 @@ static ImVec4 SdrColors[ImGuiCol_COUNT];
+ static bool inputMenu = false;
+ static bool inputFG = false;
+ static bool fgHotkeyLeftDefault = false; // FG hotkey temporarily overrode Default (follow game)
+-static int fgHotkeySavedOverride = -1;   // Override DLSSG Ratio with value before Off, -1 = Default
+ static bool inputFps = false;
+ static bool inputFpsCycle = false;
+ #ifdef OPTI_LIMITER_TEST
+@@ -2635,31 +2634,7 @@ void MenuCommon::HandleMenuShortcuts(RenderMenuContext& ctx)
+             // DLSSG via Nvngx - activeFgOutput is NoFG, game's DLSSG is controlled by Override DLSSG Ratio
+             if (state.activeFgInput == FGInput::NvngxFG)
+             {
+-                if (state.dlssgMfgMax.has_value() && state.dlssgMfgMax.value() >= 1)
+-                {
+-                    auto& ratio = config->FGDLSSGOverrideInterpolationCount;
+-                    if (ratio.has_value() && ratio.value() == 0)
+-                    {
+-                        // Off by the override, go back to what it was
+-                        if (fgHotkeySavedOverride > 0)
+-                            ratio = fgHotkeySavedOverride;
+-                        else
+-                            ratio.reset();
+-                        LOG_DEBUG("FG toggle key pressed, DLSSG ratio override back to {}",
+-                                  ratio.has_value() ? std::to_string(ratio.value()) : std::string("Default"));
+-                    }
+-                    else
+-                    {
+-                        fgHotkeySavedOverride = ratio.has_value() ? ratio.value() : -1;
+-                        ratio = 0;
+-                        LOG_DEBUG("FG toggle key pressed, turning DLSSG off with the ratio override");
+-                    }
+-                    StreamlineHooks::updateDlssgOptions();
+-                }
+-                else
+-                {
+-                    LOG_DEBUG("FG toggle key pressed, DLSSG ratio override isn't available yet");
+-                }
++                StreamlineHooks::toggleDlssgByKey();
+             }
+ 
+             else if (state.activeFgInput != FGInput::NoFG && state.activeFgOutput != FGOutput::NoFG &&

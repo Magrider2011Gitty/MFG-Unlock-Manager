@@ -86,6 +86,7 @@ jobs:
           cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:mfg-fxwarm.exe /link d3d11.lib dxgi.lib user32.lib gdi32.lib || exit 1
           cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\d3d12test\d3d12test.cpp /Fe:mfg-d3d12test.exe /link d3d12.lib dxgi.lib user32.lib d3dcompiler.lib || exit 1
           cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /LD tools\renotest\renotest.cpp /Fe:mfg-renotest.dll /link user32.lib || exit 1
+          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /LD tools\renotest\zwischen.cpp /Fe:mfg-zwischen.dll /link user32.lib || exit 1
       - name: Prüfen
         shell: pwsh
         env: { GH_TOKEN: '${{ github.token }}' }

@@ -12,15 +12,18 @@ typedef void (*PFN_Log)(void *, int, const char *); static PFN_Log g_log;
 // Beobachtet die Pipelines (Ereignis 26, init_pipeline): Ab da lässt ReShade gespeicherte Shader des Spiels weg
 static void beobachte(void *, unsigned long long, unsigned, const void *, unsigned long long) {}
 static void av() { __try { *reinterpret_cast<volatile int *>(0x10) = 1; } __except (EXCEPTION_EXECUTE_HANDLER) {} }
+// RENOTEST_VIA=<dll>: Die Tastenabfrage läuft über eine fremde DLL, so wie OptiScaler sich davor hängt
+typedef SHORT (WINAPI *PFN_Key)(int); static PFN_Key g_key = GetAsyncKeyState;
 static DWORD WINAPI lauf(void *)
 {
     bool an = true, unten = false;
+    if (const char *via = getenv("RENOTEST_VIA")) if (HMODULE z = LoadLibraryA(via)) g_key = (PFN_Key)GetProcAddress(z, "Abfrage");
     g_log(g_ich, 3, "DLSS5 Generic: DLSS5 active settings: intensity=1.000000 style=0 enabled=ON");
     if (getenv("RENOTEST_AV") != nullptr) { Sleep(4000); av(); }
     while (!g_ende)
     {
         DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-        const bool jetzt = GetAsyncKeyState(VK_F6) < 0;
+        const bool jetzt = g_key(VK_F6) < 0;
         if (jetzt && !unten) { an = !an; char b[80]; sprintf_s(b, "DLSS5 Generic: NR toggled %s via F6", an ? "ON" : "OFF"); g_log(g_ich, 3, b); }
         unten = jetzt; Sleep(10);
     }
