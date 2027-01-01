@@ -246,6 +246,18 @@ namespace MFGUnlockManager
             });
         }
 
+        // Hilfsdateien der Effekte, danach leere Ordner. Was jemand selbst dort abgelegt hat, bleibt.
+        static void ClearRest(GameEntry g)
+        {
+            Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
+            if (!g.HasReShade) foreach (string p in new[] { "feed", "feedkit", "probe" }) Components.RemoveByPrefix(g.ExeDir, man, p, delegate { });
+            Util.WriteManifest(g.ExeDir, man);
+            string sh = Path.Combine(g.ExeDir, "reshade-shaders");
+            if (!Directory.Exists(sh)) return;
+            foreach (string d in Directory.GetDirectories(sh, "*", SearchOption.AllDirectories).OrderByDescending(x => x.Length).Concat(new[] { sh }))
+                if (!Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d);
+        }
+
         // Reihenfolge wie beim Ausziehen: das zuletzt Übergezogene zuerst
         internal void ClearGame(GameEntry g)
         {
@@ -267,6 +279,7 @@ namespace MFGUnlockManager
             step(g.OptiTag.Length > 0, "OptiScaler", delegate { Components.UninstallOpti(g, Log); });
             step(Bundle.Active(g), Bundle.Name, delegate { List<string> l = PresetLines(g); if (PresetEdit.PictureOn(l)) { PresetEdit.SetPicture(l, false); SavePreset(g, l); } Bundle.Disable(g, Log); });
             step(Util.ReadManifest(g.ExeDir).Values.Any(v => v.StartsWith("rsinst|")), "ReShade", delegate { Components.UninstallReShadeOnly(g, Log); });
+            step(true, "Effekt-Dateien", delegate { ClearRest(g); });
             if (bad.Count > 0) Log("⚠ Nicht entfernt: " + string.Join("; ", bad.ToArray()));
             else Log("✓ " + g.Name + ": alles entfernt, was dieses Tool eingerichtet hat.");
         }

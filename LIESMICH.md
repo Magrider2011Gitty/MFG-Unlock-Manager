@@ -134,7 +134,8 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 - **Einfache Ansicht** (neuer Standard): pro Spiel ein paar große Schalter in Alltagssprache statt aller Einzelheiten. Oben im Fenster schaltet „Einfach / Profi“ um, die Profi-Ansicht zeigt alles wie bisher.
 - **Zwei Gruppen:** „Frei – läuft auf jeder Grafikkarte“ (Bildverbesserung, FSR, XeSS, ANR, DXVK) und „Nur mit NVIDIA-Grafikkarte“ (MFG, DLSS 5). Was im gewählten Spiel oder mit der eigenen Karte nicht geht, steht grau darunter, mit Grund.
 - **Bildverbesserung mit einem Klick:** Das Tool richtet ReShade mit MFG bei Bedarf gleich mit ein.
-- **Alles aus diesem Spiel entfernen:** nimmt alles heraus, was das Tool eingerichtet hat. Mods und Dateien anderer Programme bleiben, ebenso der Ordner `reshade-shaders` und Einstellungsdateien.
+- **Alles aus diesem Spiel entfernen:** nimmt alles heraus, was das Tool eingerichtet hat. Mods und Dateien anderer Programme bleiben, ebenso selbst abgelegte Effekte.
+- **Behoben:** War OptiScaler zwischendurch eingebaut, ließ sich das vom Tool installierte ReShade danach nicht mehr entfernen.
 - **Karten von AMD und Intel** werden erkannt. Statt „nicht unterstützt“ steht dort, was mit ihnen geht.
 - In der Profi-Ansicht tragen die Bausteine ein Schild: „NVIDIA“ oder „JEDE GPU“.
 - Spiele mit Anti-Cheat sind in der einfachen Ansicht gesperrt.
