@@ -255,6 +255,7 @@ namespace MFGUnlockManager
             Must(g.AltFg == "anr" && !g.AddonInstalled && g.OptiInstalled && Components.IsPe64(Path.Combine(nd, "nvngx_dlssg.dll")) && Components.IsOptiFile(rs) && Bundle.IsBundleFile(Path.Combine(d, "ReShade64.dll")) && !File.Exists(nr), "ANR über unseren OptiScaler, Addon pausiert, ReShade mit MFG bleibt");
             Must(Ini.Read(ini, "FrameGen", "FGNvngxReplacement") == "Apex Neural Rendering" && Ini.Read(ini, "FrameGen", "FGInput") == "nvngxfg" && Ini.Read(ini, "Upscalers", "Dx12Upscaler") == "dlss" && Ini.Read(ini, "Plugins", "LoadReshade") == "true", "OptiScaler.ini: nur die Frame Generation über ANR");
             Must(Anr.Get(ai, "record") == "0" && Anr.Get(ai, "record_key") == "" && Anr.Get(ai, "capture_key") == "", "F6 und F7 frei");
+            Must(Ini.Read(Path.Combine(d, "OptiScaler.ini"), "Menu", "FGShortcutKey") == "0x7A" && Ini.Read(Path.Combine(d, "OptiScaler.ini"), "Log", "LogLevel") == "2", "F11 schaltet ANR, kleines Protokoll");
             Must(!g.Outdated.Contains("OptiScaler") && !g.Outdated.Contains(Anr.Name) && Anr.Seen(g) == 0, "nichts veraltet, noch nicht gespielt");
             File.SetLastWriteTimeUtc(ai, DateTime.UtcNow.AddHours(-1)); File.WriteAllText(Path.Combine(d, "ReShade.log"), "x"); RefreshGameState(g);
             Must(Anr.Seen(g) == -1 && StatusInfo.Of(g).Short == "ANR nicht geladen" && Diagnose(g).Contains("NICHT geladen"), "nicht geladen wird ehrlich gemeldet");

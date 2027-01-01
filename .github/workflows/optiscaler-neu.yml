@@ -77,7 +77,7 @@ jobs:
             $r2 = Lauf 'l12-ohne' 'leer12.exe' '5' $false $false; $env:MFG_TASTE = '122'; $r3 = Lauf 'l12-anr' 'leer12.exe' '12' $true $true; Remove-Item env:MFG_TASTE
             Write-Host "CMP D3D12 ohne=$r2 mit ANR=$r3"; Soll ($r2 -eq $r3) 'D3D12 mit ANR-Ordner läuft genau wie ohne'
             $t = @(Get-ChildItem l12-anr -Recurse -Filter OptiScaler.log | Get-Content | Select-String 'MFG: frame generation (ON|OFF) via key' | ForEach-Object { $_.Matches[0].Groups[1].Value }) -join ','
-            Write-Host "CMP F11: $t"; Soll ($t -eq 'OFF,ON,OFF') 'F11 schaltet die Zwischenbilder aus und wieder ein'
+            Write-Host "CMP F11: $t"; Soll ($t -eq 'ON,ON,ON') 'F11 kommt an; ohne Frame Generation im Spiel bleibt nichts Verstecktes ausgeschaltet'
           }
           foreach ($n in 'l-eigen', 'l12-anr') {
             Get-ChildItem $n -Recurse -Filter '*.log' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "CMP Log $($_.FullName) $($_.Length)"

@@ -99,6 +99,11 @@ namespace MFGUnlockManager
             else { Set(ini, "record", "0"); Set(ini, "record_key", ""); Set(ini, "capture_key", ""); }   // F6 und F7 starten dort Aufnahmen (viele GB), bei uns schalten sie DLSS 5
             File.SetLastWriteTimeUtc(ini, DateTime.UtcNow);   // ab hier zählt der nächste Lauf (Seen)
             Profiles.Accept(ini);
+            // F11 schaltet die Zwischenbilder (ANRs eigene Tasten sind hinter OptiScaler ohne Wirkung); eine selbst gewählte Taste bleibt.
+            // Das Protokoll schreibt sonst jedes Bild mit (über 20 MB in drei Minuten).
+            foreach (string[] k in new[] { new[] { "Menu", "FGShortcutKey", "0x7A" }, new[] { "Log", "LogLevel", "2" } })
+                if (Ini.Read(oi, k[0], k[1]) == "auto") Ini.Write(oi, k[0], k[1], k[2], true);
+            Profiles.Accept(oi);
             if (fresh)
             {
                 // Nur die Frame Generation; Hochskalieren bleibt bei NVIDIA, damit DLSS 5 (RenoDX) dort weiter ansetzt

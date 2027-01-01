@@ -61,7 +61,7 @@ namespace MFGUnlockManager
             r.Add(new EasyItem { Key = "xess", Free = true, Frames = true, Name = "Mehr Bilder mit XeSS", By = "Intel", Cards = "jede Karte",
                 What = "Wie FSR, aber mit Intels Technik. Gut zum Vergleichen.", On = f.AltFg == "xess", Why = ac ?? f.AltWhy, Note = "2x" });
             r.Add(new EasyItem { Key = "anr", Free = true, Frames = true, Name = "Mehr Bilder mit ANR", By = "Apex Compute, Beta", Cards = "fast jede Karte",
-                What = f.OnlyTwo ? "Ein neuronales Netz rechnet die Zwischenbilder. In diesem Spiel 2x." : "Ein neuronales Netz rechnet bis zu fünf Zwischenbilder dazu.", On = f.AltFg == "anr",
+                What = f.AltFg == "anr" ? "DLSS Frame Generation im Spiel einschalten. F11 schaltet die Zwischenbilder aus und ein." : f.OnlyTwo ? "Ein neuronales Netz rechnet die Zwischenbilder. In diesem Spiel 2x." : "Ein neuronales Netz rechnet bis zu fünf Zwischenbilder dazu.", On = f.AltFg == "anr",
                 Why = ac ?? f.AnrWhy, Note = f.OnlyTwo ? "2x" : "bis 6x" });
             if (f.DxvkSuits || f.DxvkOn)
                 r.Add(new EasyItem { Key = "dxvk", Free = true, Name = "Altes Spiel modern machen", By = "DXVK, offen", Cards = "jede Karte",

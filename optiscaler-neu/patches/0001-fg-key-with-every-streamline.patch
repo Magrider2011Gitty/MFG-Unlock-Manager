@@ -1,5 +1,5 @@
 diff --git a/OptiScaler/hooks/Streamline_Hooks.cpp b/OptiScaler/hooks/Streamline_Hooks.cpp
-index a2900743..17f44f8a 100644
+index a2900743..b2e40145 100644
 --- a/OptiScaler/hooks/Streamline_Hooks.cpp
 +++ b/OptiScaler/hooks/Streamline_Hooks.cpp
 @@ -1767,6 +1767,13 @@ sl::Result StreamlineHooks::sendDlssgOptions(const sl::ViewportHandle& viewport,
@@ -22,15 +22,15 @@ index a2900743..17f44f8a 100644
  
 +bool StreamlineHooks::toggleDlssgByKey()
 +{
-+    const bool on = dlssgKeyOff.load();
-+    dlssgKeyOff = !on;
-+
-+    // Nothing to send again while the game itself has it off or didn't set it up yet
 +    bool gameWantsIt = false;
 +    {
 +        std::unique_lock lock(dlssgSendMutex, std::try_to_lock);
 +        gameWantsIt = !lock.owns_lock() || lastDlssgOptions.mode != sl::DLSSGMode::eOff;
 +    }
++
++    // While the game itself has it off the key only clears our own off, so it runs once the game switches it on
++    const bool on = dlssgKeyOff.load() || !gameWantsIt;
++    dlssgKeyOff = !on;
 +
 +    if (gameWantsIt)
 +        updateDlssgOptions();

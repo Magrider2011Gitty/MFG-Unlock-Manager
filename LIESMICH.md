@@ -130,6 +130,11 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.77 – DLSS 5 im F8-Menü und F11 für ANR
+- **Behoben:** Lief ANR (also OptiScaler) zusammen mit DLSS 5, blieb der Schalter im F8-Menü ohne Wirkung und nur F6 half. ReShade mit MFG r10 findet RenoDX jetzt auch dann.
+- **F11 schaltet ANR:** Zwischenbilder aus und wieder an, im laufenden Spiel und auch in Spielen mit älterem Streamline wie Red Dead Redemption (OptiScaler für ANR r2). Eine Einblendung zeigt den Zustand. Wer in der OptiScaler.ini selbst eine Taste gewählt hat, behält sie.
+- Das Protokoll von OptiScaler bleibt bei ANR klein. Vorher kamen über 20 MB in drei Minuten zusammen.
+
 ## Änderungen in 3.76 – Neuere Karten in der einfachen Ansicht
 - Karten nach der RTX 50 (z. B. eine künftige RTX 60) werden richtig eingeordnet. DLSS 5 heißt dort jetzt „ab RTX 40“.
 

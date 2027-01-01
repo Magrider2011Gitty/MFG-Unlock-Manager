@@ -433,7 +433,7 @@ namespace MFGUnlockManager
                 sb.AppendLine("  ✗ Das Spiel nutzt MSAA – ReShade kann diese Tiefe nicht lesen. Im Spiel Kantenglättung/MSAA ausschalten (DLSS glättet selbst, das kostet nichts).");
             if (Regex.IsMatch(gpuText, @"RTX\s*40\d\d"))
                 sb.AppendLine("  → RTX 40: Das Neural-Modell läuft offiziell nur auf RTX 50 – nötig ist eine angepasste nvngx_dlssnr.dll.");
-            if (Components.StockOptiScaler(g) && (g.FeedPresent || g.Consumer != null))
+            if (Components.StockOptiScaler(g) && g.AltFg != "anr" && (g.FeedPresent || g.Consumer != null))
                 sb.AppendLine("  → Normales OptiScaler ist installiert. Der Feeder funktioniert damit nicht; bei Problemen mit DLSS 5 OptiScaler testweise entfernen.");
 
             sb.AppendLine();
