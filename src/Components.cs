@@ -495,7 +495,7 @@ namespace MFGUnlockManager
         // plan != null → nur beschreiben, nichts ändern (Vorschau)
         public static void InstallOpti(GameEntry g, Settings st, string proxyWanted, Action<string> log, List<string> plan)
         {
-            if (g.AltFg == "anr") throw new Exception("OptiScaler gehört hier zu ANR. Erst „Frame Generation ohne MFG-Addon“ › „Zurück zum vorherigen Stand“.");
+            if (AltFg.Mode(Util.ReadManifest(g.ExeDir)) == "anr") throw new Exception("OptiScaler gehört hier zu ANR. Erst „Frame Generation ohne MFG-Addon“ › „Zurück zum vorherigen Stand“.");
             InstallOptiFrom(g, st.Get("opti.root"), st.Get("opti.tag"), proxyWanted, log, plan);
         }
         public static void InstallOptiFrom(GameEntry g, string pkg, string tag, string proxyWanted, Action<string> log, List<string> plan)
