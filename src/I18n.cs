@@ -1650,6 +1650,7 @@ namespace MFGUnlockManager
             "✓ Alles bereit", "✓ All ready",
             "Wird noch geladen …", "Still downloading …",
             "Bild", "Picture",
+            "dem Spiel fehlt DLSS Frame Generation", "the game has no DLSS Frame Generation",
             "FREI – LÄUFT AUF JEDER GRAFIKKARTE", "FREE – RUNS ON ANY GRAPHICS CARD",
             "NUR MIT NVIDIA-GRAFIKKARTE", "NVIDIA GRAPHICS CARD ONLY",
             "Läuft auf jeder Grafikkarte, auch von AMD und Intel.", "Runs on any graphics card, including AMD and Intel.",
