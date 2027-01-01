@@ -142,7 +142,7 @@ namespace MFGUnlockManager
                 }
                 else Dxvk.Disable(g, Log);
                 Ui(delegate { ScanGame(g, false); RefreshList(g.Root); });
-            }, null);
+            }, EasyError);
         }
 
         ToolStripMenuItem DxvkItem(GameEntry g)

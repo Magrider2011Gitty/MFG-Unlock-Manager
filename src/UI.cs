@@ -531,7 +531,7 @@ namespace MFGUnlockManager
         DarkListView lv;
         ComboBox cmbView;
         bool analyzing;
-        int ViewMode { get { return cmbView == null ? 0 : Math.Min(cmbView.SelectedIndex, 2); } }
+        int ViewMode { get { return easy ? 2 : cmbView == null ? 0 : Math.Min(cmbView.SelectedIndex, 2); } }
         TextBox txtFilter, txtLog;
         Button btnScan, btnInstall, btnIni, btnUninstall, btnRsGame, btnGameUpd;
         Label lblTitle, lblSub, lblExe;
@@ -583,6 +583,7 @@ namespace MFGUnlockManager
             chkRsGames.Checked = settings.Get("rsGames") == "1";
             UpdateFiles();
             InitLayout();
+            ApplyEasy();
             UpdateDetail();
             ApplyLanguage();
 
@@ -676,6 +677,13 @@ namespace MFGUnlockManager
             return c;
         }
 
+        // Kennzeichnung der Bausteine: an NVIDIA gebunden oder auf jeder Karte nutzbar
+        void CardTag(int y, bool nvidia)
+        {
+            Label l = Lbl(files, nvidia ? "NVIDIA" : "JEDE GPU", 148, y, 56, 26, Theme.Tag, nvidia ? Theme.Accent : Theme.Teal);
+            SetTip(l, nvidia ? "Nur mit NVIDIA-Grafikkarte nutzbar." : "Läuft auf jeder Grafikkarte, auch von AMD und Intel.");
+        }
+
         void BuildUi()
         {
             // --- Kopfzeile
@@ -763,20 +771,23 @@ namespace MFGUnlockManager
 
             fAddonIcon = Lbl(files, "", 14, 34, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "MFG-Addon", 38, 34, 110, 26, Theme.Bold, Theme.Text);
-            fAddonInfo = Lbl(files, "", 150, 34, 335, 26, Theme.Small, Theme.Muted);
+            CardTag(34, true);
+            fAddonInfo = Lbl(files, "", 206, 34, 279, 26, Theme.Small, Theme.Muted);
             Sec(files, "Update", 490, 34, 95, 26, OnAddonDownload);
             Sec(files, "Wählen…", 590, 34, 60, 26, OnAddonPick);
 
             fDllIcon = Lbl(files, "", 14, 62, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "nvngx_dlssg.dll", 38, 62, 110, 26, Theme.Bold, Theme.Text);
-            fDllInfo = Lbl(files, "", 150, 62, 235, 26, Theme.Small, Theme.Muted);
+            CardTag(62, true);
+            fDllInfo = Lbl(files, "", 206, 62, 179, 26, Theme.Small, Theme.Muted);
             Sec(files, "Update", 390, 62, 95, 26, OnDllDownload);
             Sec(files, "Aus Bibliothek", 490, 62, 95, 26, OnDllFromLibrary);
             Sec(files, "Wählen…", 590, 62, 60, 26, OnDllPick);
 
             fOptiIcon = Lbl(files, "", 14, 90, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "OptiScaler", 38, 90, 110, 26, Theme.Bold, Theme.Text);
-            fOptiInfo = Lbl(files, "", 150, 90, 215, 26, Theme.Small, Theme.Muted);
+            CardTag(90, false);
+            fOptiInfo = Lbl(files, "", 206, 90, 159, 26, Theme.Small, Theme.Muted);
             cmbChannel = Combo(files, 370, 91, 115, new object[] { "Stabil", "Nightly", "Selbst gebaut" }, settings.Get("optiNightly") == "1" ? 1 : settings.Get("optiNightly") == "2" ? 2 : 0);
             cmbChannel.SelectedIndexChanged += delegate { settings.Set("optiNightly", cmbChannel.SelectedIndex.ToString()); settings.Save(); };
             Sec(files, "Update", 490, 90, 95, 26, delegate { CheckUpdates(); });
@@ -784,24 +795,28 @@ namespace MFGUnlockManager
 
             fRsIcon = Lbl(files, "", 14, 118, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "ReShade", 38, 118, 110, 26, Theme.Bold, Theme.Text);
-            fRsInfo = Lbl(files, "", 150, 118, 335, 26, Theme.Small, Theme.Muted);
+            CardTag(118, false);
+            fRsInfo = Lbl(files, "", 206, 118, 279, 26, Theme.Small, Theme.Muted);
             Sec(files, "Setup starten", 490, 118, 160, 26, OnReShade);
 
             fFeedIcon = Lbl(files, "", 14, 146, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "DLSS5-Feeder", 38, 146, 110, 26, Theme.Bold, Theme.Text);
-            fFeedInfo = Lbl(files, "", 150, 146, 335, 26, Theme.Small, Theme.Muted);
+            CardTag(146, true);
+            fFeedInfo = Lbl(files, "", 206, 146, 279, 26, Theme.Small, Theme.Muted);
             Sec(files, "Update", 490, 146, 95, 26, delegate { CheckUpdates(); });
             Sec(files, "Seite", 590, 146, 60, 26, delegate { Process.Start("https://github.com/" + Components.FeedRepo + "/releases"); });
 
             fBridgeIcon = Lbl(files, "", 14, 174, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "DLSS5-Bridge", 38, 174, 110, 26, Theme.Bold, Theme.Text);
-            fBridgeInfo = Lbl(files, "", 150, 174, 335, 26, Theme.Small, Theme.Muted);
+            CardTag(174, true);
+            fBridgeInfo = Lbl(files, "", 206, 174, 279, 26, Theme.Small, Theme.Muted);
             Sec(files, "Update", 490, 174, 95, 26, delegate { CheckUpdates(); });
             Sec(files, "Seite", 590, 174, 60, 26, delegate { Process.Start("https://github.com/" + Components.BridgeRepo + "/releases"); });
 
             fRdxIcon = Lbl(files, "", 14, 202, 22, 26, Theme.Symbol, Theme.Gray);
             Lbl(files, "RenoDX DLSS5", 38, 202, 110, 26, Theme.Bold, Theme.Text);
-            fRdxInfo = Lbl(files, "", 150, 202, 235, 26, Theme.Small, Theme.Muted);
+            CardTag(202, true);
+            fRdxInfo = Lbl(files, "", 206, 202, 179, 26, Theme.Small, Theme.Muted);
             string pin = settings.Get("rdx.pin");
             cmbRdxPin = Combo(files, 390, 203, 95, new object[] { "Neueste", "4.70", "4.55" }, pin == "4.70" ? 1 : pin == "4.55" ? 2 : 0);
             SetTip(cmbRdxPin, "Neueste = jeweils aktuelles RenoDX-DLSS5-Release.\n4.70 / 4.55 = ältere, bewährte Builds (z. B. falls neuere Builds mit deinem Treiber abstürzen).");
@@ -922,6 +937,8 @@ namespace MFGUnlockManager
             btnUninstall = Btn(det, "Deinstallieren", 354, 538, 120, 40, OnUninstall, Theme.Input, Theme.Red);
             btnUninstall.FlatAppearance.BorderColor = Color.FromArgb(120, Theme.Red);
 
+            BuildEasy();
+
             // --- Protokoll
             logCard = new Card(null);
             logCard.Location = new Point(16, 690); logCard.Size = new Size(1168, 96);
@@ -947,7 +964,7 @@ namespace MFGUnlockManager
             TextRenderer.DrawText(g, "MFG Unlock Manager", Theme.Title, new Point(22, 10), Theme.Text);
             string vt = VersionText();
             verRect.Width = Theme.Pill(g, vt, toolUpdate != null ? Theme.Amber : Theme.Accent, verRect.X, verRect.Y + 10, false, false);
-            TextRenderer.DrawText(g, I18n.T("Multi Frame Generation für RTX 40  ·  " + gpuText + (driverText.Length > 0 ? "  ·  " + driverText + (DriverIssues(null).Count > 0 ? " ⚠" : "") : "") + (scanText.Length > 0 ? "  ·  " + scanText : "")), Theme.Small, new Point(24, 42), Theme.Muted);
+            TextRenderer.DrawText(g, I18n.T((easy ? "Deine Grafikkarte: " : "") + gpuText + (driverText.Length > 0 ? "  ·  " + driverText + (DriverIssues(null).Count > 0 ? " ⚠" : "") : "") + (scanText.Length > 0 ? "  ·  " + scanText : "")), Theme.Small, new Point(24, 42), Theme.Muted);
 
             // --- Komponenten-Chips (untere Reihe): sofort sichtbar, welche Version bereitliegt
             int cx = header.Width - 16;
@@ -957,6 +974,7 @@ namespace MFGUnlockManager
                 new[] { "ReShade", settings.Get("rs.ver"), settings.Get("rs.ver").Length > 0 ? "1" : "0", "ReShade" },
                 new[] { "Feeder", settings.Get("feed.tag"), settings.Get("feed.tag").Length > 0 ? "1" : "0", "DLSS5-Feeder" },
                 new[] { "Bridge", settings.Get("bridge.tag"), settings.Get("bridge.tag").Length > 0 ? "1" : "0", "DLSS5-Bridge" } };
+            if (easy) comps = new string[0][];
             for (int i = comps.Length - 1; i >= 0; i--)
             {
                 string ver = comps[i][1].Replace("nightly ", "N ").Replace("eigen ", "E ");
@@ -970,10 +988,13 @@ namespace MFGUnlockManager
                 Theme.Pill(g, txt, cc, cx, 53, false, false);
                 cx -= 6;
             }
+            if (!easy || checking)
+            {
             string chk = checking ? "⟳ prüfe …" : lastCheck == DateTime.MinValue ? "⟳ –" : "⟳ " + lastCheck.ToString("HH:mm");
             Size csz = TextRenderer.MeasureText(g, chk, Theme.SmallBold, Size.Empty, TextFormatFlags.NoPadding);
             cx -= csz.Width + 20;
             Theme.Pill(g, chk, checking ? Theme.Amber : Theme.Gray, cx, 53, false, false);
+            }
 
             int x = header.Width - 16, cy = 22;
             string[] t = { cntUpd + " Updates", cntFg + " mit FG", cntInstalled + " installiert", cntActive + " aktiv", cntNr + " DLSS 5" };
@@ -981,6 +1002,7 @@ namespace MFGUnlockManager
             bool[] dot = { false, false, false, true, true };
             for (int i = 0; i < 5; i++)
             {
+                if (easy && (i == 1 || i == 2 || (i == 0 ? cntUpd : i == 3 ? cntActive : cntNr) == 0)) continue;
                 Size ts = TextRenderer.MeasureText(g, t[i], Theme.SmallBold, Size.Empty, TextFormatFlags.NoPadding);
                 int w = ts.Width + 20 + (dot[i] ? 12 : 0);
                 x -= w;
@@ -1006,7 +1028,7 @@ namespace MFGUnlockManager
             Color bg = e.Item.Selected ? Theme.Selection : (e.ItemIndex % 2 == 0 ? Theme.Card : Theme.CardAlt);
             using (SolidBrush b = new SolidBrush(bg)) e.Graphics.FillRectangle(b, r);
 
-            StatusInfo s = StatusFor(g);
+            StatusInfo s = easy ? EasyStatus(g) : StatusFor(g);
             if (e.ColumnIndex == 0)
             {
                 // farbiger Streifen links = Status auf einen Blick
@@ -1019,10 +1041,10 @@ namespace MFGUnlockManager
                 else using (SolidBrush cb = new SolidBrush(Theme.Input)) e.Graphics.FillRectangle(cb, cr);
                 Color tc = s.State == St.NoFg ? Theme.Muted : Theme.Text;
                 List<KeyValuePair<string, Color>> tags = new List<KeyValuePair<string, Color>>();
-                if (g.AntiCheat != null) tags.Add(new KeyValuePair<string, Color>("AC", Theme.Red));
-                if (g.Outdated.Count > 0) tags.Add(new KeyValuePair<string, Color>("↑" + g.Outdated.Count, Theme.Amber));
-                if (g.HasDlss5) tags.Add(new KeyValuePair<string, Color>("DLSS5", Theme.Purple));
-                bool two = g.Mods.Any(m => !m.Part || m.Short.Length > 0);
+                if (g.AntiCheat != null) tags.Add(new KeyValuePair<string, Color>(easy ? "Anti-Cheat" : "AC", Theme.Red));
+                if (g.Outdated.Count > 0) tags.Add(new KeyValuePair<string, Color>(easy ? "Update" : "↑" + g.Outdated.Count, Theme.Amber));
+                if (g.HasDlss5 && !easy) tags.Add(new KeyValuePair<string, Color>("DLSS5", Theme.Purple));
+                bool two = !easy && g.Mods.Any(m => !m.Part || m.Short.Length > 0);
                 int ny = two ? r.Y + 14 : r.Y + r.Height / 2;
                 int tx = r.Right - 4;
                 e.Graphics.SetClip(r);
@@ -1040,6 +1062,7 @@ namespace MFGUnlockManager
             }
             else if (e.ColumnIndex == 3)
             {
+                if (easy && s.Short.Length == 0) TextRenderer.DrawText(e.Graphics, "–", Theme.Body, new Rectangle(r.X + 10, r.Y, r.Width - 12, r.Height), Theme.Gray, TextFormatFlags.VerticalCenter);
                 if (s.Short.Length > 0)
                 {
                     bool live = s.State == St.Active || s.State == St.Starting || s.State == St.Error;
@@ -1118,20 +1141,24 @@ namespace MFGUnlockManager
         {
             try
             {
-                List<string> names = new List<string>();
+                List<string> names = new List<string>(), every = new List<string>();
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher("SELECT Name FROM Win32_VideoController"))
                     foreach (ManagementObject mo in s.Get())
                     {
                         object n = mo["Name"];
-                        if (n != null && n.ToString().IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0) names.Add(n.ToString());
+                        if (n == null) continue;
+                        every.Add(n.ToString());
+                        if (n.ToString().IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0) names.Add(n.ToString());
                     }
                 string all = string.Join(", ", names.ToArray());
                 bool ada = Regex.IsMatch(all, @"RTX\s*40\d\d");
-                Ui(delegate { gpuText = (all.Length > 0 ? all : "keine NVIDIA-GPU") + (ada ? "  ✓" : "  – nicht unterstützt"); header.Invalidate(); });
+                Gpu kind = EasyRule.Detect(every);
+                string shown = all.Length > 0 ? all : kind == Gpu.Amd || kind == Gpu.Intel ? every.First(x => EasyRule.Detect(new[] { x }) == kind) : "keine bekannte Grafikkarte";
+                Ui(delegate { gpuKind = kind; gpuText = shown + (kind == Gpu.Unknown ? "" : "  –  " + EasyRule.Summary(kind)); header.Invalidate(); lv.Invalidate(); UpdateDetail(); });
                 // Treiberzeile folgt in CheckDriver()
-                Log("GPU: " + (all.Length > 0 ? all : "keine NVIDIA-GPU erkannt"));
+                Log("GPU: " + shown);
                 CheckDriver();
-                if (!ada) Log("HINWEIS: Keine RTX 40 erkannt. Das Addon ist nur für RTX 40 (Ada) gedacht – RTX 50 kann MFG nativ, RTX 30 wird nicht unterstützt.");
+                if (!ada) Log("Hinweis: Keine RTX 40 erkannt. Die freien Mittel (Bildverbesserung, FSR, XeSS, ANR, DXVK) gehen trotzdem. Nur das MFG-Addon ist für RTX 40 gedacht; RTX 50 kann MFG ohne dieses Tool.");
             }
             catch (Exception ex) { Log("GPU-Erkennung fehlgeschlagen: " + ex.Message); }
         }
@@ -1212,6 +1239,7 @@ namespace MFGUnlockManager
         void RefreshGameState(GameEntry g)
         {
             string dir = g.ExeDir;
+            g.EasyKey = null;
             g.AddonInstalled = dir != null && File.Exists(Path.Combine(dir, Util.AddonName));
             g.HasReShade = dir != null && Util.DetectReShade(dir).Count > 0;
             Dictionary<string, string> v = dir != null ? Util.ReadIniSection(Path.Combine(dir, "ReShade.ini")) : new Dictionary<string, string>();
@@ -1262,6 +1290,7 @@ namespace MFGUnlockManager
             g.OptiProxy = om != null && om.Length > 1 ? om[1] : "";
             g.AltFg = AltFg.Mode(man);
             g.AnrSeen = g.AltFg == "anr" ? Anr.Seen(g) : 0;
+            g.PicOn = PictureOn(g);
 
             // --- Welche installierten Komponenten sind veraltet?
             List<string> od = new List<string>();
@@ -1388,13 +1417,14 @@ namespace MFGUnlockManager
         {
             UpdateDetailCore();
             UpdateMods();
+            UpdateEasy(Selected());
             TranslateTree(this);
         }
 
         void UpdateDetailCore()
         {
             GameEntry g = Selected();
-            StatusInfo s = StatusFor(g);
+            StatusInfo s = easy ? EasyStatus(g) : StatusFor(g);
             badge.Info = s;
             badge.Invalidate();
             bool has = g != null;
@@ -1403,7 +1433,7 @@ namespace MFGUnlockManager
             if (!has)
             {
                 lblTitle.Text = "Kein Spiel ausgewählt";
-                lblSub.Text = games.Count == 0 ? "Bibliothek wird gescannt …" : ViewMode == 1 ? "Wähle links ein älteres Spiel ohne DLSS." : "Wähle links ein Spiel mit DLSS Frame Generation.";
+                lblSub.Text = games.Count == 0 ? "Bibliothek wird gescannt …" : easy ? "Wähle links ein Spiel aus." : ViewMode == 1 ? "Wähle links ein älteres Spiel ohne DLSS." : "Wähle links ein Spiel mit DLSS Frame Generation.";
                 lblExe.Text = "";
                 for (int i = 0; i < 8; i++) SetCheck(i, -1, "");
                 btnRoute.Visible = false;

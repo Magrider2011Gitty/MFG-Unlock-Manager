@@ -14,7 +14,7 @@ namespace MFGUnlockManager
         Label lblFold;
         bool folded, roomy;
 
-        bool OnlyMods { get { return cmbView != null && cmbView.SelectedIndex == 3; } }
+        bool OnlyMods { get { return !easy && cmbView != null && cmbView.SelectedIndex == 3; } }
 
         void InitLayout()
         {
@@ -30,9 +30,9 @@ namespace MFGUnlockManager
             lblFold = Lbl(files, "", 134, 4, 372, 24, Theme.Small, Theme.Muted);
             lblFold.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             lblFold.Cursor = Cursors.Hand;
-            lblFold.Click += delegate { SetFold(!folded, true); };
-            files.MouseMove += delegate (object s, MouseEventArgs e) { files.Cursor = e.Y < FoldH ? Cursors.Hand : Cursors.Default; };
-            files.MouseClick += delegate (object s, MouseEventArgs e) { if (e.Y < FoldH && e.Button == MouseButtons.Left) SetFold(!folded, true); };
+            lblFold.Click += delegate { if (!easy) SetFold(!folded, true); };
+            files.MouseMove += delegate (object s, MouseEventArgs e) { files.Cursor = !easy && e.Y < FoldH ? Cursors.Hand : Cursors.Default; };
+            files.MouseClick += delegate (object s, MouseEventArgs e) { if (!easy && e.Y < FoldH && e.Button == MouseButtons.Left) SetFold(!folded, true); };
             string f = settings.Get("compFold");
             SetFold(f == "1" || f.Length == 0 && !Missing().Any(x => Needed.Contains(x)), false);
 
@@ -48,7 +48,7 @@ namespace MFGUnlockManager
             if (WindowState == FormWindowState.Minimized || det == null) return;
             int w = ClientSize.Width, h = ClientSize.Height;
             // Höhe über 800 teilt sich auf; darunter gibt nur das Protokoll Platz ab
-            int logH = h >= 800 ? 96 + (h - 800) / 6 : Math.Max(40, 96 - (800 - h));
+            int logH = easy ? 36 : h >= 800 ? 96 + (h - 800) / 6 : Math.Max(40, 96 - (800 - h));
             int bottom = h - 14 - logH - 12, left = w - DetW - 48, fh = folded ? FoldH : FilesH;
             SuspendLayout();
             header.Width = w;
@@ -61,8 +61,10 @@ namespace MFGUnlockManager
             lv.SetBounds(16, 118, left, bottom - fh - 10 - 118);
 
             btnOverlay.Left = 16 + left - btnOverlay.Width;
-            txtFilter.Left = cmbView.Right + 4;
-            txtFilter.Width = Math.Min(300, btnOverlay.Left - 5 - txtFilter.Left);
+            txtFilter.Left = easy ? cmbView.Left : cmbView.Right + 4;
+            txtFilter.Width = Math.Min(300, (easy ? btnOverlay.Right : btnOverlay.Left - 5) - txtFilter.Left);
+            easyView.SetBounds(18, 136, 458, det.Height - 136 - 48);
+            btnEasyClear.Top = btnEasyMore.Top = det.Height - 40;
 
             foreach (Control c in new Control[] { btnInstall, btnIni, btnUninstall }) c.Top = det.Height - 58;
             // Ist das Fenster hoch genug, stehen Checkliste und Mods untereinander statt in Reitern
@@ -99,7 +101,7 @@ namespace MFGUnlockManager
         void SetFold(bool on, bool save)
         {
             folded = on;
-            files.Caption = (on ? "▸ " : "▾ ") + "Komponenten";
+            files.Caption = (easy ? "" : on ? "▸ " : "▾ ") + "Komponenten";
             foreach (Control c in files.Controls) c.Visible = c == btnCheck || (c == lblFold ? on : !on);
             if (save) { settings.Set("compFold", on ? "1" : "0"); settings.Save(); }
             UpdateFold();

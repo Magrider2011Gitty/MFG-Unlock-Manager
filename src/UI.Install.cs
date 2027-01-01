@@ -39,7 +39,7 @@ namespace MFGUnlockManager
                     catch { }
                 }
             }
-            catch (Exception ex) { Log("FEHLER: " + ex.Message); }
+            catch (Exception ex) { Log("FEHLER: " + ex.Message); EasyError(ex); }
         }
 
         GameEntry RequireGame()
@@ -427,6 +427,15 @@ namespace MFGUnlockManager
                 }
                 if (Msg(this, "MFG für „" + g.Name + "“ entfernen?\n\nDas Addon wird gelöscht, der INI-Abschnitt entfernt und die Original-DLLs aus den Backups wiederhergestellt – aber nur dort, wo seitdem kein anderes Tool (z. B. ein DLSS5-Installer) die Datei geändert hat.", "Deinstallieren", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                     return;
+                RemoveMfg(g);
+                ScanGame(g, false);
+                RefreshList(g.Root);
+            });
+        }
+
+        void RemoveMfg(GameEntry g)
+        {
+            {
                 Log("=== Deinstallation: " + g.Name + " ===");
                 RefreshGameState(g);
                 Dictionary<string, string> manifest = Util.ReadManifest(g.ExeDir);
@@ -468,9 +477,7 @@ namespace MFGUnlockManager
                 if (File.Exists(ini)) { Util.WriteIniSection(ini, null); Log("INI-Abschnitt entfernt (andere Abschnitte, z. B. von DLSS5, bleiben)."); }
                 Util.WriteManifest(g.ExeDir, manifest.Where(m => (m.Value.StartsWith("replaced|") && File.Exists(m.Key + Util.BackupExt)) || m.Value.StartsWith("opti|") || m.Value.StartsWith("feed|") || m.Value.StartsWith("feedkit|") || m.Value.StartsWith("rsinst|") || m.Value.StartsWith("probe|") || m.Value.StartsWith("bridge|") || m.Key.StartsWith("meta:")).ToDictionary(m => m.Key, m => m.Value, StringComparer.OrdinalIgnoreCase));
                 Log("Fertig. ReShade selbst bleibt installiert.");
-                ScanGame(g, false);
-                RefreshList(g.Root);
-            });
+            }
         }
     }
 }

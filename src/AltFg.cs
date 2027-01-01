@@ -17,7 +17,7 @@ namespace MFGUnlockManager
         static string[] State(Dictionary<string, string> man) { string v; return man.TryGetValue(MetaKey, out v) ? AltFgRule.Unpack(v) : null; }
         public static string Mode(Dictionary<string, string> man) { string[] p = State(man); return p == null ? "" : p[0]; }
 
-        static string Input(GameEntry g) { return AltFgRule.Input(g.HasFg, g.SlVersion != null ? g.SlVersion.Major : 0, g.SrVersion != null); }
+        internal static string Input(GameEntry g) { return AltFgRule.Input(g.HasFg, g.SlVersion != null ? g.SlVersion.Major : 0, g.SrVersion != null); }
 
         public static string Why(GameEntry g)
         {

@@ -88,7 +88,7 @@ namespace MFGUnlockManager
                     string info = I18n.T(m.Origin) + (m.Date > new DateTime(1990, 1, 1) ? "  ·  " + m.Date.ToString("dd.MM.yyyy") : "") + (m.Note.Length > 0 ? "  ·  " + I18n.T(m.Note) : "");
                     TextRenderer.DrawText(g, info, Theme.Small, new Rectangle(12, r.Y + 20, right - 14, 15), Theme.Muted, line);
                     if (m.Files.Count > 0) TextRenderer.DrawText(g, m.FileText, Theme.Small, new Rectangle(12, r.Y + 34, right - 14, 15), Theme.Gray, line);
-                    DrawSwitch(g, new Rectangle(r.Right - 42, r.Y + (r.Height - 18) / 2, 34, 18), !m.Off, Mods.CanSwitch(m) && !Locked);
+                    DrawSwitch(g, new Rectangle(r.Right - 42, r.Y + (r.Height - 18) / 2, 34, 18), !m.Off, Mods.CanSwitch(m) && !Locked, Theme.Accent);
                 }
                 hits.Add(new KeyValuePair<Rectangle, ModItem>(r, m));
                 y += RowH;
@@ -104,9 +104,9 @@ namespace MFGUnlockManager
             }
         }
 
-        static void DrawSwitch(Graphics g, Rectangle r, bool on, bool enabled)
+        internal static void DrawSwitch(Graphics g, Rectangle r, bool on, bool enabled, Color lit)
         {
-            Color c = !enabled ? Theme.Border : on ? Theme.Accent : Theme.Gray;
+            Color c = !enabled ? Theme.Border : on ? lit : Theme.Gray;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (GraphicsPath p = Theme.Round(r, r.Height / 2))
             using (SolidBrush b = new SolidBrush(on || !enabled ? c : Theme.Input))

@@ -162,6 +162,20 @@ namespace MFGUnlockManager
             if (k != null) SetToggle(lines, k);
         }
 
+        // Eigene Bildverbesserung (steckt in „ReShade mit MFG“): immer als letzter Effekt
+        public const string Picture = "MFG_Bild@MFG_Bild.fx";
+        public static bool PictureOn(List<string> lines) { return Items(lines, "Techniques").Any(x => x.StartsWith("MFG_Bild@", StringComparison.OrdinalIgnoreCase)); }
+        public static void SetPicture(List<string> lines, bool on)
+        {
+            foreach (string key in new[] { "Techniques", "TechniqueSorting" })
+            {
+                if (key == "TechniqueSorting" && Get(lines, key) == null) continue;   // ReShade legt sie selbst an
+                List<string> n = Items(lines, key).Where(x => !x.StartsWith("MFG_Bild@", StringComparison.OrdinalIgnoreCase)).ToList();
+                if (on || key == "TechniqueSorting") n.Add(Picture);
+                Set(lines, key, string.Join(",", n.ToArray()));
+            }
+        }
+
         // Eigener Feeder-Build ab r2: „Restore“ passt zum verspäteten Bild des Helfers, der Effekt übersetzt unter ReShade 6.9 schnell
         public static bool OwnShader(string text) { return text != null && text.Contains("DLSS5_OUTPUT_LATE"); }
 

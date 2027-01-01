@@ -130,6 +130,15 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.75: Klarere Oberfläche
+- **Einfache Ansicht** (neuer Standard): pro Spiel ein paar große Schalter in Alltagssprache statt aller Einzelheiten. Oben im Fenster schaltet „Einfach / Profi“ um, die Profi-Ansicht zeigt alles wie bisher.
+- **Zwei Gruppen:** „Frei – läuft auf jeder Grafikkarte“ (Bildverbesserung, FSR, XeSS, ANR, DXVK) und „Nur mit NVIDIA-Grafikkarte“ (MFG, DLSS 5). Was im gewählten Spiel oder mit der eigenen Karte nicht geht, steht grau darunter, mit Grund.
+- **Bildverbesserung mit einem Klick:** Das Tool richtet ReShade mit MFG bei Bedarf gleich mit ein.
+- **Alles aus diesem Spiel entfernen:** nimmt alles heraus, was das Tool eingerichtet hat. Mods und Dateien anderer Programme bleiben, ebenso der Ordner `reshade-shaders` und Einstellungsdateien.
+- **Karten von AMD und Intel** werden erkannt. Statt „nicht unterstützt“ steht dort, was mit ihnen geht.
+- In der Profi-Ansicht tragen die Bausteine ein Schild: „NVIDIA“ oder „JEDE GPU“.
+- Spiele mit Anti-Cheat sind in der einfachen Ansicht gesperrt.
+
 ## Änderungen in 3.74 – ANR über unseren OptiScaler
 
 - **ANR wird jetzt wirklich geladen:** Der einfache Weg aus 3.73 (`_nvngx.dll` neben der EXE) scheitert in Spielen mit Streamline, weil die Datei nicht von NVIDIA signiert ist. ANR läuft deshalb über unseren eigenen OptiScaler. Dafür gibt es eine zweite, neuere Fassung („OptiScaler für ANR“); für FSR und XeSS bleibt es bei 0.9.5.

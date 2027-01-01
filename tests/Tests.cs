@@ -33,6 +33,33 @@ static class Tests
     }
     static string Keys(List<ModItem> l) { return string.Join(",", l.Select(m => m.Key + (m.Off ? "-" : "")).ToArray()); }
 
+    static EasyFacts Facts(Gpu g) { return new EasyFacts { Gpu = g, HasFg = true, Mult = "bis 4x" }; }
+    static EasyItem Of(EasyFacts f, string key) { return EasyRule.Items(f).First(x => x.Key == key); }
+    static void EasyTests()
+    {
+        Console.WriteLine("Einfache Ansicht:");
+        Check("Karten erkannt", EasyRule.Detect(new[] { "Intel(R) UHD Graphics", "NVIDIA GeForce RTX 4090" }) == Gpu.Rtx40 && EasyRule.Detect(new[] { "NVIDIA GeForce RTX 5070 Ti" }) == Gpu.Rtx50 && EasyRule.Detect(new[] { "NVIDIA GeForce RTX 3060" }) == Gpu.Rtx
+            && EasyRule.Detect(new[] { "NVIDIA GeForce GTX 1660" }) == Gpu.Gtx && EasyRule.Detect(new[] { "AMD Radeon RX 7800 XT" }) == Gpu.Amd && EasyRule.Detect(new[] { "Intel(R) Arc(TM) A770" }) == Gpu.Intel && EasyRule.Detect(new[] { "Microsoft Basic Display Adapter" }) == Gpu.Unknown);
+        EasyFacts f = Facts(Gpu.Rtx40);
+        Check("RTX 40: alles geht, MFG und Bild empfohlen", EasyRule.Items(f).All(x => x.Can) && Of(f, "mfg").Best && Of(f, "bild").Best && !Of(f, "fsr").Best);
+        f = Facts(Gpu.Amd);
+        Check("AMD: freie Mittel gehen, NVIDIA-Wege nicht", EasyRule.Items(f).All(x => x.Can == x.Free) && Of(f, "fsr").Best && Of(f, "mfg").Why.Contains("RTX 40"));
+        f = Facts(Gpu.Rtx50);
+        Check("RTX 50: kein MFG-Addon, aber DLSS 5", !Of(f, "mfg").Can && Of(f, "dlss5").Can && Of(f, "fsr").Best);
+        f = Facts(Gpu.Rtx40); f.OnlyTwo = true;
+        Check("nur 2x: keine falsche Empfehlung", EasyRule.Items(f).Count(x => x.Best) == 1 && Of(f, "anr").Note == "2x");
+        f = Facts(Gpu.Rtx40); f.AntiCheat = "EasyAntiCheat"; f.PicOn = true;
+        Check("Anti-Cheat sperrt alles, Ausschalten geht", EasyRule.Items(f).Where(x => !x.On).All(x => !x.Can) && Of(f, "bild").Can);
+        f = Facts(Gpu.Rtx40); f.MfgOn = true; f.Mult = "4x"; f.Dlss5On = true;
+        Eq("Kurztext", "MFG 4x + DLSS 5", EasyRule.Short(EasyRule.Items(f)));
+        Check("fremdes DLSS 5 nicht abschaltbar", !Of(f, "dlss5").Can && Of(f, "dlss5").On);
+        f.AltFg = "fsr"; f.AltWhy = "egal"; Check("Ersatz löst MFG ab", !Of(f, "mfg").On && Of(f, "fsr").On && Of(f, "fsr").Can);
+        List<string> l = new List<string> { "Techniques=A@a.fx" };
+        PresetEdit.SetPicture(l, true); PresetEdit.SetPicture(l, true); Check("Bild an: einmal und zuletzt", l[0] == "Techniques=A@a.fx,MFG_Bild@MFG_Bild.fx" && PresetEdit.PictureOn(l));
+        PresetEdit.SetPicture(l, false); Check("Bild aus: Rest bleibt", l[0] == "Techniques=A@a.fx" && !PresetEdit.PictureOn(l));
+        l = new List<string>(); PresetEdit.SetPicture(l, true); Check("leeres Preset", PresetEdit.PictureOn(l));
+    }
+
     static void ModTests()
     {
         Console.WriteLine("Mods erkennen und Konflikte:");
@@ -292,6 +319,7 @@ static class Tests
         List<string> pic = new List<string> { "Techniques=MFG_Bild@MFG_Bild.fx,Andere@a.fx", "TechniqueSorting=MFG_Bild@MFG_Bild.fx,Andere@a.fx" };
         PresetEdit.Configure(pic, PresetEdit.BuiltIn, "x@x.fx");
         Check("Bildverbesserung bleibt an und läuft nach DLSS 5", PresetEdit.Items(pic, "Techniques").Last() == "MFG_Bild@MFG_Bild.fx" && PresetEdit.Items(pic, "TechniqueSorting").Last() == "MFG_Bild@MFG_Bild.fx" && PresetEdit.Items(pic, "Techniques").Count == 3);
+        EasyTests();
         RollbackTests();
         ModTests();
         CatalogTests(args.Length > 1 ? args[1] : "bausteine.json");

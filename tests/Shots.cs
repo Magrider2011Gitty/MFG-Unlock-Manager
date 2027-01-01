@@ -544,10 +544,64 @@ namespace MFGUnlockManager
             Must(Components.FeedRepo == CatalogData.BuiltIn().Part("feeder").Repo && !Catalog.IsOwn("feeder"), "wieder wie in der Liste");
         }
 
+        GameEntry Fake(string dir, string name, string api)
+        {
+            string d = Path.Combine(dir, name); Directory.CreateDirectory(d);
+            GameEntry g = new GameEntry(); g.Name = name; g.Platform = "Steam"; g.Root = d; g.Exe = Path.Combine(d, "Spiel.exe"); g.Analyzed = true; g.Api = api;
+            File.Copy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "notepad.exe"), g.Exe, true);
+            return g;
+        }
+
+        // Einfache Ansicht: schalten, alles entfernen, Bilder für RTX 40 und AMD
+        void EasyTest(string dir, GameEntry cod)
+        {
+            Action<string> log = delegate (string s) { Console.WriteLine("     " + s); };
+            List<GameEntry> keep = games; Gpu kind = gpuKind; string text = gpuText;
+            GameEntry a = Fake(dir, "Star Raiders", "DX12"), b = Fake(dir, "Die alte Burg", "DX11"), c = Fake(dir, "Online Arena", "DX12");
+            a.Dlls = new List<string> { Path.Combine(a.Root, "nvngx_dlssg.dll") }; File.WriteAllText(a.Dlls[0], "x"); a.DllVersion = new Version(310, 9, 0, 0); a.SlVersion = new Version(2, 8, 0, 0); a.SrVersion = new Version(310, 9, 0, 0);
+            c.AntiCheat = "EasyAntiCheat";
+            Dictionary<string, string> leer = Snap(a.Root);
+            SetPicture(a, true);
+            Must(a.PicOn && Bundle.Active(a) && PictureOn(a), "Bildverbesserung mit einem Schritt eingerichtet");
+            SetPicture(a, false); Must(!a.PicOn && Bundle.Active(a), "wieder aus, ReShade bleibt"); SetPicture(a, true);
+            AltFg.Enable(a, settings, "fsr", true, Log); RefreshGameState(a);
+            List<EasyItem> l = EasyItems(a);
+            Must(l.First(x => x.Key == "fsr").On && l.First(x => x.Key == "bild").On && l.First(x => x.Key == "anr").Can && l.First(x => x.Key == "xess").Can, "FSR und Bild an, Wechsel möglich: " + string.Join(" ", l.Where(x => !x.Can).Select(x => x.Key + "=" + x.Why).ToArray()));
+            File.WriteAllText(Path.Combine(a.Root, "MeinMod.txt"), "bleibt");
+            ClearGame(a);
+            Dictionary<string, string> now = Snap(a.Root);
+            string[] rest = now.Keys.Where(k => !leer.ContainsKey(k)).ToArray();
+            Console.WriteLine("     übrig: " + string.Join(", ", rest));
+            Must(leer.All(k => now.ContainsKey(k.Key) && now[k.Key] == k.Value) && !rest.Any(k => k.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || k.Contains("addon")) && File.Exists(Path.Combine(a.Root, "MeinMod.txt")) && !a.HasReShade && !HasOurs(a), "alles entfernt, Fremdes bleibt");
+            SetPicture(a, true); SetPicture(b, true);
+            a.Dlls = new List<string> { Path.Combine(a.Root, "nvngx_dlssg.dll") }; a.DllVersion = new Version(310, 9, 0, 0); a.SlVersion = new Version(2, 8, 0, 0); a.SrVersion = new Version(310, 9, 0, 0);
+            games = new List<GameEntry> { a, b, c, cod };
+            WindowState = FormWindowState.Normal; ClientSize = new Size(1200, 800); SetEasy(true);
+            foreach (Gpu k in new[] { Gpu.Rtx40, Gpu.Amd })
+                foreach (string lang in k == Gpu.Amd ? new[] { "de" } : new[] { "de", "en" })
+                {
+                    I18n.En = lang == "en";
+                    gpuKind = k; gpuText = (k == Gpu.Amd ? "AMD Radeon RX 7800 XT" : "NVIDIA GeForce RTX 4090") + "  –  " + EasyRule.Summary(k);
+                    RefreshList(a.Root); ApplyLanguage(); header.Invalidate(); Wait(600);
+                    Grab(Path.Combine(dir, "einfach-" + k.ToString().ToLowerInvariant() + "-" + lang + ".png"), new Rectangle(Left, Top, Width, Height));
+                }
+            I18n.En = false; gpuKind = Gpu.Rtx40;
+            foreach (string[] q in new[] { new[] { b.Root, "alt" }, new[] { c.Root, "ac" }, new[] { cod.Root, "cod" } })
+            {
+                RefreshList(q[0]); ApplyLanguage(); Wait(500);
+                Must(Selected() != null && Selected().Root == q[0] && badge.Info.Title.Length > 0, "Einfach: " + q[1] + " · " + badge.Info.Title);
+                Grab(Path.Combine(dir, "einfach-" + q[1] + ".png"), new Rectangle(Left, Top, Width, Height));
+            }
+            SetEasy(false); SetFold(false, false); RefreshList(a.Root); Wait(500);
+            Grab(Path.Combine(dir, "profi.png"), new Rectangle(Left, Top, Width, Height));
+            games = keep; gpuKind = kind; gpuText = text; cmbView.SelectedIndex = 2; RefreshList(cod.Root); Wait(300);
+        }
+
         internal void Shots(string dir)
         {
             Location = Point.Empty;
-            Wait(9000);
+            Wait(3000); Must(easy && easyView.Visible && !cmbView.Visible, "einfache Ansicht ist der Anfang");
+            Wait(6000); SetEasy(false); Must(!easyView.Visible && cmbView.Visible && btnPreview.Visible, "Profi-Ansicht zeigt alles");
             string root = Path.Combine(dir, "Call of Duty 4");
             Directory.CreateDirectory(root);
             string exe = Path.Combine(root, "iw3sp.exe");
@@ -567,6 +621,7 @@ namespace MFGUnlockManager
             HoldTest(dir, g);
             SafeTest(dir, g);
             MirrorTest();
+            EasyTest(dir, g);
             foreach (string lang in new[] { "de", "en" })
             {
                 I18n.En = lang == "en";

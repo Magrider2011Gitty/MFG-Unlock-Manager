@@ -19,10 +19,14 @@ namespace MFGUnlockManager
         // Überschrift einer Gruppe (nicht anklickbar)
         public static void Head(ToolStrip m, string text)
         {
+            m.Items.Add(HeadItem(text));
+        }
+        public static ToolStripMenuItem HeadItem(string text)
+        {
             ToolStripMenuItem h = new ToolStripMenuItem(text);
             h.Tag = HeadTag;
             h.Enabled = false;
-            m.Items.Add(h);
+            return h;
         }
 
         // Symbol aus der Windows-Symbolschrift (Windows 10/11); fehlt sie, bleibt der Eintrag ohne Symbol
