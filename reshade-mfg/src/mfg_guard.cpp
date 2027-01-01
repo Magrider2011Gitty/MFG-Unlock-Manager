@@ -354,14 +354,38 @@ bool mfg::renodx_failed()
 {
 	return s_failed;
 }
+// OptiScaler hängt sich selbst vor die Tastenabfrage. Dann kommt der Aufruf von ihm, und RenoDX steht erst ein, zwei Ebenen dahinter.
+static HMODULE module_of(const void *address)
+{
+	HMODULE module = nullptr;
+	return GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(address), &module) ? module : nullptr;
+}
+static bool asked_by_renodx(const void *caller)
+{
+	const HMODULE first = module_of(caller);
+	if (first == nullptr)
+		return false;
+	if (GetProcAddress(first, "RenoDX_NR_GetControlApi") != nullptr)
+		return true;
+	void *trace[12];
+	const USHORT got = RtlCaptureStackBackTrace(0, 12, trace, nullptr);
+	int i = 0;
+	while (i < got && trace[i] != caller)
+		++i;
+	// Höchstens zwei Ebenen desselben Zwischenstücks: Fragt es die Taste für sich selbst ab, liegen mehr davon übereinander
+	int same = 0;
+	for (; i < got && module_of(trace[i]) == first; ++i)
+		if (++same > 2)
+			return false;
+	const HMODULE next = i < got ? module_of(trace[i]) : nullptr;
+	return next != nullptr && GetProcAddress(next, "RenoDX_NR_GetControlApi") != nullptr;
+}
 bool mfg::fake_key(int key, const void *caller)
 {
 	if (s_key == 0 || key != s_key)
 		return false;
 	// Nur RenoDX sieht die Taste, nicht das Spiel
-	HMODULE module = nullptr;
-	if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(caller), &module) ||
-		GetProcAddress(module, "RenoDX_NR_GetControlApi") == nullptr)
+	if (!asked_by_renodx(caller))
 		return false;
 	// Einmal „nicht gedrückt“, dann „gedrückt“: So erkennt es den Wechsel auch, wenn die Taste gerade noch unten war
 	const int n = s_polls++;

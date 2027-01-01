@@ -106,6 +106,17 @@ if ($Bits -eq 64) {
   Soll ($fs -match 'RenoDX DLSS5 reports: off' -and $fs -match 'RenoDX DLSS5 reports: on' -and $is -match 'NeuralUplift=1') 'Menü zeigt den wahren Zustand von RenoDX'
   Bilder 'Eigenes DLSS: Vergleichsbilder über RenoDX'
   if ($um -ne 'OFF,ON,OFF,ON,OFF') { $fs -split "`n" | Select-Object -Last 20 | ForEach-Object { Write-Host "CMP   $_" } }
+  # Dasselbe, wenn OptiScaler zwischen RenoDX und der Tastenabfrage sitzt (RDR mit ANR)
+  $dz = Neu 'schalter-opti' "[MFG_UNLOCK]`r`nFeeder=1`r`nLanguage=de`r`nNativeDlss=1`r`n"
+  Copy-Item mfg-renotest.dll "$dz\renodx-dlss5x.addon64"; Add-Content "$dz\ReShade.ini" $rx; Copy-Item mfg-zwischen.dll "$dz\zwischen.dll"
+  $env:RENOTEST_VIA = "$dz\zwischen.dll"; $env:MFG_STEPS = "w9000 k119 w1500 c1240,110 w1800 c1240,110 w1800 c1240,110 w1800 k119 w800"
+  Push-Location $dz; $o = & "$dz\iw3sp.exe" 1440 960 28 DLSS5_Feed.fx 300 any; $ez = $LASTEXITCODE; Pop-Location
+  Remove-Item env:RENOTEST_VIA
+  $uz = @([regex]::Matches((Get-Content "$dz\ReShade.log" -Raw), 'NR toggled (ON|OFF)') | ForEach-Object { $_.Groups[1].Value }) -join ','
+  $zz = Get-Content "$dz\zwischen.txt" -ErrorAction SilentlyContinue
+  Write-Host "CMP Umschalten hinter OptiScaler: Ende=$ez RenoDX=$uz eigene Abfrage=$zz"
+  Soll ($ez -eq 0 -and $uz -eq 'OFF,ON,OFF') 'Schalter im Menü schaltet RenoDX auch hinter OptiScaler'
+  Soll ("$zz" -eq '0') 'Die gespielte Taste sieht nur RenoDX, nicht OptiScaler'
 }
 
 # 1e. Spielstart wie in RDR: mehrere Geräte werden verworfen, und der Absturzmelder des Spiels hört bei jedem Speicherfehler mit

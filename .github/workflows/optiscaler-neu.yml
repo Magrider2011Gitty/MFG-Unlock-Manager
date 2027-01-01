@@ -59,7 +59,7 @@ jobs:
               Copy-Item fertig\* $name -Recurse; Move-Item "$name\OptiScaler.dll" "$name\dxgi.dll"
               $i = (Get-Content fertig\OptiScaler.ini) -replace '^LogToFile=.*', 'LogToFile=true' -replace '^LogLevel=.*', 'LogLevel=0' -replace '^CheckForUpdate=.*', 'CheckForUpdate=false'
               if ($mitAnr) {
-                $i = $i -replace '^FGInput=.*', 'FGInput=nvngxfg' -replace '^FGNvngxReplacement=.*', 'FGNvngxReplacement=Apex Neural Rendering'
+                $i = $i -replace '^FGInput=.*', 'FGInput=nvngxfg' -replace '^FGNvngxReplacement=.*', 'FGNvngxReplacement=Apex Neural Rendering' -replace '^FGShortcutKey=.*', 'FGShortcutKey=0x7A' -replace '^LogLevel=.*', 'LogLevel=2'
                 New-Item -ItemType Directory "$name\OptiScaler\custom" -Force | Out-Null
                 Copy-Item 'anr\x\Apex Neural Rendering' "$name\OptiScaler\custom" -Recurse
               }
@@ -74,12 +74,14 @@ jobs:
           Write-Host "CMP D3D11 Ende=$r1"; Soll ($r1 -eq 4) 'D3D11: Programm läuft mit OptiScaler bis zum Ende (4 = gesuchter Effekt nicht da, wie vorgesehen)'
           Soll (Test-Path leer12.exe) 'D3D12-Testprogramm gebaut'
           if (Test-Path leer12.exe) {
-            $r2 = Lauf 'l12-ohne' 'leer12.exe' '5' $false $false; $r3 = Lauf 'l12-anr' 'leer12.exe' '5' $true $true
+            $r2 = Lauf 'l12-ohne' 'leer12.exe' '5' $false $false; $env:MFG_TASTE = '122'; $r3 = Lauf 'l12-anr' 'leer12.exe' '12' $true $true; Remove-Item env:MFG_TASTE
             Write-Host "CMP D3D12 ohne=$r2 mit ANR=$r3"; Soll ($r2 -eq $r3) 'D3D12 mit ANR-Ordner läuft genau wie ohne'
+            $t = @(Get-ChildItem l12-anr -Recurse -Filter OptiScaler.log | Get-Content | Select-String 'MFG: frame generation (ON|OFF) via key' | ForEach-Object { $_.Matches[0].Groups[1].Value }) -join ','
+            Write-Host "CMP F11: $t"; Soll ($t -eq 'OFF,ON,OFF') 'F11 schaltet die Zwischenbilder aus und wieder ein'
           }
           foreach ($n in 'l-eigen', 'l12-anr') {
             Get-ChildItem $n -Recurse -Filter '*.log' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "CMP Log $($_.FullName) $($_.Length)"
-              Get-Content $_.FullName | Select-String 'custom|Apex|Nvngx|dlssg|\[E\]|error|FGInput' | Select-Object -First 40 | ForEach-Object { Write-Host "CMP   $($_.Line.Substring(0, [Math]::Min(240, $_.Line.Length)))" } } }
+              Get-Content $_.FullName | Select-String 'custom|Apex|via key|Nvngx|dlssg|\[E\]|error|FGInput' | Select-Object -First 40 | ForEach-Object { Write-Host "CMP   $($_.Line.Substring(0, [Math]::Min(240, $_.Line.Length)))" } } }
           Soll ((Get-ChildItem l-eigen -Recurse -Filter OptiScaler.log).Count -gt 0) 'OptiScaler wird geladen und schreibt sein Protokoll'
           if ($fehler) { exit 1 }
           Push-Location fertig; 7z a -tzip -mx=7 "..\OptiScaler-ANR-$env:NAME-r$env:REV.zip" * | Out-Null; Pop-Location
