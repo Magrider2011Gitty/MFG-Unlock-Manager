@@ -130,6 +130,9 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.76 – Neuere Karten in der einfachen Ansicht
+- Karten nach der RTX 50 (z. B. eine künftige RTX 60) werden richtig eingeordnet. DLSS 5 heißt dort jetzt „ab RTX 40“.
+
 ## Änderungen in 3.75: Klarere Oberfläche
 - **Einfache Ansicht** (neuer Standard): pro Spiel ein paar große Schalter in Alltagssprache statt aller Einzelheiten. Oben im Fenster schaltet „Einfach / Profi“ um, die Profi-Ansicht zeigt alles wie bisher.
 - **Zwei Gruppen:** „Frei – läuft auf jeder Grafikkarte“ (Bildverbesserung, FSR, XeSS, ANR, DXVK) und „Nur mit NVIDIA-Grafikkarte“ (MFG, DLSS 5). Was im gewählten Spiel oder mit der eigenen Karte nicht geht, steht grau darunter, mit Grund.

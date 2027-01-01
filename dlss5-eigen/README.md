@@ -1,4 +1,6 @@
-# Eigene DLSS-5-Stufe (in Arbeit, noch nicht im Tool)
+# Eigene DLSS-5-Stufe (zurückgestellt, nicht im Tool)
+
+Ruht, bis NVIDIA die Schnittstelle öffentlich anbietet.
 
 Ziel: DLSS 5 ohne RenoDX, über NVIDIAs offiziellen Weg und mit NVIDIAs unveränderter Datei. Für RTX 50 und neuer, und für RTX 40, sobald NVIDIA sie freigibt.
 
