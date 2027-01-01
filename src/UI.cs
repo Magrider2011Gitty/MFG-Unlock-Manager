@@ -1041,7 +1041,7 @@ namespace MFGUnlockManager
                 else using (SolidBrush cb = new SolidBrush(Theme.Input)) e.Graphics.FillRectangle(cb, cr);
                 Color tc = s.State == St.NoFg ? Theme.Muted : Theme.Text;
                 List<KeyValuePair<string, Color>> tags = new List<KeyValuePair<string, Color>>();
-                if (g.AntiCheat != null) tags.Add(new KeyValuePair<string, Color>(easy ? "Anti-Cheat" : "AC", Theme.Red));
+                if (g.AntiCheat != null && !easy) tags.Add(new KeyValuePair<string, Color>("AC", Theme.Red));
                 if (g.Outdated.Count > 0) tags.Add(new KeyValuePair<string, Color>(easy ? "Update" : "↑" + g.Outdated.Count, Theme.Amber));
                 if (g.HasDlss5 && !easy) tags.Add(new KeyValuePair<string, Color>("DLSS5", Theme.Purple));
                 bool two = !easy && g.Mods.Any(m => !m.Part || m.Short.Length > 0);

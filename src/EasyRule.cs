@@ -12,7 +12,7 @@ namespace MFGUnlockManager
     {
         public Gpu Gpu;
         public string AntiCheat, AltWhy, AnrWhy, ReShadeWhy, Dlss5Why, Mult = "", AltFg = "";
-        public bool HasFg, OnlyTwo, MfgOn, PicOn, DxvkSuits, DxvkOn, Dlss5On, Dlss5Ours;
+        public bool Is32, HasFg, OnlyTwo, MfgOn, PicOn, DxvkSuits, DxvkOn, Dlss5On, Dlss5Ours;
     }
 
     class EasyItem
@@ -69,7 +69,7 @@ namespace MFGUnlockManager
 
             r.Add(new EasyItem { Key = "mfg", Frames = true, Name = "Mehr Bilder mit MFG", By = "NVIDIA", Cards = "RTX 40",
                 What = f.OnlyTwo ? "NVIDIAs Zwischenbilder. Dieses Spiel kann damit höchstens 2x." : "Schaltet NVIDIAs Mehrfach-Zwischenbilder auf deiner Karte frei.", On = f.MfgOn && f.AltFg.Length == 0,
-                Why = ac ?? (f.Gpu == Gpu.Rtx50 ? "deine RTX 50 kann das schon ohne dieses Tool" : f.Gpu != Gpu.Rtx40 && f.Gpu != Gpu.Unknown ? "braucht eine RTX 40" : !f.HasFg ? "das Spiel bringt keine DLSS Frame Generation mit" : f.ReShadeWhy),
+                Why = ac ?? (f.Gpu == Gpu.Rtx50 ? "deine RTX 50 kann das schon ohne dieses Tool" : f.Gpu != Gpu.Rtx40 && f.Gpu != Gpu.Unknown ? "braucht eine RTX 40" : f.Is32 ? "nur für 64-Bit-Spiele" : !f.HasFg ? "das Spiel bringt keine DLSS Frame Generation mit" : f.ReShadeWhy),
                 Note = f.MfgOn && f.AltFg.Length == 0 && f.Mult.Length > 0 ? f.Mult : f.OnlyTwo ? "2x" : "bis 6x" });
             r.Add(new EasyItem { Key = "dlss5", Name = "KI-Bild mit DLSS 5", By = "NVIDIA", Cards = "RTX 40 und 50",
                 What = "Ein neuronales Netz rechnet Licht und Oberflächen neu. Kostet viel Leistung.", On = f.Dlss5On,

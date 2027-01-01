@@ -528,7 +528,7 @@ namespace MFGUnlockManager
             {
                 string rsSrc = Path.Combine(exeDir, proxy), rsDst = Path.Combine(exeDir, "ReShade64.dll");
                 if (File.Exists(rsDst)) throw new Exception("ReShade64.dll existiert bereits neben der EXE – bitte manuell prüfen.");
-                if (!dry) File.Move(rsSrc, rsDst);
+                if (!dry) { File.Move(rsSrc, rsDst); MoveMark(man, rsSrc, rsDst); }
                 say("ReShade: " + proxy + " → ReShade64.dll");
             }
 
@@ -573,6 +573,14 @@ namespace MFGUnlockManager
             Util.WriteManifest(exeDir, man);
         }
 
+        // Zieht ReShade um, zieht auch der Vermerk mit, dass es von uns ist – sonst ließe es sich später nicht entfernen
+        static void MoveMark(Dictionary<string, string> man, string from, string to)
+        {
+            string v;
+            if (!man.TryGetValue(from, out v) || !v.StartsWith("rsinst|")) return;
+            man.Remove(from); man[to] = v;
+        }
+
         public static void UninstallOpti(GameEntry g, Action<string> log)
         {
             Mods.Complete(g);
@@ -610,7 +618,7 @@ namespace MFGUnlockManager
             if (meta.Length > 2 && meta[2] == "1")
             {
                 string rs = Path.Combine(exeDir, "ReShade64.dll"), back = Path.Combine(exeDir, meta[1]);
-                if (File.Exists(rs) && !File.Exists(back)) { File.Move(rs, back); log("ReShade: ReShade64.dll → " + meta[1]); }
+                if (File.Exists(rs) && !File.Exists(back)) { File.Move(rs, back); MoveMark(man, rs, back); log("ReShade: ReShade64.dll → " + meta[1]); }
             }
             man.Remove(OptiMetaKey);
             AltFg.Forget(g, man, log);
@@ -1335,6 +1343,8 @@ namespace MFGUnlockManager
                 throw new Exception("In diesem Spiel nutzen noch MFG-Addon, DLSS 5 oder Feeder/Bridge ReShade – diese zuerst entfernen.");
             Bundle.Suspend(g, log);
             int n = RemoveByPrefix(g.ExeDir, man, "rsinst", log) + RemoveByPrefix(g.ExeDir, man, "probe", log);
+            // Bis 3.74 ging der Vermerk verloren, wenn OptiScaler dazwischen eingebaut war
+            if (man.ContainsKey("meta:rsonly")) foreach (string f in ReShadeFiles(g.ExeDir)) { File.Delete(f); n++; }
             man.Remove("meta:rsonly");
             Util.WriteManifest(g.ExeDir, man);
             log("ReShade entfernt (" + n + " Dateien). Der Ordner reshade-shaders bleibt erhalten.");

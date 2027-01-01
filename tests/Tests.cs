@@ -50,6 +50,7 @@ static class Tests
         Check("nur 2x: keine falsche Empfehlung", EasyRule.Items(f).Count(x => x.Best) == 1 && Of(f, "anr").Note == "2x");
         f = Facts(Gpu.Rtx40); f.AntiCheat = "EasyAntiCheat"; f.PicOn = true;
         Check("Anti-Cheat sperrt alles, Ausschalten geht", EasyRule.Items(f).Where(x => !x.On).All(x => !x.Can) && Of(f, "bild").Can);
+        f = Facts(Gpu.Rtx40); f.Is32 = true; Check("32-Bit: kein MFG", !Of(f, "mfg").Can);
         f = Facts(Gpu.Rtx40); f.MfgOn = true; f.Mult = "4x"; f.Dlss5On = true;
         Eq("Kurztext", "MFG 4x + DLSS 5", EasyRule.Short(EasyRule.Items(f)));
         Check("fremdes DLSS 5 nicht abschaltbar", !Of(f, "dlss5").Can && Of(f, "dlss5").On);

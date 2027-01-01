@@ -1646,6 +1646,10 @@ namespace MFGUnlockManager
             ": Frame Generation läuft jetzt über ANR (Apex Compute, bis 6x). Im Spiel DLSS Frame Generation einschalten; Einfg öffnet das OptiScaler-Menü.", ": Frame generation now runs via ANR (Apex Compute, up to 6x). Switch on DLSS Frame Generation in the game; Insert opens the OptiScaler menu.",
             ": Frame Generation läuft jetzt über ANR (Apex Compute, in diesem Spiel 2x). Im Spiel DLSS Frame Generation einschalten; Einfg öffnet das OptiScaler-Menü.", ": Frame generation now runs via ANR (Apex Compute, 2x in this game). Switch on DLSS Frame Generation in the game; Insert opens the OptiScaler menu.",
             // ---------------- einfache Ansicht
+            "bis 6x", "up to 6x", "bis 5x", "up to 5x", "bis 4x", "up to 4x", "bis 3x", "up to 3x", "bis 2x", "up to 2x",
+            "✓ Alles bereit", "✓ All ready",
+            "Wird noch geladen …", "Still downloading …",
+            "Bild", "Picture",
             "FREI – LÄUFT AUF JEDER GRAFIKKARTE", "FREE – RUNS ON ANY GRAPHICS CARD",
             "NUR MIT NVIDIA-GRAFIKKARTE", "NVIDIA GRAPHICS CARD ONLY",
             "Läuft auf jeder Grafikkarte, auch von AMD und Intel.", "Runs on any graphics card, including AMD and Intel.",

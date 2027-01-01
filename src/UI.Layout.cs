@@ -48,7 +48,7 @@ namespace MFGUnlockManager
             if (WindowState == FormWindowState.Minimized || det == null) return;
             int w = ClientSize.Width, h = ClientSize.Height;
             // Höhe über 800 teilt sich auf; darunter gibt nur das Protokoll Platz ab
-            int logH = easy ? 36 : h >= 800 ? 96 + (h - 800) / 6 : Math.Max(40, 96 - (800 - h));
+            int logH = easy ? 30 : h >= 800 ? 96 + (h - 800) / 6 : Math.Max(40, 96 - (800 - h));
             int bottom = h - 14 - logH - 12, left = w - DetW - 48, fh = folded ? FoldH : FilesH;
             SuspendLayout();
             header.Width = w;
@@ -63,7 +63,7 @@ namespace MFGUnlockManager
             btnOverlay.Left = 16 + left - btnOverlay.Width;
             txtFilter.Left = easy ? cmbView.Left : cmbView.Right + 4;
             txtFilter.Width = Math.Min(300, (easy ? btnOverlay.Right : btnOverlay.Left - 5) - txtFilter.Left);
-            easyView.SetBounds(18, 136, 458, det.Height - 136 - 48);
+            easyView.SetBounds(18, 134, 458, det.Height - 134 - 48);
             btnEasyClear.Top = btnEasyMore.Top = det.Height - 40;
 
             foreach (Control c in new Control[] { btnInstall, btnIni, btnUninstall }) c.Top = det.Height - 58;
@@ -117,6 +117,13 @@ namespace MFGUnlockManager
             bool need = miss.Any(x => Needed.Contains(x));
             lblFold.Text = checking ? "Suche nach Updates …" : need ? "Noch nicht geladen: " + string.Join(", ", miss.ToArray())
                 : fresh.Count > 0 ? "Neu geladen: " + string.Join(", ", fresh.ToArray()) : "✓ Alles aktuell" + (lastCheck > DateTime.MinValue ? " · geprüft " + lastCheck.ToString("HH:mm") : "") + (miss.Count > 0 ? " · nicht geladen: " + string.Join(", ", miss.ToArray()) : "");
+            if (easy && !checking)
+            {
+                // Hier zählt nur, ob alles da ist – Namen und Fassungen stehen in der Profi-Ansicht
+                lblFold.Text = need ? "Wird noch geladen …" : "✓ Alles bereit" + (lastCheck > DateTime.MinValue ? " · geprüft " + lastCheck.ToString("HH:mm") : "");
+                lblFold.ForeColor = need ? Theme.Amber : Theme.Accent;
+                return;
+            }
             lblFold.ForeColor = checking ? Theme.Muted : need || fresh.Count > 0 ? Theme.Amber : Theme.Accent;
         }
 

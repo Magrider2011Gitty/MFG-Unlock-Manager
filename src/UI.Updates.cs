@@ -27,6 +27,7 @@ namespace MFGUnlockManager
             verRect.Width = TextRenderer.MeasureText(VersionText(), Theme.SmallBold, Size.Empty, TextFormatFlags.NoPadding).Width + 20;
             btnLang.Left = verRect.Right + 12;
             btnSafe.Left = btnLang.Right + 6;
+            if (btnEasy != null) { btnEasy.Left = btnSafe.Right + 18; btnPro.Left = btnEasy.Right - 1; }
             header.Invalidate();
         }
 

@@ -54,6 +54,7 @@ namespace MFGUnlockManager
 
         void OnViewChanged()
         {
+            if (easy) return;   // merkt sich nur die Wahl in der Profi-Ansicht
             int v = cmbView.SelectedIndex;
             settings.Set("view", v.ToString());
             settings.Save();

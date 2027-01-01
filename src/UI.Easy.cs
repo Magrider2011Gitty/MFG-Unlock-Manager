@@ -53,9 +53,12 @@ namespace MFGUnlockManager
             }
             cmbView.Visible = !easy; btnOverlay.Visible = !easy;
             easyView.Visible = btnEasyClear.Visible = btnEasyMore.Visible = easy;
-            btnPreview.Visible = !easy;
-            btnPlay.Left = easy ? 322 : 248;
-            lblTitle.Width = easy ? 300 : 226;
+            foreach (Control c in new Control[] { btnPreview, btnInstall, btnIni, btnUninstall, tabCheck, tabMods }) c.Visible = !easy;
+            btnPlay.Left = easy ? 308 : 248;
+            btnDiag.SetBounds(easy ? 390 : 404, 15, easy ? 84 : 70, 24);
+            txtLog.ScrollBars = easy ? ScrollBars.None : ScrollBars.Vertical;
+            txtLog.SelectionStart = txtLog.TextLength; txtLog.ScrollToCaret();
+            lblTitle.Width = easy ? 286 : 226;
             lv.Columns[1].Width = 85; lv.Columns[2].Width = easy ? 0 : 80;
             lv.Columns[3].Text = easy ? "EINGESCHALTET" : ViewMode == 1 ? "FEEDER-STATUS" : "MFG-STATUS";
             if (easy) foreach (Control c in new Control[] { easyView, btnEasyClear, btnEasyMore }) c.BringToFront();
@@ -74,7 +77,7 @@ namespace MFGUnlockManager
             EasyFacts f = new EasyFacts();
             f.Gpu = gpuKind;
             f.AntiCheat = g.AntiCheat;
-            f.HasFg = g.HasFg; f.OnlyTwo = g.OnlyTwo;
+            f.Is32 = g.Is32; f.HasFg = g.HasFg; f.OnlyTwo = g.OnlyTwo;
             f.AltFg = g.AltFg; f.AltWhy = AltFg.Why(g); f.AnrWhy = Anr.Why(g);
             // „Mehr Bilder“ löst sich gegenseitig ab: Ein eigener Ersatz ist kein Hindernis für den anderen
             if (g.AltFg == "anr") f.AltWhy = AltFgRule.Why(g.Is32, g.Api, g.AntiCheat != null, g.FeedPresent, false, AltFg.Input(g));
@@ -126,10 +129,8 @@ namespace MFGUnlockManager
         void UpdateEasy(GameEntry g)
         {
             if (!easy || easyView == null) return;
-            easyView.Visible = true;
-            foreach (Control c in new Control[] { easyView, btnEasyClear, btnEasyMore }) c.BringToFront();
-            btnPreview.Visible = false;
             if (modsView != null) modsView.Visible = false;
+            foreach (Control c in new Control[] { easyView, btnEasyClear, btnEasyMore }) c.BringToFront();
             if (g == null) { easyView.Show(null, new List<EasyItem>()); btnEasyClear.Enabled = false; return; }
             List<EasyItem> l = EasyItems(g);
             easyView.Locked = g.Running || easyBusy;
