@@ -247,7 +247,7 @@ namespace MFGUnlockManager
             foreach (string k in after.Keys.Union(before.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k])) Console.WriteLine("anders: " + k);
             Must(g.AltFg == "" && g.AddonInstalled && Equal(before, after), "zurück: alles wie vorher");
             // ANR: das echte Paket vom Hersteller, über unseren OptiScaler
-            settings.Set("upd.repo", "Magrider2011Gitty/MFG-Unlock-Manager");
+            string wasRepo = settings.Get("upd.repo"); settings.Set("upd.repo", "Magrider2011Gitty/MFG-Unlock-Manager");
             Must(Anr.Update(settings, log) && Anr.Ready && !Anr.Update(settings, log), "ANR geladen: " + settings.Get("anr.tag") + ", " + settings.Get("anropti.tag"));
             Must(Anr.Why(g) == null, "ANR passt zu diesem Spiel – " + Anr.Why(g));
             AltFg.Enable(g, settings, "anr", true, log); RefreshGameState(g);
@@ -278,7 +278,7 @@ namespace MFGUnlockManager
             foreach (string k in after.Keys.Union(before.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k])) Console.WriteLine("anders: " + k);
             Must(g.AddonInstalled && Equal(before, after), "auch danach alles wie vorher");
             Must(File.Exists(LogPath), "Protokoll liegt auch als Datei vor");
-            settings.Set("upd.repo", ""); g.SlVersion = new Version(2, 8, 0, 0); g.SrVersion = new Version(310, 9, 0, 0);
+            settings.Set("upd.repo", wasRepo); g.SlVersion = new Version(2, 8, 0, 0); g.SrVersion = new Version(310, 9, 0, 0);
             // OptiScaler war schon da: bleibt, nur die Werte kommen zurück
             Components.InstallOpti(g, settings, "Auto", log, null); Ini.Write(ini, "FrameGen", "FGInput", "nofg", true); RefreshGameState(g);
             AltFg.Enable(g, settings, "fsr", true, log); AltFg.Disable(g, log); RefreshGameState(g);
