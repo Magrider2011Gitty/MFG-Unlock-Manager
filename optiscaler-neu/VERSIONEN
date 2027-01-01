@@ -1,0 +1,5 @@
+# Neuere Fassung von OptiScaler nur für ANR („OptiScaler für ANR“). 0.9.5 kennt fremde Frame-Generation-Bausteine noch nicht.
+# STAND ist ein fester Commit aus dem Hauptzweig, weil es noch kein Release damit gibt. Nach jeder Änderung REV erhöhen.
+STAND=4d3bdcd00d99f52b71f2e2b10b447dcd3707e258
+NAME=v10.0.1-4d3bdcd0
+REV=1

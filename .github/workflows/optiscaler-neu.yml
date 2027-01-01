@@ -1,0 +1,104 @@
+# Baut den neueren OptiScaler-Stand für ANR. Siehe optiscaler-neu/README.md.
+name: OptiScaler für ANR bauen
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, bewegung ]
+    paths: [ 'optiscaler-neu/**', '.github/workflows/optiscaler-neu.yml' ]
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Quellen holen
+        shell: bash
+        run: |
+          set -euo pipefail
+          . <(grep -E '^(STAND|NAME|REV)=' optiscaler-neu/VERSIONEN)
+          git init -q op; cd op
+          git remote add origin https://github.com/optiscaler/OptiScaler.git
+          git fetch -q --depth 1 origin "$STAND"; git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1
+          [ "$(git rev-parse HEAD)" = "$STAND" ]
+          for p in ../optiscaler-neu/patches/*.patch; do [ -e "$p" ] || continue; git apply "$p"; echo "CMP Patch $(basename "$p")"; done
+          tar -czf ../OptiScaler-Quellcode-$NAME.tar.gz --exclude=.git --exclude=external .
+          echo "NAME=$NAME" >> "$GITHUB_ENV"; echo "REV=$REV" >> "$GITHUB_ENV"
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: x64 }
+      - name: Bauen
+        shell: pwsh
+        working-directory: op
+        run: |
+          msbuild OptiScaler.sln /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem x64\Release\a -Recurse -Directory -Filter 'D3D12_Opti*' | Remove-Item -Recurse -Force
+          Get-ChildItem x64\Release\a -Recurse -File | Where-Object { $_.Name -like '!!*' -or $_.Extension -in '.bat', '.sh' } | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+          Copy-Item LICENSE x64\Release\a\Licenses\OptiScaler_LICENSE_GPL-3.0.txt
+          Copy-Item ..\optiscaler-neu\README.md x64\Release\a\Licenses\EIGENER_BUILD.md
+          Move-Item x64\Release\a ..\fertig
+      - name: Prüfen
+        shell: pwsh
+        run: |
+          $fehler = 0
+          function Soll($b, $t) { if ($b) { Write-Host "CMP ✓ $t" } else { Write-Host "CMP ✗ $t"; $script:fehler++ } }
+          Get-ChildItem fertig -Recurse -File | ForEach-Object { Write-Host "CMP Datei $($_.FullName.Substring((Resolve-Path fertig).Path.Length + 1)) $($_.Length)" }
+          Soll ((Test-Path fertig\OptiScaler.dll) -and (Select-String -Path fertig\OptiScaler.ini -Pattern '^FGNvngxReplacement=' -Quiet)) "gebaut: $((Get-Item fertig\OptiScaler.dll).VersionInfo.ProductVersion)"
+          Soll (-not (Get-ChildItem fertig -Recurse -Filter 'D3D12Core.dll') -and -not (Get-ChildItem fertig -Recurse -Filter 'nvngx*')) 'keine Microsoft- oder NVIDIA-Dateien im Paket'
+          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:leer.exe /link d3d11.lib dxgi.lib user32.lib gdi32.lib | Out-Null
+          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\d3d12test\d3d12test.cpp /Fe:leer12.exe /link d3d12.lib dxgi.lib user32.lib gdi32.lib | Out-Null
+          # ANR direkt vom Hersteller, nur für diese Prüfung: Findet OptiScaler den Baustein?
+          gh release download -R apex-compute/ANR -p 'anr-*-optiscaler-addon.zip' -D anr; $z = Get-ChildItem anr -Filter *.zip | Select-Object -First 1
+          if ($z) { Expand-Archive $z.FullName anr\x }
+          function Lauf($name, $exe, $arg, $dll, $mitAnr) {
+            New-Item -ItemType Directory $name | Out-Null; Copy-Item $exe "$name\Spiel.exe"
+            if ($dll) {
+              Copy-Item fertig\* $name -Recurse; Move-Item "$name\OptiScaler.dll" "$name\dxgi.dll"
+              $i = (Get-Content fertig\OptiScaler.ini) -replace '^LogToFile=.*', 'LogToFile=true' -replace '^LogLevel=.*', 'LogLevel=0' -replace '^CheckForUpdate=.*', 'CheckForUpdate=false'
+              if ($mitAnr) {
+                $i = $i -replace '^FGInput=.*', 'FGInput=nvngxfg' -replace '^FGNvngxReplacement=.*', 'FGNvngxReplacement=Apex Neural Rendering'
+                New-Item -ItemType Directory "$name\OptiScaler\custom" -Force | Out-Null
+                Copy-Item 'anr\x\Apex Neural Rendering' "$name\OptiScaler\custom" -Recurse
+              }
+              $i | Set-Content "$name\OptiScaler.ini"
+            }
+            $p = Start-Process "$name\Spiel.exe" -ArgumentList $arg -WorkingDirectory $name -PassThru; $null = $p.Handle
+            if (-not $p.WaitForExit(90000)) { $p.Kill(); return 'hängt' }
+            return $p.ExitCode
+          }
+          $a = '640 480 28 nichts.fx 8 any'
+          $r0 = Lauf 'l-ohne' 'leer.exe' $a $false $false; $r1 = Lauf 'l-eigen' 'leer.exe' $a $true $false
+          Write-Host "CMP D3D11 ohne=$r0 mit=$r1"; Soll ($r0 -eq $r1) 'Programm läuft mit OptiScaler genau wie ohne'
+          if (Test-Path leer12.exe) {
+            $r2 = Lauf 'l12-ohne' 'leer12.exe' '5' $false $false; $r3 = Lauf 'l12-anr' 'leer12.exe' '5' $true $true
+            Write-Host "CMP D3D12 ohne=$r2 mit ANR=$r3"; Soll ($r2 -eq $r3) 'D3D12 mit ANR-Ordner läuft genau wie ohne'
+          }
+          foreach ($n in 'l-eigen', 'l12-anr') {
+            Get-ChildItem $n -Recurse -Filter '*.log' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "CMP Log $($_.FullName) $($_.Length)"
+              Get-Content $_.FullName | Select-String 'custom|Apex|Nvngx|dlssg|\[E\]|error|FGInput' | Select-Object -First 40 | ForEach-Object { Write-Host "CMP   $($_.Line.Substring(0, [Math]::Min(240, $_.Line.Length)))" } } }
+          Soll ((Get-ChildItem l-eigen -Recurse -Filter OptiScaler.log).Count -gt 0) 'OptiScaler wird geladen und schreibt sein Protokoll'
+          if ($fehler) { exit 1 }
+          Push-Location fertig; 7z a -tzip -mx=7 "..\OptiScaler-ANR-$env:NAME-r$env:REV.zip" * | Out-Null; Pop-Location
+          exit 0
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - uses: actions/upload-artifact@v4
+        with: { name: optiscaler-neu, path: "OptiScaler-*.zip\nOptiScaler-*.tar.gz", compression-level: 0 }
+  release:
+    needs: bauen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: optiscaler-neu, path: fertig }
+      - run: |
+          set -euo pipefail
+          . <(grep -E '^(STAND|NAME|REV)=' optiscaler-neu/VERSIONEN)
+          tag="mfg-optineu-$NAME-r$REV"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" fertig/* --prerelease --target "$GITHUB_SHA" --title "OptiScaler für ANR $NAME (eigener Build r$REV)" \
+            --notes "Inoffizieller Build von OptiScaler (https://github.com/optiscaler/OptiScaler/tree/$STAND, GPL-3.0), nur für ANR im MFG Unlock Manager. Quellcode liegt bei. ANR selbst ist nicht enthalten."
