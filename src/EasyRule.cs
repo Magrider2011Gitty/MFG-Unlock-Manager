@@ -27,7 +27,7 @@ namespace MFGUnlockManager
         public static Gpu Detect(IEnumerable<string> names)
         {
             string a = string.Join(" | ", names.ToArray());
-            if (Regex.IsMatch(a, @"RTX\s*50\d\d", RegexOptions.IgnoreCase)) return Gpu.Rtx50;
+            if (Regex.IsMatch(a, @"RTX\s*[5-9]0\d\d", RegexOptions.IgnoreCase)) return Gpu.Rtx50;   // und neuer
             if (Regex.IsMatch(a, @"RTX\s*40\d\d", RegexOptions.IgnoreCase)) return Gpu.Rtx40;
             if (Regex.IsMatch(a, @"NVIDIA.*RTX", RegexOptions.IgnoreCase)) return Gpu.Rtx;
             if (Regex.IsMatch(a, @"NVIDIA|GeForce", RegexOptions.IgnoreCase)) return Gpu.Gtx;
@@ -69,11 +69,11 @@ namespace MFGUnlockManager
 
             r.Add(new EasyItem { Key = "mfg", Frames = true, Name = "Mehr Bilder mit MFG", By = "NVIDIA", Cards = "RTX 40",
                 What = f.OnlyTwo ? "NVIDIAs Zwischenbilder. Dieses Spiel kann damit höchstens 2x." : "Schaltet NVIDIAs Mehrfach-Zwischenbilder auf deiner Karte frei.", On = f.MfgOn && f.AltFg.Length == 0,
-                Why = ac ?? (f.Gpu == Gpu.Rtx50 ? "deine RTX 50 kann das schon ohne dieses Tool" : f.Gpu != Gpu.Rtx40 && f.Gpu != Gpu.Unknown ? "braucht eine RTX 40" : f.Is32 ? "nur für 64-Bit-Spiele" : !f.HasFg ? "dem Spiel fehlt DLSS Frame Generation" : f.ReShadeWhy),
+                Why = ac ?? (f.Gpu == Gpu.Rtx50 ? "deine Karte kann das schon ohne dieses Tool" : f.Gpu != Gpu.Rtx40 && f.Gpu != Gpu.Unknown ? "braucht eine RTX 40" : f.Is32 ? "nur für 64-Bit-Spiele" : !f.HasFg ? "dem Spiel fehlt DLSS Frame Generation" : f.ReShadeWhy),
                 Note = f.MfgOn && f.AltFg.Length == 0 && f.Mult.Length > 0 ? f.Mult : f.OnlyTwo ? "2x" : "bis 6x" });
-            r.Add(new EasyItem { Key = "dlss5", Name = "KI-Bild mit DLSS 5", By = "NVIDIA", Cards = "RTX 40 und 50",
+            r.Add(new EasyItem { Key = "dlss5", Name = "KI-Bild mit DLSS 5", By = "NVIDIA", Cards = "ab RTX 40",
                 What = "Ein neuronales Netz rechnet Licht und Oberflächen neu. Kostet viel Leistung.", On = f.Dlss5On,
-                Why = ac ?? (!nv45 ? "braucht eine RTX 40 oder 50" : f.Dlss5Why), Note = "Im Spiel: F6 oder F7 schaltet" });
+                Why = ac ?? (!nv45 ? "braucht eine RTX 40 oder neuer" : f.Dlss5Why), Note = "Im Spiel: F6 oder F7 schaltet" });
 
             // Was schon an ist, muss sich immer ausschalten lassen – außer ein anderes Programm hat es eingerichtet
             foreach (EasyItem i in r.Where(x => x.On)) i.Why = i.Key == "dlss5" && !f.Dlss5Ours ? "von einem anderen Programm eingerichtet" : null;

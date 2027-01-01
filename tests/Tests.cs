@@ -38,7 +38,7 @@ static class Tests
     static void EasyTests()
     {
         Console.WriteLine("Einfache Ansicht:");
-        Check("Karten erkannt", EasyRule.Detect(new[] { "Intel(R) UHD Graphics", "NVIDIA GeForce RTX 4090" }) == Gpu.Rtx40 && EasyRule.Detect(new[] { "NVIDIA GeForce RTX 5070 Ti" }) == Gpu.Rtx50 && EasyRule.Detect(new[] { "NVIDIA GeForce RTX 3060" }) == Gpu.Rtx
+        Check("Karten erkannt", EasyRule.Detect(new[] { "Intel(R) UHD Graphics", "NVIDIA GeForce RTX 4090" }) == Gpu.Rtx40 && EasyRule.Detect(new[] { "NVIDIA GeForce RTX 5070 Ti" }) == Gpu.Rtx50 && EasyRule.Detect(new[] { "NVIDIA GeForce RTX 6080" }) == Gpu.Rtx50 && EasyRule.Detect(new[] { "NVIDIA RTX 6000 Ada Generation" }) != Gpu.Unknown && EasyRule.Detect(new[] { "NVIDIA GeForce RTX 3060" }) == Gpu.Rtx
             && EasyRule.Detect(new[] { "NVIDIA GeForce GTX 1660" }) == Gpu.Gtx && EasyRule.Detect(new[] { "AMD Radeon RX 7800 XT" }) == Gpu.Amd && EasyRule.Detect(new[] { "Intel(R) Arc(TM) A770" }) == Gpu.Intel && EasyRule.Detect(new[] { "Microsoft Basic Display Adapter" }) == Gpu.Unknown);
         EasyFacts f = Facts(Gpu.Rtx40);
         Check("RTX 40: alles geht, MFG und Bild empfohlen", EasyRule.Items(f).All(x => x.Can) && Of(f, "mfg").Best && Of(f, "bild").Best && !Of(f, "fsr").Best);
