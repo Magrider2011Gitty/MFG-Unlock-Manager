@@ -572,6 +572,9 @@ namespace MFGUnlockManager
             Dictionary<string, string> now = Snap(a.Root);
             string[] rest = now.Keys.Where(k => !leer.ContainsKey(k)).ToArray();
             Console.WriteLine("     übrig: " + string.Join(", ", rest));
+            foreach (string k in leer.Keys.Where(k => !now.ContainsKey(k) || now[k] != leer[k])) Console.WriteLine("     anders: " + k);
+            foreach (KeyValuePair<string, string> k in Util.ReadManifest(a.ExeDir)) Console.WriteLine("     Vermerk: " + k.Key + " = " + k.Value);
+            Console.WriteLine("     " + txtLog.Text.Substring(Math.Max(0, txtLog.Text.LastIndexOf("=== Alles"))));
             Must(leer.All(k => now.ContainsKey(k.Key) && now[k.Key] == k.Value) && !rest.Any(k => k.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || k.Contains("addon")) && File.Exists(Path.Combine(a.Root, "MeinMod.txt")) && !a.HasReShade && !HasOurs(a), "alles entfernt, Fremdes bleibt");
             SetPicture(a, true); SetPicture(b, true);
             a.Dlls = new List<string> { Path.Combine(a.Root, "nvngx_dlssg.dll") }; a.DllVersion = new Version(310, 9, 0, 0); a.SlVersion = new Version(2, 8, 0, 0); a.SrVersion = new Version(310, 9, 0, 0);

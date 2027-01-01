@@ -54,6 +54,7 @@ namespace MFGUnlockManager
             header.Width = w;
             logCard.SetBounds(16, h - 14 - logH, w - 32, logH);
             txtLog.SetBounds(10, 8, w - 50, logH - 14);
+            lblLast.Width = w - 52;
             det.SetBounds(w - 16 - DetW, 82, DetW, bottom - 82);
             files.SetBounds(16, bottom - fh, left, fh);
             // Beim Verkleinern erst die Spalten schmaler, sonst bleibt unten ein Rollbalken stehen

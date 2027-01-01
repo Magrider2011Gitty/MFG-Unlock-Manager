@@ -101,6 +101,7 @@ namespace MFGUnlockManager
             if (i.Frames && i.Note.Length > 0 && i.Note.Length < 12) x += Chip(g, i.Note, c, x, r.Y + 8, false);
             // Rechts daneben: wer dahintersteckt und welche Karte es braucht
             string by = I18n.T(i.By) + " · " + I18n.T(i.Cards);
+            if (Wide(g, by, Theme.Small) >= right - x) by = I18n.T(i.Cards);
             if (Wide(g, by, Theme.Small) < right - x) TextRenderer.DrawText(g, by, Theme.Small, new Rectangle(x, r.Y + 7, right - x, 17), Theme.Muted, Line | TextFormatFlags.Right);
             string what = I18n.T(i.On && i.Why != null ? "Läuft, wurde aber " + i.Why + ". Ausschalten bitte dort." : i.On && !i.Frames && i.Note.Length > 0 ? i.Note + "." : i.What);
             TextRenderer.DrawText(g, what, Theme.Small, new Rectangle(12, r.Y + 26, right - 12, 28), Theme.Muted, Wrap);

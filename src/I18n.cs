@@ -1703,7 +1703,7 @@ namespace MFGUnlockManager
             "KI-Bild mit DLSS 5", "AI picture with DLSS 5",
             "Ein neuronales Netz rechnet Licht und Oberflächen neu. Kostet viel Leistung.", "A neural network recalculates light and surfaces. Costs a lot of performance.",
             "geht hier nicht: ", "not available here: ",
-            "Online-Schutz (Anti-Cheat) erkannt, sonst droht eine Sperre", "anti-cheat detected, this could get you banned",
+            "Anti-Cheat im Spiel", "anti-cheat in the game",
             "deine RTX 50 kann das schon ohne dieses Tool", "your RTX 50 does this without this tool",
             "braucht eine RTX 40 oder 50", "needs an RTX 40 or 50",
             "braucht eine RTX 40", "needs an RTX 40",

@@ -50,7 +50,7 @@ namespace MFGUnlockManager
 
         public static List<EasyItem> Items(EasyFacts f)
         {
-            string ac = f.AntiCheat == null ? null : "Online-Schutz (Anti-Cheat) erkannt, sonst droht eine Sperre";
+            string ac = f.AntiCheat == null ? null : "Anti-Cheat im Spiel";
             bool nv45 = f.Gpu == Gpu.Rtx40 || f.Gpu == Gpu.Rtx50 || f.Gpu == Gpu.Unknown;
             List<EasyItem> r = new List<EasyItem>();
 

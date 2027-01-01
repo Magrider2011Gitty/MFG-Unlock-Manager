@@ -23,6 +23,7 @@ namespace MFGUnlockManager
             btnEasy.Font = btnPro.Font = Theme.SmallBold;
             SetTip(btnEasy, "Nur das Wichtigste: pro Spiel ein paar Schalter.");
             SetTip(btnPro, "Alle Einstellungen, Bausteine und Prüfungen.");
+            PlaceVersion();
             easyView = new EasyView();
             easyView.Toggle = OnEasy;
             det.Controls.Add(easyView);
@@ -56,8 +57,8 @@ namespace MFGUnlockManager
             foreach (Control c in new Control[] { btnPreview, btnInstall, btnIni, btnUninstall, tabCheck, tabMods }) c.Visible = !easy;
             btnPlay.Left = easy ? 308 : 248;
             btnDiag.SetBounds(easy ? 390 : 404, 15, easy ? 84 : 70, 24);
-            txtLog.ScrollBars = easy ? ScrollBars.None : ScrollBars.Vertical;
-            txtLog.SelectionStart = txtLog.TextLength; txtLog.ScrollToCaret();
+            txtLog.Visible = !easy; lblLast.Visible = easy;
+            if (!easy) { txtLog.SelectionStart = txtLog.TextLength; txtLog.ScrollToCaret(); }
             lblTitle.Width = easy ? 286 : 226;
             lv.Columns[1].Width = 85; lv.Columns[2].Width = easy ? 0 : 80;
             lv.Columns[3].Text = easy ? "EINGESCHALTET" : ViewMode == 1 ? "FEEDER-STATUS" : "MFG-STATUS";

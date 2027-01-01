@@ -533,6 +533,7 @@ namespace MFGUnlockManager
         bool analyzing;
         int ViewMode { get { return easy ? 2 : cmbView == null ? 0 : Math.Min(cmbView.SelectedIndex, 2); } }
         TextBox txtFilter, txtLog;
+        Label lblLast;
         Button btnScan, btnInstall, btnIni, btnUninstall, btnRsGame, btnGameUpd;
         Label lblTitle, lblSub, lblExe;
         Badge badge;
@@ -949,6 +950,8 @@ namespace MFGUnlockManager
             txtLog.Font = new Font("Consolas", 8.5f);
             txtLog.Location = new Point(10, 8); txtLog.Size = new Size(1150, 82);
             logCard.Controls.Add(txtLog);
+            lblLast = Lbl(logCard, "", 10, 4, 1148, 22, Theme.Small, Theme.Muted);   // einfache Ansicht: nur die letzte Meldung
+            lblLast.UseMnemonic = false;
 
             lv.HandleCreated += delegate { Native.DarkScrollbars(lv); };
             txtLog.HandleCreated += delegate { Native.DarkScrollbars(txtLog); };
@@ -1108,6 +1111,7 @@ namespace MFGUnlockManager
             if (InvokeRequired) { try { BeginInvoke((MethodInvoker)delegate { Log(msg); }); } catch { } return; }
             string line = "[" + DateTime.Now.ToString("HH:mm:ss") + "]  " + I18n.T(msg);
             txtLog.AppendText(line + "\r\n");
+            lblLast.Text = line.Trim();
             try
             {
                 // Auch in eine Datei, damit nach dem Schließen noch nachzulesen ist, was war
