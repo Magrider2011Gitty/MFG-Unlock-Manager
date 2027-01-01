@@ -87,7 +87,11 @@ namespace MFGUnlockManager
                             if (!run && g.Running)
                             {
                                 GameEntry ge = g;
-                                ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(3000); AutoDepth(ge); AutoGood(ge); });
+                                ThreadPool.QueueUserWorkItem(delegate
+                                {
+                                    Thread.Sleep(3000); AutoDepth(ge); AutoGood(ge);
+                                    AfterAlt(ge);
+                                });
                             }
                             if (run && load == -1 && g.LoadState != -1 && g.AddonInstalled)
                                 Log("⚠ " + g.Name + ": Das MFG-Addon wurde nicht geladen. Hilft auch ein Update nicht, gibt es Ersatz: Spiel beenden, Rechtsklick auf „Diagnose“ › „Frame Generation ohne MFG-Addon“.");

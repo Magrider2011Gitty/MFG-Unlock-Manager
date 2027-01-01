@@ -280,6 +280,9 @@ static class Tests
         Check("ANR: DX12, Vulkan oder unbekannt geht", AltFgRule.WhyAnr(false, "DX12", false, false, true, false) == null && AltFgRule.WhyAnr(false, "Vulkan", false, false, true, false) == null && AltFgRule.WhyAnr(false, "?", false, false, true, false) == null);
         Check("ANR: ohne DLSS-FG, 32-Bit, DX11, Anti-Cheat, Feeder, fremde Datei nicht", AltFgRule.WhyAnr(false, "DX12", false, false, false, false) != null && AltFgRule.WhyAnr(true, "DX12", false, false, true, false) != null && AltFgRule.WhyAnr(false, "DX11", false, false, true, false) != null
             && AltFgRule.WhyAnr(false, "DX12", true, false, true, false) != null && AltFgRule.WhyAnr(false, "DX12", false, true, true, false) != null && AltFgRule.WhyAnr(false, "DX12", false, false, true, true) != null);
+        DateTime ein = new DateTime(2027, 1, 1, 12, 0, 0);
+        Check("ANR: geladen, nicht geladen, noch nicht gespielt", AltFgRule.Seen(ein, ein.AddHours(1), ein.AddHours(1)) == 1 && AltFgRule.Seen(ein, ein.AddHours(1), DateTime.MinValue) == -1 && AltFgRule.Seen(ein, ein.AddHours(1), ein.AddHours(-1)) == -1
+            && AltFgRule.Seen(ein, ein.AddHours(-1), DateTime.MinValue) == 0);
         Check("ANR: gemerkter Stand", AltFgRule.Unpack(AltFgRule.Pack("anr", false, true, new[] { "", "", "", "" }))[2] == "1");
         ModItem nv = ModList.Identify(new ModFile { Path = @"C:\S\_nvngx.dll", Company = "NVIDIA Corporation" }), ap = ModList.Identify(new ModFile { Path = @"C:\S\_nvngx.dll", Company = "Apex Compute" });
         Check("ANR erkannt, NVIDIAs eigene Datei nicht", nv == null && ap != null && ap.Key == "anr");

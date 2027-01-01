@@ -2,7 +2,9 @@
 //
 // Ein eigenes neuronales Netz für Zwischenbilder, bis 6x, auf jeder Karte. Das Paket ist nicht offen lizenziert: Es kommt
 // immer direkt vom Hersteller und liegt weder in unserem Repo noch in unseren Releases.
-// Eine _nvngx.dll neben der EXE fängt die DLSS-Aufrufe des Spiels ab; was abgeschaltet ist, reicht sie an NVIDIA weiter.
+//
+// Der Weg ins Spiel führt über unseren eigenen OptiScaler (optiscaler-neu), der ANR aus OptiScaler\custom lädt. Die einfache
+// Fassung des Herstellers (eine _nvngx.dll neben der EXE, so noch in 3.73) lehnt Streamline ab, weil NVIDIA sie nicht signiert hat.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,73 +15,102 @@ namespace MFGUnlockManager
 {
     static class Anr
     {
-        public const string Name = "ANR", Dll = "_nvngx.dll", Sub = "anr";
+        public const string Name = "ANR", Provider = "Apex Neural Rendering", OptiPrefix = "mfg-optineu-";
+        const string OldDll = "_nvngx.dll", OldSub = "anr", OldMark = "anrdatei|", MetaKey = "meta:anr";
         static string Folder { get { return Path.Combine(Components.Dir, "anr"); } }
-        static string Pkg { get { return Path.Combine(Folder, "game"); } }
-        public static bool Ready { get { return File.Exists(Path.Combine(Pkg, Dll)) && File.Exists(Path.Combine(Pkg, Sub, "anr.ini")); } }
-        static string IniOf(GameEntry g) { return Path.Combine(g.ExeDir, Sub, "anr.ini"); }
+        static string Pkg { get { return Path.Combine(Folder, Provider, "dlssg"); } }   // nur die Frame Generation
+        static string OptiFolder { get { return Path.Combine(Components.Dir, "optiscaler-anr"); } }
+        public static bool Ready { get { return File.Exists(Path.Combine(Pkg, "nvngx_dlssg.dll")) && File.Exists(Path.Combine(Pkg, "nr_fg.ini")) && File.Exists(Path.Combine(OptiFolder, "OptiScaler.dll")); } }
+        static string Dest(GameEntry g) { return Path.Combine(g.ExeDir, "OptiScaler", "custom", Provider, "dlssg"); }
+        static string IniOf(GameEntry g) { return Path.Combine(Dest(g), "nr_fg.ini"); }
+        static string Tag(Settings st) { return st.Get("anr.tag") + " + " + st.Get("anropti.tag").Replace(OptiPrefix, "OptiScaler "); }
 
         public static string Why(GameEntry g)
         {
             if (g.ExeDir == null) return "keine Spiel-EXE bekannt";
             bool feeder = (g.FeedPresent || g.FeedTag.Length > 0) && !Bundle.NativeFiles(g);   // bei eigenem DLSS hält sich der Feeder heraus
-            bool foreign = g.AltFg != "anr" && (File.Exists(Path.Combine(g.ExeDir, Dll)) || Directory.Exists(Path.Combine(g.ExeDir, Sub)));
-            return AltFgRule.WhyAnr(g.Is32, g.Api, g.AntiCheat != null, feeder, g.HasFg, foreign);
+            bool opti = g.OptiInstalled && g.AltFg != "anr" && g.AltFg != "fsr" && g.AltFg != "xess";
+            return AltFgRule.WhyAnr(g.Is32, g.Api, g.AntiCheat != null, feeder, g.HasFg, opti);
         }
 
         public static bool Update(Settings st, Action<string> log)
         {
+            bool any = false;
             string repo = Catalog.Repo("anr");
-            Func<string, int> pick = n => Regex.IsMatch(n, @"^anr-[\d.]+-standalone\.zip$", RegexOptions.IgnoreCase) ? 3 : 0;
+            Func<string, int> pick = n => Regex.IsMatch(n, @"^anr-[\d.]+-optiscaler-addon\.zip$", RegexOptions.IgnoreCase) ? 3 : 0;
             ReleaseAsset a;
             try { a = Components.LatestAsset(repo, 0, pick); }
             catch (System.Net.WebException) { throw; }
             catch { a = Components.LatestTaggedAsset(repo, "v", pick); }   // „neuestes“ Release ohne dieses Paket
-            if (st.Get("anr.tag") == a.Tag && Ready) return false;
-            string zip = Path.Combine(Components.Dir, "anr-laden", a.Name), neu = Folder + ".neu";
-            log("Lade ANR " + a.Tag + " von Apex Compute (" + a.Name + ") …");
-            Components.Download(a, zip, log);
-            Components.Extract(zip, neu, log);
-            string dll = Path.Combine(neu, "game", Dll);
-            if (!Components.IsPe64(dll) || !File.Exists(Path.Combine(neu, "game", Sub, "anr.ini"))) { Directory.Delete(neu, true); throw new Exception("Das ANR-Paket ist anders aufgebaut als erwartet – nichts geändert."); }
-            if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
-            Directory.Move(neu, Folder);
-            try { Directory.Delete(Path.GetDirectoryName(zip), true); } catch { }
-            st.Set("anr.tag", a.Tag); st.Save();
-            log("✓ ANR " + a.Tag + " bereit.");
-            return true;
+            if (st.Get("anr.tag") != a.Tag || !File.Exists(Path.Combine(Pkg, "nvngx_dlssg.dll")))
+            {
+                log("Lade ANR " + a.Tag + " von Apex Compute (" + a.Name + ") …");
+                Fetch(a, Folder, log, d => Components.IsPe64(Path.Combine(d, Provider, "dlssg", "nvngx_dlssg.dll")) && File.Exists(Path.Combine(d, Provider, "dlssg", "nr_fg.ini")));
+                try { string sr = Path.Combine(Folder, Provider, "dlss"); if (Directory.Exists(sr)) Directory.Delete(sr, true); } catch { }   // Hochskalieren bleibt bei NVIDIA
+                st.Set("anr.tag", a.Tag); st.Save(); any = true;
+            }
+            string own = st.Get("upd.repo");
+            if (own.Length == 0) { if (Ready) return any; throw new Exception("Für ANR fehlt die Update-Adresse des Tools."); }
+            ReleaseAsset o = Components.LatestTaggedAsset(own, OptiPrefix, n => Regex.IsMatch(n, @"^OptiScaler-ANR-.*\.zip$", RegexOptions.IgnoreCase) ? 3 : 0);
+            if (st.Get("anropti.tag") != o.Tag || !File.Exists(Path.Combine(OptiFolder, "OptiScaler.dll")))
+            {
+                log("Lade unseren OptiScaler für ANR (" + o.Name + ") …");
+                Fetch(o, OptiFolder, log, d => Components.IsPe64(Path.Combine(d, "OptiScaler.dll")) && File.Exists(Path.Combine(d, "OptiScaler.ini")));
+                st.Set("anropti.tag", o.Tag); st.Save(); any = true;
+            }
+            if (any) log("✓ ANR bereit: " + Tag(st) + ".");
+            return any;
         }
 
-        static IEnumerable<string> Files() { return Directory.GetFiles(Pkg, "*", SearchOption.AllDirectories).Select(f => f.Substring(Pkg.Length).TrimStart('\\')); }
+        static void Fetch(ReleaseAsset a, string folder, Action<string> log, Func<string, bool> good)
+        {
+            string zip = Path.Combine(Components.Dir, "anr-laden", a.Name), neu = folder + ".neu";
+            Components.Download(a, zip, log);
+            Components.Extract(zip, neu, log);
+            if (!good(neu)) { Directory.Delete(neu, true); throw new Exception("Das Paket " + a.Name + " ist anders aufgebaut als erwartet – nichts geändert."); }
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.Move(neu, folder);
+            try { Directory.Delete(Path.GetDirectoryName(zip), true); } catch { }
+        }
 
         public static void Install(GameEntry g, Settings st, Action<string> log)
         {
             if (!Ready) throw new Exception("ANR ist noch nicht heruntergeladen.");
-            string ini = IniOf(g), keep = File.Exists(ini) ? File.ReadAllText(ini) : null;
             Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
+            if (RemoveOld(g, man)) Util.WriteManifest(g.ExeDir, man);
+            string ini = IniOf(g), keep = File.Exists(ini) ? File.ReadAllText(ini) : null, oi = Path.Combine(g.ExeDir, "OptiScaler.ini");
+            bool fresh = Components.OptiMeta(man) == null;
+            Components.InstallOptiFrom(g, OptiFolder, st.Get("anropti.tag"), "Auto", log, null);
+            man = Util.ReadManifest(g.ExeDir);
             // Eine neue Fassung bringt andere Rechendateien mit; alte dürfen nicht dazwischen liegen
-            foreach (string f in man.Where(x => x.Value.StartsWith("anrdatei|")).Select(x => x.Key).ToList()) { if (File.Exists(f)) File.Delete(f); man.Remove(f); }
-            foreach (string rel in Files())
+            string dest = Dest(g);
+            foreach (string f in man.Keys.Where(k => k.StartsWith(dest + "\\", StringComparison.OrdinalIgnoreCase)).ToList()) { if (File.Exists(f)) File.Delete(f); man.Remove(f); }
+            foreach (string src in Directory.GetFiles(Pkg, "*", SearchOption.AllDirectories))
             {
-                string dest = Path.Combine(g.ExeDir, rel);
-                Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                man[dest] = "anrdatei|" + st.Get("anr.tag");
-                Util.WriteManifest(g.ExeDir, man);   // vor dem Kopieren: Bricht es ab, findet der Rückweg jede Datei
-                File.Copy(Path.Combine(Pkg, rel), dest, true);
-                Profiles.Accept(dest);
+                string f = Path.Combine(dest, src.Substring(Pkg.Length).TrimStart('\\'));
+                Directory.CreateDirectory(Path.GetDirectoryName(f));
+                man[f] = "opti|new";   // verschwindet zusammen mit OptiScaler
+                File.Copy(src, f, true);
+                Profiles.Accept(f);
             }
+            man[MetaKey] = Tag(st);
+            Util.WriteManifest(g.ExeDir, man);
             if (keep != null) File.WriteAllText(ini, keep);
-            else
-            {
-                // Nur die Frame Generation; Hochskalieren und Raytracing-Filter bleiben bei NVIDIA, damit DLSS 5 (RenoDX) dort weiter ansetzt
-                Set(ini, "sr", "0"); Set(ini, "rr", "0"); Set(ini, "fg", "1");
-                // F6 und F7 starten dort Aufnahmen (viele GB). Bei uns schalten sie DLSS 5
-                Set(ini, "record", "0"); Set(ini, "record_key", ""); Set(ini, "capture_key", "");
-            }
+            else { Set(ini, "record", "0"); Set(ini, "record_key", ""); Set(ini, "capture_key", ""); }   // F6 und F7 starten dort Aufnahmen (viele GB), bei uns schalten sie DLSS 5
+            File.SetLastWriteTimeUtc(ini, DateTime.UtcNow);   // ab hier zählt der nächste Lauf (Seen)
             Profiles.Accept(ini);
+            if (fresh)
+            {
+                // Nur die Frame Generation; Hochskalieren bleibt bei NVIDIA, damit DLSS 5 (RenoDX) dort weiter ansetzt
+                foreach (string[] k in new[] { new[] { "Upscalers", "Dx12Upscaler", "dlss" }, new[] { "FrameGen", "FGInput", "nvngxfg" }, new[] { "FrameGen", "FGOutput", "auto" }, new[] { "FrameGen", "Enabled", "true" },
+                    new[] { "FrameGen", "FGNvngxReplacement", Provider }, new[] { "FrameGen", "DisableHudless", "false" }, new[] { "FSR", "FsrAgilitySDKUpgrade", "false" }, new[] { "Log", "LogToFile", "true" }, new[] { "Hotfix", "CheckForUpdate", "false" } })
+                    if (Ini.Read(oi, k[0], k[1]) != null) Ini.Write(oi, k[0], k[1], k[2], true);
+                if (Ini.Read(oi, "FrameGen", "FGNvngxReplacement") != Provider) throw new Exception("Diese OptiScaler-Fassung kennt fremde Frame-Generation-Bausteine nicht.");
+                Profiles.Accept(oi);
+            }
         }
 
-        // Die Datei hat keine Abschnitte, die [Name]-Suche von Ini passt deshalb nicht
+        // Werte in Dateien ohne Abschnitte
         static void Set(string ini, string key, string value)
         {
             List<string> l = File.ReadAllLines(ini).ToList();
@@ -94,37 +125,74 @@ namespace MFGUnlockManager
             return m == null ? null : m.Groups[1].Value;
         }
 
-        public static bool Hud(GameEntry g) { return Get(IniOf(g), "overlay") != "0"; }
-        public static void SetHud(GameEntry g, bool on) { Set(IniOf(g), "overlay", on ? "1" : "0"); Profiles.Accept(IniOf(g)); }
-
-        public static void Remove(GameEntry g, Dictionary<string, string> man)
+        // Spuren der 3.73: _nvngx.dll und Ordner „anr“ neben der EXE
+        static bool RemoveOld(GameEntry g, Dictionary<string, string> man)
         {
-            foreach (string f in man.Where(x => x.Value.StartsWith("anrdatei|")).Select(x => x.Key).ToList()) { if (File.Exists(f)) File.Delete(f); man.Remove(f); }
-            string d = Path.Combine(g.ExeDir, Sub);
-            if (Directory.Exists(d)) Directory.Delete(d, true);   // Einstellungen, Protokolle; der Ordner war vorher nicht da (Why)
+            List<string> old = man.Where(x => x.Value.StartsWith(OldMark)).Select(x => x.Key).ToList();
+            if (old.Count == 0) return false;
+            foreach (string f in old) { if (File.Exists(f)) File.Delete(f); man.Remove(f); }
+            string d = Path.Combine(g.ExeDir, OldSub);
+            if (Directory.Exists(d)) Directory.Delete(d, true);
+            return true;
+        }
+
+        public static void Remove(GameEntry g, Action<string> log)
+        {
+            Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
+            RemoveOld(g, man);
+            man.Remove(MetaKey);
+            Util.WriteManifest(g.ExeDir, man);
+            try { foreach (string f in Logs(g).Concat(Directory.Exists(Dest(g)) ? Directory.GetFiles(Dest(g), "*.dmp") : new string[0]).ToList()) File.Delete(f); } catch { }   // sonst bleibt der Ordner stehen
+            if (Components.OptiMeta(man) != null) Components.UninstallOpti(g, log);
+            foreach (string l in new[] { "OptiScaler.log" }.Select(n => Path.Combine(g.ExeDir, "OptiScaler", n))) try { if (File.Exists(l)) { File.Delete(l); Directory.Delete(Path.GetDirectoryName(l)); } } catch { }
         }
 
         public static bool Outdated(GameEntry g, Settings st, Dictionary<string, string> man)
         {
             string v;
-            return Ready && man.TryGetValue(Path.Combine(g.ExeDir, Dll), out v) && v.StartsWith("anrdatei|") && v.Substring(9) != st.Get("anr.tag");
+            return Ready && (!man.TryGetValue(MetaKey, out v) || v != Tag(st));   // auch die Fassung aus 3.73
+        }
+
+        static IEnumerable<string> Logs(GameEntry g) { return Directory.Exists(Dest(g)) ? Directory.GetFiles(Dest(g), "nr_fg*.log", SearchOption.AllDirectories) : new string[0]; }
+
+        // Wurde ANR im letzten Lauf geladen? Es schreibt dann ein eigenes Protokoll. Maßstab ist der Einbau: 0 = seitdem nicht gespielt
+        public static int Seen(GameEntry g)
+        {
+            try
+            {
+                string ini = IniOf(g);
+                DateTime since = File.Exists(ini) ? File.GetLastWriteTimeUtc(ini) : File.GetLastWriteTimeUtc(Path.Combine(g.ExeDir, OldSub, "anr.ini"));
+                DateTime played = new[] { "ReShade.log", "OptiScaler.log", @"OptiScaler\OptiScaler.log", "ReShade64.log" }.Select(n => Path.Combine(g.ExeDir, n)).Where(File.Exists).Select(f => File.GetLastWriteTimeUtc(f)).DefaultIfEmpty(DateTime.MinValue).Max();
+                return AltFgRule.Seen(since, played, Logs(g).Select(f => File.GetLastWriteTimeUtc(f)).DefaultIfEmpty(DateTime.MinValue).Max());
+            }
+            catch { return 0; }
         }
 
         public static List<string> Describe(GameEntry g)
         {
             List<string> r = new List<string>();
-            string ini = IniOf(g), d = Path.GetDirectoryName(ini), v;
-            Util.ReadManifest(g.ExeDir).TryGetValue(Path.Combine(g.ExeDir, Dll), out v);
-            r.Add("  Fassung " + (v == null ? "?" : v.Substring(9)) + ", anr.ini: " + string.Join(", ", new[] { "fg", "sr", "rr", "record", "overlay" }.Select(k => k + "=" + (Get(ini, k) ?? "fehlt")).ToArray()));
-            FileInfo log = Directory.Exists(d) ? new DirectoryInfo(d).GetFiles("anr-*.log").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault() : null;
-            if (log == null) { r.Add("  noch kein ANR-Protokoll – Spiel starten und dort DLSS Frame Generation einschalten."); return r; }
-            r.Add("  Protokoll " + log.Name + ":");
-            string[] all;
-            using (FileStream fs = new FileStream(log.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            using (StreamReader sr = new StreamReader(fs)) all = sr.ReadToEnd().Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
-            List<string> bad = all.Where(x => Regex.IsMatch(x, "fail|error|does not run|unavailable|exception|fallback", RegexOptions.IgnoreCase)).Take(12).ToList();
-            foreach (string x in all.Take(14).Concat(bad).Concat(all.Skip(Math.Max(14, all.Length - 14))).Distinct()) r.Add("    " + (x.Length > 260 ? x.Substring(0, 260) + " …" : x));
+            string ini = IniOf(g), v;
+            if (!Util.ReadManifest(g.ExeDir).TryGetValue(MetaKey, out v)) { r.Add("  ✗ Eingebaut ist noch der Weg aus 3.73, den das Spiel nicht lädt. „Aktualisieren“ stellt auf unseren OptiScaler um."); return r; }
+            string oi = Path.Combine(g.ExeDir, "OptiScaler.ini");
+            r.Add("  " + v + "  ·  nr_fg.ini: " + string.Join(", ", new[] { "record", "max_generated", "hud_input" }.Select(k => k + "=" + (Get(ini, k) ?? "fehlt")).ToArray()));
+            r.Add("  OptiScaler.ini: " + string.Join(", ", new[] { "FGInput", "FGOutput", "FGNvngxReplacement", "Enabled" }.Select(k => k + "=" + (Ini.Read(oi, "FrameGen", k) ?? "fehlt")).ToArray()) + ", LoadReshade=" + (Ini.Read(oi, "Plugins", "LoadReshade") ?? "fehlt"));
+            int seen = Seen(g);
+            r.Add(seen > 0 ? "  ✓ ANR wurde im letzten Lauf geladen." : seen < 0 ? "  ✗ ANR wurde im letzten Lauf NICHT geladen. War DLSS Frame Generation im Spiel eingeschaltet?" : "  Seit dem Einbau noch nicht gespielt.");
+            Tail(r, Logs(g).OrderByDescending(f => File.GetLastWriteTimeUtc(f)).FirstOrDefault(), "fail|error|does not run|unavailable|exception|fallback", 14);
+            string ol = new[] { "OptiScaler.log", @"OptiScaler\OptiScaler.log" }.Select(n => Path.Combine(g.ExeDir, n)).Where(File.Exists).OrderByDescending(f => File.GetLastWriteTimeUtc(f)).FirstOrDefault();
+            Tail(r, ol, @"Apex|custom|nvngx.?fg|replacement|\[E\]|\[error\]", 0);
             return r;
+        }
+
+        static void Tail(List<string> r, string file, string marks, int ends)
+        {
+            if (file == null) return;
+            r.Add("  Protokoll " + Path.GetFileName(file) + ":");
+            string[] all;
+            using (FileStream fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (StreamReader sr = new StreamReader(fs)) all = sr.ReadToEnd().Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
+            IEnumerable<string> hit = all.Where(x => Regex.IsMatch(x, marks, RegexOptions.IgnoreCase));
+            foreach (string x in all.Take(ends).Concat(hit.Take(16)).Concat(all.Skip(Math.Max(ends, all.Length - ends))).Distinct()) r.Add("    " + (x.Length > 260 ? x.Substring(0, 260) + " …" : x));
         }
     }
 }

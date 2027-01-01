@@ -242,7 +242,7 @@ namespace MFGUnlockManager
                 m.Items.Add(new ToolStripSeparator());
             }
             ToolStripItem up = m.Items.Add(g.Outdated.Contains("OptiScaler") ? "Aktualisieren auf " + latest : "Neu installieren (" + latest + ")");
-            up.Enabled = latest.Length > 0 && (g.OptiTag.Length > 0 || !g.OptiInstalled); // fremde Installationen (z. B. DLSS-NR-Fork) nicht überschreiben
+            up.Enabled = g.AltFg != "anr" && latest.Length > 0 && (g.OptiTag.Length > 0 || !g.OptiInstalled); // fremde Installationen (z. B. DLSS-NR-Fork) nicht überschreiben
             up.Click += delegate { Guard(delegate { OptiInstall(g); }); };
             AltFgMenu(m, g);
             m.Items.Add("OptiScaler.ini öffnen").Click += delegate

@@ -49,7 +49,7 @@ jobs:
           Soll ((Test-Path fertig\OptiScaler.dll) -and (Select-String -Path fertig\OptiScaler.ini -Pattern '^FGNvngxReplacement=' -Quiet)) "gebaut: $((Get-Item fertig\OptiScaler.dll).VersionInfo.ProductVersion)"
           Soll (-not (Get-ChildItem fertig -Recurse -Filter 'D3D12Core.dll') -and -not (Get-ChildItem fertig -Recurse -Filter 'nvngx*')) 'keine Microsoft- oder NVIDIA-Dateien im Paket'
           cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 /DMFG_FXWARM_TEST tools\fxwarm\fxwarm.cpp /Fe:leer.exe /link d3d11.lib dxgi.lib user32.lib gdi32.lib | Out-Null
-          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\d3d12test\d3d12test.cpp /Fe:leer12.exe /link d3d12.lib dxgi.lib user32.lib gdi32.lib | Out-Null
+          cl /nologo /utf-8 /W3 /O2 /MT /EHsc /std:c++17 tools\d3d12test\d3d12test.cpp /Fe:leer12.exe /link d3d12.lib dxgi.lib user32.lib d3dcompiler.lib | Out-Null
           # ANR direkt vom Hersteller, nur für diese Prüfung: Findet OptiScaler den Baustein?
           gh release download -R apex-compute/ANR -p 'anr-*-optiscaler-addon.zip' -D anr; $z = Get-ChildItem anr -Filter *.zip | Select-Object -First 1
           if ($z) { Expand-Archive $z.FullName anr\x }
@@ -70,8 +70,9 @@ jobs:
             return $p.ExitCode
           }
           $a = '640 480 28 nichts.fx 8 any'
-          $r0 = Lauf 'l-ohne' 'leer.exe' $a $false $false; $r1 = Lauf 'l-eigen' 'leer.exe' $a $true $false
-          Write-Host "CMP D3D11 ohne=$r0 mit=$r1"; Soll ($r0 -eq $r1) 'Programm läuft mit OptiScaler genau wie ohne'
+          $r1 = Lauf 'l-eigen' 'leer.exe' $a $true $false
+          Write-Host "CMP D3D11 Ende=$r1"; Soll ($r1 -eq 4) 'D3D11: Programm läuft mit OptiScaler bis zum Ende (4 = gesuchter Effekt nicht da, wie vorgesehen)'
+          Soll (Test-Path leer12.exe) 'D3D12-Testprogramm gebaut'
           if (Test-Path leer12.exe) {
             $r2 = Lauf 'l12-ohne' 'leer12.exe' '5' $false $false; $r3 = Lauf 'l12-anr' 'leer12.exe' '5' $true $true
             Write-Host "CMP D3D12 ohne=$r2 mit ANR=$r3"; Soll ($r2 -eq $r3) 'D3D12 mit ANR-Ordner läuft genau wie ohne'

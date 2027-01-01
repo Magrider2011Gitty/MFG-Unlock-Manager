@@ -130,6 +130,14 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.74 – ANR über unseren OptiScaler
+
+- **ANR wird jetzt wirklich geladen:** Der einfache Weg aus 3.73 (`_nvngx.dll` neben der EXE) scheitert in Spielen mit Streamline, weil die Datei nicht von NVIDIA signiert ist. ANR läuft deshalb über unseren eigenen OptiScaler. Dafür gibt es eine zweite, neuere Fassung („OptiScaler für ANR“); für FSR und XeSS bleibt es bei 0.9.5.
+- Wer ANR schon in 3.73 eingebaut hat: Spiel aktualisieren, das Tool stellt um.
+- **Ehrliche Rückmeldung:** Nach dem Spielen sagt das Tool, ob ANR geladen wurde, und zeigt sonst „ANR nicht geladen“. Spiele mit altem Streamline zeigen gleich „nur 2x“.
+- **Zu früh gestartet?** Läuft das Spiel schon, während ANR noch lädt, warnt das Tool und holt den Einbau nach dem Beenden nach.
+- Das Protokoll des Tools steht jetzt auch in `%APPDATA%\MFGUnlockManager\protokoll.txt`. Die Diagnose nennt die Tool-Version und alle Effekte.
+
 ## Änderungen in 3.73 – ANR: Multi Frame Generation ohne MFG-Addon
 
 - **Neue Wahl unter „Frame Generation ohne MFG-Addon“: ANR** (Apex Neural Rendering von [Apex Compute](https://github.com/apex-compute/ANR)). Ein eigenes neuronales Netz rechnet die Zwischenbilder, bis 6x und auf jeder Karte.

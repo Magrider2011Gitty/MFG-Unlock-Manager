@@ -84,11 +84,11 @@ namespace MFGUnlockManager
                 if (cur.Length > 0) Disable(g, log);
                 bool p = Pause(g, log);
                 Dictionary<string, string> m = Util.ReadManifest(g.ExeDir);
-                m[MetaKey] = AltFgRule.Pack(mode, false, p, new[] { "", "", "", "" });
+                m[MetaKey] = AltFgRule.Pack(mode, true, p, new[] { "", "", "", "" });
                 Util.WriteManifest(g.ExeDir, m);
                 try { Anr.Install(g, st, log); }
                 catch { try { Disable(g, delegate { }); } catch { } throw; }
-                log("✓ " + g.Name + ": Frame Generation läuft jetzt über ANR (Apex Compute, bis 6x). Im Spiel DLSS Frame Generation einschalten und dort den Faktor wählen; F11 blendet die Anzeige von ANR ein und aus.");
+                log("✓ " + g.Name + ": Frame Generation läuft jetzt über ANR (Apex Compute" + (g.OnlyTwo ? ", in diesem Spiel 2x" : ", bis 6x") + "). Im Spiel DLSS Frame Generation einschalten; Einfg öffnet das OptiScaler-Menü.");
                 return;
             }
             if (cur == "dlss" || cur == "anr") Disable(g, log);
@@ -129,7 +129,7 @@ namespace MFGUnlockManager
             Dictionary<string, string> man = Util.ReadManifest(g.ExeDir);
             string[] was = State(man);
             if (was == null) return;
-            if (was[0] == "anr") Anr.Remove(g, man);
+            if (was[0] == "anr") { Anr.Remove(g, log); man = Util.ReadManifest(g.ExeDir); }   // nimmt OptiScaler samt Vermerk mit
             else if (was[0] != "dlss")
             {
                 if (was[1] == "1" && Components.OptiMeta(man) != null) { Components.UninstallOpti(g, log); return; }   // räumt über Forget auch den Rest auf

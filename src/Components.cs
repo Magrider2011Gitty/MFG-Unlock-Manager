@@ -495,16 +495,19 @@ namespace MFGUnlockManager
         // plan != null → nur beschreiben, nichts ändern (Vorschau)
         public static void InstallOpti(GameEntry g, Settings st, string proxyWanted, Action<string> log, List<string> plan)
         {
+            if (g.AltFg == "anr") throw new Exception("OptiScaler gehört hier zu ANR. Erst „Frame Generation ohne MFG-Addon“ › „Zurück zum vorherigen Stand“.");
+            InstallOptiFrom(g, st.Get("opti.root"), st.Get("opti.tag"), proxyWanted, log, plan);
+        }
+        public static void InstallOptiFrom(GameEntry g, string pkg, string tag, string proxyWanted, Action<string> log, List<string> plan)
+        {
             Mods.Complete(g);
-            if (plan == null && Bundle.Around(g, log, delegate { InstallOpti(g, st, proxyWanted, log, null); })) return;   // ReShade zieht dabei ggf. um
-            string pkg = st.Get("opti.root");
-            string tag = st.Get("opti.tag");
+            if (plan == null && Bundle.Around(g, log, delegate { InstallOptiFrom(g, pkg, tag, proxyWanted, log, null); })) return;   // ReShade zieht dabei ggf. um
             if (pkg.Length == 0 || !File.Exists(Path.Combine(pkg, "OptiScaler.dll")))
                 throw new Exception("OptiScaler ist noch nicht heruntergeladen – bei „Komponenten“ auf „Update“ klicken.");
             string exeDir = g.ExeDir;
             Dictionary<string, string> man = Util.ReadManifest(exeDir);
             string[] meta = OptiMeta(man);
-            if (g.FeedTag.Length > 0 || g.FeedPresent)
+            if ((g.FeedTag.Length > 0 || g.FeedPresent) && !Bundle.NativeFiles(g))   // bei eigenem DLSS hält sich der Feeder heraus
                 throw new Exception("In diesem Spiel ist der DLSS5-Feeder installiert – er funktioniert nicht mit normalem OptiScaler. Bitte zuerst den Feeder entfernen.");
             bool dry = plan != null;
             Action<string> say = dry ? new Action<string>(plan.Add) : log;

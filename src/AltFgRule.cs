@@ -36,8 +36,15 @@ namespace MFGUnlockManager
             if (!hasFg) return "das Spiel bringt keine DLSS Frame Generation mit";
             if (other && !ok) return "nur für DirectX 12 und Vulkan";
             if (feeder) return "nicht zusammen mit dem DLSS5-Feeder";
-            if (foreign) return "neben der EXE liegt schon eine fremde _nvngx.dll";
+            if (foreign) return "hier ist schon OptiScaler eingebaut – erst entfernen";
             return null;
+        }
+
+        // ANR im letzten Lauf: 1 geladen, -1 nicht geladen, 0 seit dem Einbau nicht gespielt
+        public static int Seen(DateTime since, DateTime played, DateTime anrLog)
+        {
+            if (anrLog > since) return 1;
+            return played > since.AddSeconds(20) ? -1 : 0;
         }
 
         // Gemerkter Stand im Manifest: Art|OptiScaler von uns eingebaut|Addon pausiert|alte Werte (Input, Output, Enabled, Upscaler)

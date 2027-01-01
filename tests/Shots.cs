@@ -246,27 +246,39 @@ namespace MFGUnlockManager
             AltFg.Disable(g, log); RefreshGameState(g); after = Snap(d);
             foreach (string k in after.Keys.Union(before.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k])) Console.WriteLine("anders: " + k);
             Must(g.AltFg == "" && g.AddonInstalled && Equal(before, after), "zurück: alles wie vorher");
-            // ANR: das echte Paket vom Hersteller
-            Must(Anr.Update(settings, log) && Anr.Ready && !Anr.Update(settings, log), "ANR geladen: " + settings.Get("anr.tag"));
+            // ANR: das echte Paket vom Hersteller, über unseren OptiScaler
+            settings.Set("upd.repo", "Magrider2011Gitty/MFG-Unlock-Manager");
+            Must(Anr.Update(settings, log) && Anr.Ready && !Anr.Update(settings, log), "ANR geladen: " + settings.Get("anr.tag") + ", " + settings.Get("anropti.tag"));
             Must(Anr.Why(g) == null, "ANR passt zu diesem Spiel – " + Anr.Why(g));
             AltFg.Enable(g, settings, "anr", true, log); RefreshGameState(g);
-            string nr = Path.Combine(d, "_nvngx.dll"), ai = Path.Combine(d, "anr", "anr.ini");
-            try { Console.WriteLine("     Signatur: " + System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(nr).Subject); } catch (Exception ex) { Console.WriteLine("     Signatur: " + ex.Message); }
-            Console.WriteLine("     Stand: AltFg=" + g.AltFg + " Addon=" + g.AddonInstalled + " Pe64=" + Components.IsPe64(nr) + " Bundle=" + Bundle.Active(g) + " Opti=" + g.OptiInstalled + " Fg=" + g.HasFg + " Sr=" + g.SrVersion + " Sl=" + g.SlVersion + " Meta=" + Util.ReadManifest(d).Where(x => x.Key.StartsWith("meta:altfg")).Select(x => x.Value).FirstOrDefault());
-            Must(g.AltFg == "anr" && !g.AddonInstalled && Components.IsPe64(nr) && Bundle.Active(g) && !g.OptiInstalled, "ANR eingebaut, Addon pausiert, ReShade mit MFG bleibt");
-            Must(Anr.Get(ai, "fg") == "1" && Anr.Get(ai, "sr") == "0" && Anr.Get(ai, "rr") == "0" && Anr.Get(ai, "record") == "0" && Anr.Get(ai, "record_key") == "" && Anr.Get(ai, "capture_key") == "", "nur Frame Generation, F6 und F7 frei");
-            Anr.SetHud(g, false); Must(!Anr.Hud(g), "Anzeige abschaltbar");
-            File.WriteAllText(Path.Combine(d, "anr", "anr-1.log"), "ANR FG ready\r\nNVIDIA DLSS-G unavailable: x\r\n");
-            string dg = Diagnose(g); Must(StatusInfo.Of(g).Short.Contains("ANR") && dg.Contains("fg=1") && dg.Contains("ANR FG ready") && g.Mods.Any(x => x.Key == "anr" && x.Fixed != null), "Status, Mod-Liste und Diagnose kennen ANR");
+            string nd = Path.Combine(d, @"OptiScaler\custom\Apex Neural Rendering\dlssg"), ai = Path.Combine(nd, "nr_fg.ini"), nr = Path.Combine(d, "_nvngx.dll");
+            Must(g.AltFg == "anr" && !g.AddonInstalled && g.OptiInstalled && Components.IsPe64(Path.Combine(nd, "nvngx_dlssg.dll")) && Components.IsOptiFile(rs) && Bundle.IsBundleFile(Path.Combine(d, "ReShade64.dll")) && !File.Exists(nr), "ANR über unseren OptiScaler, Addon pausiert, ReShade mit MFG bleibt");
+            Must(Ini.Read(ini, "FrameGen", "FGNvngxReplacement") == "Apex Neural Rendering" && Ini.Read(ini, "FrameGen", "FGInput") == "nvngxfg" && Ini.Read(ini, "Upscalers", "Dx12Upscaler") == "dlss" && Ini.Read(ini, "Plugins", "LoadReshade") == "true", "OptiScaler.ini: nur die Frame Generation über ANR");
+            Must(Anr.Get(ai, "record") == "0" && Anr.Get(ai, "record_key") == "" && Anr.Get(ai, "capture_key") == "", "F6 und F7 frei");
+            Must(!g.Outdated.Contains("OptiScaler") && !g.Outdated.Contains(Anr.Name) && Anr.Seen(g) == 0, "nichts veraltet, noch nicht gespielt");
+            File.SetLastWriteTimeUtc(ai, DateTime.UtcNow.AddHours(-1)); File.WriteAllText(Path.Combine(d, "ReShade.log"), "x"); RefreshGameState(g);
+            Must(Anr.Seen(g) == -1 && StatusInfo.Of(g).Short == "ANR nicht geladen" && Diagnose(g).Contains("NICHT geladen"), "nicht geladen wird ehrlich gemeldet");
+            File.WriteAllText(Path.Combine(nd, "nr_fg-1.log"), "ANR FG ready\r\nerror: x\r\n"); RefreshGameState(g);
+            string dg = Diagnose(g); Must(Anr.Seen(g) == 1 && StatusInfo.Of(g).Short.Contains("ANR-FG") && dg.Contains("ANR FG ready") && dg.Contains("wurde im letzten Lauf geladen") && dg.Contains("Tool 3."), "geladen wird erkannt, Diagnose zeigt das Protokoll");
+            bool sperr = false; try { Components.InstallOpti(g, settings, "Auto", log, null); } catch { sperr = true; } Must(sperr, "der normale OptiScaler überschreibt ihn nicht");
             string at = settings.Get("anr.tag"); settings.Set("anr.tag", "v9"); RefreshGameState(g); Must(g.Outdated.Contains(Anr.Name), "neue Fassung wird gemeldet");
-            UpdateGameCore(g); RefreshGameState(g); Must(!g.Outdated.Contains(Anr.Name) && !Anr.Hud(g) && Anr.Get(ai, "record") == "0", "aktualisiert, Einstellungen bleiben"); settings.Set("anr.tag", at);
+            UpdateGameCore(g); RefreshGameState(g); Must(!g.Outdated.Contains(Anr.Name) && Anr.Get(ai, "record") == "0" && Ini.Read(ini, "FrameGen", "FGInput") == "nvngxfg", "aktualisiert, Einstellungen bleiben"); settings.Set("anr.tag", at);
             g.SlVersion = new Version(2, 8, 0, 0); g.SrVersion = new Version(310, 9, 0, 0);   // das Aktualisieren liest die Attrappen neu ein
-            AltFg.Enable(g, settings, "fsr", true, log); RefreshGameState(g); Must(g.AltFg == "fsr" && !File.Exists(nr) && !Directory.Exists(Path.Combine(d, "anr")) && !g.AddonInstalled, "Wechsel zu FSR räumt ANR weg");
+            File.Delete(Path.Combine(d, "ReShade.log"));
+            AltFg.Enable(g, settings, "fsr", true, log); RefreshGameState(g); Must(g.AltFg == "fsr" && !Directory.Exists(nd) && !g.AddonInstalled && Ini.Read(ini, "FrameGen", "FGOutput") == "fsrfg", "Wechsel zu FSR räumt ANR weg");
             AltFg.Disable(g, log); RefreshGameState(g); after = Snap(d);
             foreach (string k in after.Keys.Union(before.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k])) Console.WriteLine("anders: " + k);
             Must(g.AddonInstalled && Equal(before, after), "nach ANR: alles wie vorher");
-            File.WriteAllText(nr, "fremd"); bool nein = false; try { AltFg.Enable(g, settings, "anr", true, log); } catch { nein = true; }
-            Must(nein && File.ReadAllText(nr) == "fremd", "fremde _nvngx.dll bleibt unangetastet"); File.Delete(nr);
+            // Wer ANR noch aus 3.73 hat (_nvngx.dll neben der EXE), wird umgestellt
+            Dictionary<string, string> am = Util.ReadManifest(d); Directory.CreateDirectory(Path.Combine(d, "anr")); File.WriteAllText(nr, "alt"); File.WriteAllText(Path.Combine(d, "anr", "anr.ini"), "fg = 1"); File.WriteAllText(Path.Combine(d, "anr", "x.log"), "l");
+            am[nr] = "anrdatei|v0.2.1"; am[Path.Combine(d, "anr", "anr.ini")] = "anrdatei|v0.2.1"; am[AltFg.MetaKey] = "anr|0|1||||"; Util.WriteManifest(d, am); File.Move(addon, addon + Util.PauseExt); RefreshGameState(g);
+            Must(g.AltFg == "anr" && g.Outdated.Contains(Anr.Name) && Diagnose(g).Contains("Weg aus 3.73"), "alter Einbau wird erkannt");
+            UpdateGameCore(g); RefreshGameState(g); Must(!File.Exists(nr) && !Directory.Exists(Path.Combine(d, "anr")) && g.OptiInstalled && !g.Outdated.Contains(Anr.Name), "auf OptiScaler umgestellt");
+            AltFg.Disable(g, log); RefreshGameState(g); after = Snap(d);
+            foreach (string k in after.Keys.Union(before.Keys).Where(k => !before.ContainsKey(k) || !after.ContainsKey(k) || before[k] != after[k])) Console.WriteLine("anders: " + k);
+            Must(g.AddonInstalled && Equal(before, after), "auch danach alles wie vorher");
+            Must(File.Exists(LogPath), "Protokoll liegt auch als Datei vor");
+            settings.Set("upd.repo", ""); g.SlVersion = new Version(2, 8, 0, 0); g.SrVersion = new Version(310, 9, 0, 0);
             // OptiScaler war schon da: bleibt, nur die Werte kommen zurück
             Components.InstallOpti(g, settings, "Auto", log, null); Ini.Write(ini, "FrameGen", "FGInput", "nofg", true); RefreshGameState(g);
             AltFg.Enable(g, settings, "fsr", true, log); AltFg.Disable(g, log); RefreshGameState(g);

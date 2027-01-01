@@ -117,7 +117,7 @@ namespace MFGUnlockManager
             else
             {
                 sb.AppendLine("  Effekte (" + p.Techniques.Count(x => x.Enabled) + " von " + p.Techniques.Count + " aktiv):");
-                foreach (ProbeTech t in p.Techniques.OrderByDescending(x => x.Enabled).Take(25))
+                foreach (ProbeTech t in p.Techniques.OrderByDescending(x => x.Enabled).ThenByDescending(x => x.Name.StartsWith("MFG_Bild")))
                     sb.AppendLine("    " + (t.Enabled ? "● " : "○ ") + t.Name + "  (" + t.Effect + ")");
                 if (g.FeedPresent && p.Find("DLSS5_Feed") == null && p.Find("DLSS5") == null)
                     sb.AppendLine("  ✗ Die Feeder-Technik ist nicht unter den geladenen Effekten – DLSS5_Feed.fx kompiliert nicht oder liegt nicht im Effektpfad.");
@@ -133,6 +133,7 @@ namespace MFGUnlockManager
             sb.AppendLine("Status: " + st.Title);
             sb.AppendLine(st.Detail);
             sb.AppendLine();
+            sb.AppendLine("Tool " + Program.AppVersion + "  ·  " + DateTime.Now.ToString("dd.MM.yyyy HH:mm"));
             sb.AppendLine("Spiel-EXE:  " + g.Exe);
             if (driverText.Length > 0) sb.AppendLine("NVIDIA-" + driverText);
             foreach (string w in DriverIssues(g)) sb.AppendLine("⚠ " + w);

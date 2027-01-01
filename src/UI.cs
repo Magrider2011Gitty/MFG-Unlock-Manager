@@ -140,8 +140,13 @@ namespace MFGUnlockManager
 
             if (g.AltFg.Length > 0 && !g.AddonInstalled)
             {
-                s.State = g.Running ? St.Starting : St.Installed; s.Short = AltFgRule.Label(g.AltFg); s.Title = "FRAME GENERATION OHNE MFG-ADDON · " + (g.AltFg == "fsr" ? "FSR" : g.AltFg == "xess" ? "XESS" : g.AltFg == "anr" ? "ANR" : "DLSS 2X");
-                s.Detail = g.AltFg == "dlss" ? "Das Addon ist pausiert, das Spiel nutzt seine eigene DLSS Frame Generation (2x)." : g.AltFg == "anr" ? "Apex Neural Rendering rechnet die Zwischenbilder (bis 6x), das MFG-Addon ist pausiert. DLSS Frame Generation im Spiel einschalten." : "OptiScaler rechnet die Zwischenbilder, das MFG-Addon ist pausiert. Einfg öffnet im Spiel das OptiScaler-Menü.";
+                if (g.AltFg == "anr" && g.AnrSeen < 0 && !g.Running)
+                {
+                    s.State = St.Installed; s.Short = "ANR nicht geladen"; s.Title = "ANR WURDE IM LETZTEN LAUF NICHT GELADEN"; s.Color = Theme.Amber;
+                    s.Detail = "Im Spiel lief die Frame Generation von NVIDIA oder keine. War DLSS Frame Generation im Spiel an? Wenn ja, zeigt „Diagnose“ den Grund."; return s;
+                }
+                s.State = g.Running ? St.Starting : St.Installed; s.Short = g.AltFg == "anr" && g.OnlyTwo ? "ANR-FG · 2x" : AltFgRule.Label(g.AltFg); s.Title = "FRAME GENERATION OHNE MFG-ADDON · " + (g.AltFg == "fsr" ? "FSR" : g.AltFg == "xess" ? "XESS" : g.AltFg == "anr" ? "ANR" : "DLSS 2X");
+                s.Detail = g.AltFg == "dlss" ? "Das Addon ist pausiert, das Spiel nutzt seine eigene DLSS Frame Generation (2x)." : g.AltFg == "anr" ? "Apex Neural Rendering rechnet die Zwischenbilder, das MFG-Addon ist pausiert. DLSS Frame Generation im Spiel einschalten." + (g.OnlyTwo ? " Dieses Spiel kann nur 2x." : "") + (g.AnrSeen > 0 ? " Im letzten Lauf wurde ANR geladen." : "") : "OptiScaler rechnet die Zwischenbilder, das MFG-Addon ist pausiert. Einfg öffnet im Spiel das OptiScaler-Menü.";
                 s.Color = Theme.Teal; return s;
             }
             if (!g.AddonInstalled)
@@ -1073,11 +1078,21 @@ namespace MFGUnlockManager
         }
 
         // ================================================================ Log / Threads
+        static string LogPath { get { return Path.Combine(Path.GetDirectoryName(Components.Dir), "protokoll.txt"); } }
         void Log(string msg)
         {
             if (IsDisposed || !IsHandleCreated) return;
             if (InvokeRequired) { try { BeginInvoke((MethodInvoker)delegate { Log(msg); }); } catch { } return; }
-            txtLog.AppendText("[" + DateTime.Now.ToString("HH:mm:ss") + "]  " + I18n.T(msg) + "\r\n");
+            string line = "[" + DateTime.Now.ToString("HH:mm:ss") + "]  " + I18n.T(msg);
+            txtLog.AppendText(line + "\r\n");
+            try
+            {
+                // Auch in eine Datei, damit nach dem Schließen noch nachzulesen ist, was war
+                string f = LogPath;
+                if (File.Exists(f) && new FileInfo(f).Length > 1000000) { if (File.Exists(f + ".alt")) File.Delete(f + ".alt"); File.Move(f, f + ".alt"); }
+                File.AppendAllText(f, DateTime.Now.ToString("dd.MM.yyyy ") + line + "\r\n", Encoding.UTF8);
+            }
+            catch { }
         }
         void Ui(MethodInvoker a)
         {
@@ -1246,6 +1261,7 @@ namespace MFGUnlockManager
             g.OptiTag = om != null ? om[0] : "";
             g.OptiProxy = om != null && om.Length > 1 ? om[1] : "";
             g.AltFg = AltFg.Mode(man);
+            g.AnrSeen = g.AltFg == "anr" ? Anr.Seen(g) : 0;
 
             // --- Welche installierten Komponenten sind veraltet?
             List<string> od = new List<string>();
@@ -1257,7 +1273,7 @@ namespace MFGUnlockManager
             if (File.Exists(dllPath) && settings.Get("repl:" + g.Root) != "0" && g.DllVersion != null && Util.GetVersion(dllPath) > g.DllVersion
                 && (g.Backups.Count > 0 || (g.AddonInstalled && !g.DllOk && Util.GetVersion(dllPath).Major >= 310))) od.Add("DLSS-G");
             string optiTag = settings.Get("opti.tag");
-            if (om != null && optiTag.Length > 0 && om[0] != optiTag) od.Add("OptiScaler");
+            if (g.AltFg != "anr" && om != null && optiTag.Length > 0 && om[0] != optiTag) od.Add("OptiScaler");
             if (settings.Get("rsGames") == "1" && dir != null && settings.Get("rs.dll").Length > 0)
             {
                 Version nv = Components.ParseVersion(settings.Get("rs.ver"));

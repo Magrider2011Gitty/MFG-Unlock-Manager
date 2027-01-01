@@ -28,7 +28,7 @@ namespace MFGUnlockManager
 {
     static class Program
     {
-        public const string AppVersion = "3.73";
+        public const string AppVersion = "3.74";
         public const string DefaultRepo = "Magrider2011Gitty/MFG-Unlock-Manager";
 
         [STAThread]
@@ -97,6 +97,8 @@ namespace MFGUnlockManager
         // Festgehaltene Bausteine (Hold.cs) und davon die, für die ein Update wartet
         public volatile bool DgvWay;   // altes Spiel nimmt dgVoodoo2 statt DXVK (Reserve oder schon so eingerichtet)
         public volatile string AltFg = "";   // Frame Generation ohne MFG-Addon: fsr, xess, dlss (AltFg.cs)
+        public volatile int AnrSeen;       // letzter Lauf mit ANR: 1 geladen, -1 nicht geladen, 0 noch keiner
+        public volatile string AltPending = "";   // Wahl, die nach dem Beenden des Spiels nachgeholt wird
         public volatile List<string> Held = new List<string>(), HeldBack = new List<string>();
         // Addons, die neben der EXE liegen, obwohl ReShade über AddonPath woanders sucht → werden NICHT geladen
         public List<string> StrayAddons = new List<string>();
