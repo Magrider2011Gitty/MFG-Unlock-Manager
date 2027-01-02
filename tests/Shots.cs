@@ -580,6 +580,8 @@ namespace MFGUnlockManager
             SetPicture(a, true); SetPicture(b, true);
             a.Dlls = new List<string> { Path.Combine(a.Root, "nvngx_dlssg.dll") }; a.DllVersion = new Version(310, 9, 0, 0); a.SlVersion = new Version(2, 8, 0, 0); a.SrVersion = new Version(310, 9, 0, 0);
             games = new List<GameEntry> { a, b, c, cod };
+            b.Platform = "GOG"; a.AddonInstalled = true; a.IniEnabled = true; a.IniForce = 4; a.EasyKey = null;
+            Must(EasyRule.Split(EasyItems(a)).StartsWith("Freie Variante: Bild") && EasyRule.Split(EasyItems(a)).Contains("NVIDIA: MFG 4x"), "Status trennt frei und NVIDIA");
             WindowState = FormWindowState.Normal; ClientSize = new Size(1200, 800); SetEasy(true);
             foreach (Gpu k in new[] { Gpu.Rtx40, Gpu.Amd })
                 foreach (string lang in k == Gpu.Amd ? new[] { "de" } : new[] { "de", "en" })

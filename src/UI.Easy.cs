@@ -113,7 +113,9 @@ namespace MFGUnlockManager
         {
             StatusInfo real = StatusFor(g);
             StatusInfo s = new StatusInfo();
-            string on = EasyRule.Short(EasyItems(g));
+            s.Parts = EasyItems(g).Where(x => x.On).ToList();
+            string on = EasyRule.Short(s.Parts), split = EasyRule.Split(s.Parts);
+            bool free = s.Parts.Count > 0 && s.Parts.All(x => x.Free);
             s.Short = on;
             if (g.AntiCheat != null && on.Length == 0) { s.State = St.Disabled; s.Short = "Anti-Cheat"; s.Title = "GESPERRT – ONLINE-SCHUTZ ERKANNT"; s.Detail = "Das Spiel nutzt " + g.AntiCheat + ". Eingriffe können dort zu einer Sperre führen, deshalb bleibt hier alles aus."; s.Color = Theme.Red; return s; }
             bool ours = g.AddonInstalled || g.FeedPresent || g.AltFg.Length > 0;
@@ -121,9 +123,9 @@ namespace MFGUnlockManager
             {
                 s.State = real.State; s.Title = real.State == St.Error ? "ETWAS STIMMT NICHT" : g.AltFg == "anr" ? "ANR LIEF BEIM LETZTEN MAL NICHT" : "ES FEHLT NOCH ETWAS"; s.Detail = real.Detail; s.Color = real.Color; return s;
             }
-            if (g.Running) { s.State = St.Starting; s.Title = "SPIEL LÄUFT"; s.Detail = on.Length > 0 ? "Eingeschaltet: " + on : "Ohne Zusätze gestartet."; s.Color = Theme.Accent; if (on.Length > 0) s.State = St.Active; return s; }
-            if (on.Length > 0) { s.State = St.Installed; s.Title = "EINGERICHTET"; s.Detail = "Eingeschaltet: " + on + ". Einfach das Spiel starten."; s.Color = Theme.Teal; return s; }
-            s.State = St.Ready; s.Title = "NOCH NICHTS EINGESCHALTET"; s.Detail = "Wähle unten, was du möchtest. Alles lässt sich wieder ausschalten."; s.Color = Theme.Blue;
+            if (g.Running) { s.State = St.Starting; s.Title = "SPIEL LÄUFT"; s.Detail = on.Length > 0 ? split : "Ohne Zusätze gestartet."; s.Color = free ? Theme.Free : Theme.Accent; if (on.Length > 0) s.State = St.Active; return s; }
+            if (on.Length > 0) { s.State = St.Installed; s.Title = free ? "EINGERICHTET – LÄUFT OHNE NVIDIA" : "EINGERICHTET"; s.Detail = split; s.Color = free ? Theme.Free : Theme.Accent; return s; }
+            s.State = St.Ready; s.Title = "NOCH NICHTS EINGESCHALTET"; s.Detail = "Wähle unten, was du möchtest. Alles lässt sich wieder ausschalten."; s.Color = Theme.Muted;
             return s;
         }
 

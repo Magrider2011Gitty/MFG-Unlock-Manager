@@ -512,7 +512,7 @@ namespace MFGUnlockManager
             else if (ev == "nr_ok" && g.NrMode == "OptiScaler") Pop("DLSS 5 ON", Join2("OptiScaler DLSS-NR · Menü: Einfg", mfg), Theme.Accent);
             else if (ev == "nr_on" || ev == "nr_ok") Pop("DLSS 5 ON", Join2(g.NrMode.Length > 0 ? "Neural Rendering · " + g.NrMode : "Neural Rendering", mfg), Theme.Accent);
             else if (ev == "nr_err") Pop("DLSS 5 · nativ", "Upscaling abgelehnt – läuft nativ weiter", Theme.Amber);
-            else if (ev == "anr_on") Pop("ANR AN", "Zwischenbilder laufen  ·  F11 schaltet", Theme.Teal);
+            else if (ev == "anr_on") Pop("ANR AN", "Zwischenbilder laufen  ·  F11 schaltet", Theme.Free);
             else if (ev == "anr_off") Pop("ANR AUS", "F11 = wieder an", Theme.Gray);
             else if (ev == "anr_none") Pop("ANR", "Erst DLSS Frame Generation im Spiel einschalten", Theme.Amber);
             else if (ev == "mfg") Pop("MFG " + g.MfgLive + "x AKTIV", g.Name, Theme.Accent);

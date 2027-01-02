@@ -89,8 +89,19 @@ namespace MFGUnlockManager
         // Kurztext für die Spieleliste
         public static string Short(IEnumerable<EasyItem> items)
         {
-            string[] on = items.Where(x => x.On).Select(x => x.Key == "bild" ? "Bild" : x.Key == "dlss5" ? "DLSS 5" : x.Key == "mfg" ? "MFG" + (x.Note.Length > 0 && x.Note.Length < 4 ? " " + x.Note : "") : x.Key.ToUpperInvariant()).ToArray();
-            return string.Join(" + ", on);
+            return string.Join(" + ", items.Where(x => x.On).Select(x => Tag(x)).ToArray());
+        }
+        public static string Tag(EasyItem x)
+        {
+            return x.Key == "bild" ? "Bild" : x.Key == "dlss5" ? "DLSS 5" : x.Key == "mfg" ? "MFG" + (x.Note.Length > 0 && x.Note.Length < 4 ? " " + x.Note : "") : x.Key.ToUpperInvariant();
+        }
+
+        // Für die Statuszeile: was davon frei ist und was NVIDIA braucht
+        public static string Split(IEnumerable<EasyItem> items)
+        {
+            List<EasyItem> on = items.Where(x => x.On).ToList();
+            string free = Short(on.Where(x => x.Free)), nv = Short(on.Where(x => !x.Free));
+            return (free.Length > 0 ? "Freie Variante: " + free : "") + (free.Length > 0 && nv.Length > 0 ? "  ·  " : "") + (nv.Length > 0 ? "NVIDIA: " + nv : "");
         }
     }
 }

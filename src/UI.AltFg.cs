@@ -15,7 +15,7 @@ namespace MFGUnlockManager
             ToolStripMenuItem t = new ToolStripMenuItem("Frame Generation ohne MFG-Addon" + (cur.Length > 0 ? ": " + AltFgRule.Label(cur) : why != null && !g.HasFg ? " (" + why + ")" : ""));
             t.Enabled = !g.Running && (cur.Length > 0 || why == null || g.HasFg);
             string noAnr = Anr.Why(g);
-            t.DropDownItems.Add(MenuStyle.HeadItem("Läuft auf jeder Grafikkarte"));
+            t.DropDownItems.Add(MenuStyle.HeadItem("Freie Variante: jede Grafikkarte"));
             foreach (string[] o in new[] {
                 new[] { "anr", "ANR von Apex Compute über OptiScaler (neuronales Netz, " + (g.OnlyTwo ? "in diesem Spiel nur 2x" : "bis 6x") + ")" },
                 new[] { "fsr", "FSR über OptiScaler (AMD, 2x)" },
@@ -23,7 +23,7 @@ namespace MFGUnlockManager
                 new[] { "dlss", "DLSS des Spiels ohne Addon (2x, RTX 40 und 50)" } })
             {
                 string mode = o[0];
-                if (mode == "dlss") { t.DropDownItems.Add(new ToolStripSeparator()); t.DropDownItems.Add(MenuStyle.HeadItem("Nur mit NVIDIA")); }
+                if (mode == "dlss") { t.DropDownItems.Add(new ToolStripSeparator()); t.DropDownItems.Add(MenuStyle.HeadItem("NVIDIA: nur mit NVIDIA-Karte")); }
                 ToolStripMenuItem i = new ToolStripMenuItem(o[1]);
                 i.Checked = cur == mode;
                 i.Enabled = cur == mode || (mode == "dlss" ? g.HasFg : mode == "anr" ? noAnr == null : why == null);

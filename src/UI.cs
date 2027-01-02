@@ -63,6 +63,8 @@ namespace MFGUnlockManager
         public static readonly Color Accent = Color.FromArgb(118, 185, 0);   // NVIDIA-Grün
         public static readonly Color Selection = Color.FromArgb(40, 50, 32);
         public static readonly Color Teal = Color.FromArgb(70, 190, 160);
+        // Freie Variante: überall dieses Blau, deutlich getrennt vom NVIDIA-Grün
+        public static readonly Color Free = Color.FromArgb(64, 186, 255);
         public static readonly Color Amber = Color.FromArgb(240, 172, 46);
         public static readonly Color Red = Color.FromArgb(235, 87, 87);
         public static readonly Color Blue = Color.FromArgb(96, 155, 235);
@@ -132,6 +134,7 @@ namespace MFGUnlockManager
         public string Title;
         public string Detail;
         public Color Color;
+        public List<EasyItem> Parts = new List<EasyItem>();   // einfache Ansicht: was eingeschaltet ist, frei oder NVIDIA
 
         public static StatusInfo Of(GameEntry g)
         {
@@ -147,7 +150,7 @@ namespace MFGUnlockManager
                 }
                 s.State = g.Running ? St.Starting : St.Installed; s.Short = g.AltFg == "anr" && g.OnlyTwo ? "ANR-FG · 2x" : AltFgRule.Label(g.AltFg); s.Title = "FRAME GENERATION OHNE MFG-ADDON · " + (g.AltFg == "fsr" ? "FSR" : g.AltFg == "xess" ? "XESS" : g.AltFg == "anr" ? "ANR" : "DLSS 2X");
                 s.Detail = g.AltFg == "dlss" ? "Das Addon ist pausiert, das Spiel nutzt seine eigene DLSS Frame Generation (2x)." : g.AltFg == "anr" ? "Apex Neural Rendering rechnet die Zwischenbilder, das MFG-Addon ist pausiert. DLSS Frame Generation im Spiel einschalten." + (g.OnlyTwo ? " Dieses Spiel kann nur 2x." : "") + (g.AnrSeen > 0 ? " Im letzten Lauf wurde ANR geladen." : "") : "OptiScaler rechnet die Zwischenbilder, das MFG-Addon ist pausiert. Einfg öffnet im Spiel das OptiScaler-Menü.";
-                s.Color = Theme.Teal; return s;
+                s.Color = g.AltFg == "dlss" ? Theme.Accent : Theme.Free; return s;
             }
             if (!g.AddonInstalled)
             {
@@ -681,8 +684,8 @@ namespace MFGUnlockManager
         // Kennzeichnung der Bausteine: an NVIDIA gebunden oder auf jeder Karte nutzbar
         void CardTag(int y, bool nvidia)
         {
-            Label l = Lbl(files, nvidia ? "NVIDIA" : "JEDE GPU", 148, y, 56, 26, Theme.Tag, nvidia ? Theme.Accent : Theme.Teal);
-            SetTip(l, nvidia ? "Nur mit NVIDIA-Grafikkarte nutzbar." : "Läuft auf jeder Grafikkarte, auch von AMD und Intel.");
+            Label l = Lbl(files, nvidia ? "NVIDIA" : "FREI", 148, y, 56, 26, Theme.Tag, nvidia ? Theme.Accent : Theme.Free);
+            SetTip(l, nvidia ? "Nur mit NVIDIA-Grafikkarte nutzbar." : "Freie Variante: läuft auf jeder Grafikkarte, auch von AMD und Intel.");
         }
 
         void BuildUi()
@@ -991,6 +994,17 @@ namespace MFGUnlockManager
                 Theme.Pill(g, txt, cc, cx, 53, false, false);
                 cx -= 6;
             }
+            if (easy)
+            {
+                // Legende zu den Farben in Liste und Schaltern
+                foreach (bool free in new[] { false, true })
+                {
+                    string k = free ? "Freie Variante: jede Grafikkarte" : "NVIDIA: nur mit NVIDIA-Karte";
+                    cx -= TextRenderer.MeasureText(g, I18n.T(k), Theme.SmallBold, Size.Empty, TextFormatFlags.NoPadding).Width + 32;
+                    Theme.Pill(g, k, free ? Theme.Free : Theme.Accent, cx, 53, true, false);
+                    cx -= 6;
+                }
+            }
             if (!easy || checking)
             {
             string chk = checking ? "⟳ prüfe …" : lastCheck == DateTime.MinValue ? "⟳ –" : "⟳ " + lastCheck.ToString("HH:mm");
@@ -1066,7 +1080,16 @@ namespace MFGUnlockManager
             else if (e.ColumnIndex == 3)
             {
                 if (easy && s.Short.Length == 0) TextRenderer.DrawText(e.Graphics, "–", Theme.Body, new Rectangle(r.X + 10, r.Y, r.Width - 12, r.Height), Theme.Gray, TextFormatFlags.VerticalCenter);
-                if (s.Short.Length > 0)
+                if (easy && s.Parts.Count > 0 && s.State != St.Error && s.State != St.Incomplete)
+                {
+                    // Jeder eingeschaltete Teil einzeln: Blau ist frei, Grün braucht NVIDIA
+                    e.Graphics.SetClip(r);
+                    int px = r.X + 8;
+                    bool run = s.State == St.Active;
+                    foreach (EasyItem p in s.Parts) px += Theme.Pill(e.Graphics, EasyRule.Tag(p), p.Free ? Theme.Free : Theme.Accent, px, r.Y + r.Height / 2, run, run && pulse) + 4;
+                    e.Graphics.ResetClip();
+                }
+                else if (s.Short.Length > 0)
                 {
                     bool live = s.State == St.Active || s.State == St.Starting || s.State == St.Error;
                     e.Graphics.SetClip(r);

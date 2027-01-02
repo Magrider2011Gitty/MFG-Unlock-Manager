@@ -53,6 +53,7 @@ static class Tests
         f = Facts(Gpu.Rtx40); f.Is32 = true; Check("32-Bit: kein MFG", !Of(f, "mfg").Can);
         f = Facts(Gpu.Rtx40); f.MfgOn = true; f.Mult = "4x"; f.Dlss5On = true;
         Eq("Kurztext", "MFG 4x + DLSS 5", EasyRule.Short(EasyRule.Items(f)));
+        f.PicOn = true; Eq("frei und NVIDIA getrennt", "Freie Variante: Bild  ·  NVIDIA: MFG 4x + DLSS 5", EasyRule.Split(EasyRule.Items(f))); f.PicOn = false;
         Check("fremdes DLSS 5 nicht abschaltbar", !Of(f, "dlss5").Can && Of(f, "dlss5").On);
         f.AltFg = "fsr"; f.AltWhy = "egal"; Check("Ersatz löst MFG ab", !Of(f, "mfg").On && Of(f, "fsr").On && Of(f, "fsr").Can);
         List<string> l = new List<string> { "Techniques=A@a.fx" };

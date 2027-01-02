@@ -130,6 +130,13 @@ Downloads und Einstellungen liegen unter `%APPDATA%\MFGUnlockManager`.
 
 **Deinstallieren** stellt die Original-DLLs (`*.mfgbak`) wieder her, löscht das Addon und entfernt den INI-Abschnitt.
 
+## Änderungen in 3.78 – Freie Variante auf einen Blick
+- **Eigene Farbe:** Blau steht jetzt überall für „freie Variante“ (läuft auf jeder Grafikkarte), Grün für NVIDIA. Vorher waren sich die beiden Farben zu ähnlich. Oben im Fenster steht die Erklärung dazu.
+- **Schild an jedem Schalter:** „FREI“ oder „NVIDIA“, auch bei denen, die im Spiel gerade nicht gehen.
+- **Spieleliste:** Jeder eingeschaltete Teil steht einzeln und in seiner Farbe da.
+- **Statuszeile:** getrennt nach freier Variante und NVIDIA. Läuft ein Spiel ganz ohne NVIDIA-Technik, steht das dabei.
+- Dieselben Schilder tragen in der Profi-Ansicht die Bausteine, die Mod-Übersicht und das Menü „Frame Generation ohne MFG-Addon“.
+
 ## Änderungen in 3.77 – DLSS 5 im F8-Menü und F11 für ANR
 - **Behoben:** Lief ANR (also OptiScaler) zusammen mit DLSS 5, blieb der Schalter im F8-Menü ohne Wirkung und nur F6 half. ReShade mit MFG r10 findet RenoDX jetzt auch dann.
 - **F11 schaltet ANR:** Zwischenbilder aus und wieder an, im laufenden Spiel und auch in Spielen mit älterem Streamline wie Red Dead Redemption (OptiScaler für ANR r2). Eine Einblendung zeigt den Zustand. Wer in der OptiScaler.ini selbst eine Taste gewählt hat, behält sie.

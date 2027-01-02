@@ -58,20 +58,21 @@ namespace MFGUnlockManager
         {
             List<EasyItem> mine = items.Where(x => x.Free == free).ToList();
             if (mine.Count == 0) return y;
-            Color c = free ? Theme.Teal : Theme.Accent;
-            string t = I18n.T(free ? "FREI – LÄUFT AUF JEDER GRAFIKKARTE" : "NUR MIT NVIDIA-GRAFIKKARTE");
-            using (SolidBrush b = new SolidBrush(c)) g.FillRectangle(b, 0, y + 5, 4, 14);
+            Color c = free ? Theme.Free : Theme.Accent;
+            string t = I18n.T(free ? "FREIE VARIANTE" : "NVIDIA-VARIANTE");
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(46, c))) g.FillRectangle(b, 0, y, w - 1, 24);
+            using (SolidBrush b = new SolidBrush(c)) g.FillRectangle(b, 0, y, 4, 24);
             TextRenderer.DrawText(g, t, Theme.Bold, new Rectangle(12, y, w - 12, 24), c, Line);
             int tw = Wide(g, t, Theme.Bold);
-            using (Pen p = new Pen(Color.FromArgb(70, c))) g.DrawLine(p, 20 + tw, y + 12, w - 2, y + 12);
-            y += 28;
+            TextRenderer.DrawText(g, I18n.T(free ? "ohne NVIDIA, läuft auf jeder Grafikkarte" : "braucht eine NVIDIA-Grafikkarte"), Theme.Small, new Rectangle(22 + tw, y, w - tw - 28, 24), Theme.Text, Line);
+            y += 30;
             foreach (EasyItem i in mine.Where(x => x.Can || x.On)) { Row(g, i, c, y, w); y += RowH; }
             foreach (EasyItem i in mine.Where(x => !x.Can && !x.On))
             {
                 string n = I18n.T(i.Name);
-                TextRenderer.DrawText(g, "–", Theme.Body, new Rectangle(12, y, 12, OffH - 4), Theme.Gray, Line);
-                TextRenderer.DrawText(g, n, Theme.Body, new Rectangle(26, y, w - 30, OffH - 4), Theme.Gray, Line);
-                int nw = Wide(g, n, Theme.Body);
+                int cw = Chip(g, free ? "FREI" : "NVIDIA", Theme.Gray, 12, y + 2, false) + 9;
+                TextRenderer.DrawText(g, n, Theme.Body, new Rectangle(cw + 4, y, w - cw - 8, OffH - 4), Theme.Gray, Line);
+                int nw = Wide(g, n, Theme.Body) + cw - 22;
                 TextRenderer.DrawText(g, I18n.T("geht hier nicht: " + i.Why), Theme.Small, new Rectangle(26 + nw + 10, y, w - nw - 40, OffH - 4), Theme.Gray, Line);
                 hits.Add(new KeyValuePair<Rectangle, EasyItem>(new Rectangle(0, y, w, OffH), i));
                 y += OffH;
@@ -93,7 +94,9 @@ namespace MFGUnlockManager
             ModsView.DrawSwitch(g, new Rectangle(r.Right - 54, r.Y + 9, 42, 22), i.On, can, c);
             string st = I18n.En ? (i.On ? "on" : "off") : i.On ? "an" : "aus";
             TextRenderer.DrawText(g, st, Theme.Small, new Rectangle(r.Right - 54, r.Y + 34, 42, 15), i.On ? c : Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
+            using (SolidBrush b = new SolidBrush(c)) g.FillRectangle(b, r.X, r.Y + 7, 3, r.Height - 14);
             int x = 12, right = r.Right - 64;
+            x += Chip(g, i.Free ? "FREI" : "NVIDIA", c, x, r.Y + 8, true) + 3;
             string n = I18n.T(i.Name);
             TextRenderer.DrawText(g, n, Theme.Bold, new Rectangle(x, r.Y + 6, right - x, 18), Theme.Text, Line);
             x += Wide(g, n, Theme.Bold) + 10;

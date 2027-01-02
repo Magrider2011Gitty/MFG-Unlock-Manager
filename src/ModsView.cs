@@ -84,6 +84,21 @@ namespace MFGUnlockManager
                     string name = I18n.T(m.Name);
                     int nw = Math.Min(TextRenderer.MeasureText(g, name, Theme.Bold, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + 2, right - sw - 20);
                     TextRenderer.DrawText(g, name, Theme.Bold, new Rectangle(12, r.Y + 3, nw, 18), m.Off ? Theme.Muted : Theme.Text, line);
+                    // Bausteine des Tools: freie Variante oder an NVIDIA gebunden
+                    bool nvidia = m.Short == "MFG" || m.Short == "Feeder" || m.Short == "RenoDX" || m.Short == "Bridge";
+                    if (m.Part && (nvidia || m.Short.StartsWith("ReShade") || m.Short == "Opti" || m.Short == "DXVK"))
+                    {
+                        string k = nvidia ? "NVIDIA" : I18n.T("FREI");
+                        Color kc = m.Off ? Theme.Gray : nvidia ? Theme.Accent : Theme.Free;
+                        int kw = TextRenderer.MeasureText(g, k, Theme.Tag, Size.Empty, TextFormatFlags.NoPadding).Width + 10;
+                        if (12 + nw + 6 + kw < right - sw)
+                        {
+                            Rectangle kr = new Rectangle(12 + nw + 6, r.Y + 5, kw, 14);
+                            using (Pen q = new Pen(kc)) g.DrawRectangle(q, kr);
+                            TextRenderer.DrawText(g, k, Theme.Tag, kr, kc, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                            nw += kw + 6;
+                        }
+                    }
                     if (m.Version.Length > 0) TextRenderer.DrawText(g, m.Version, Theme.Small, new Rectangle(12 + nw + 8, r.Y + 3, Math.Max(0, right - sw - 30 - nw), 18), Theme.Muted, line);
                     string info = I18n.T(m.Origin) + (m.Date > new DateTime(1990, 1, 1) ? "  ·  " + m.Date.ToString("dd.MM.yyyy") : "") + (m.Note.Length > 0 ? "  ·  " + I18n.T(m.Note) : "");
                     TextRenderer.DrawText(g, info, Theme.Small, new Rectangle(12, r.Y + 20, right - 14, 15), Theme.Muted, line);
