@@ -12,7 +12,7 @@ Der MFG Unlock Manager ist ein kostenloses Windows-Programm für Einzelspieler-S
 
 ## Was läuft auf welcher Karte?
 
-**Frei, nicht an NVIDIA gebunden**
+**Freie Variante: nicht an NVIDIA gebunden** (im Tool blau, Schild „FREI“)
 
 | Schalter | Was es bringt | Karten | Technik von |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Der MFG Unlock Manager ist ein kostenloses Windows-Programm für Einzelspieler-S
 | **Mehr Bilder mit ANR** (Beta) | bis 6x | RTX 20 bis 50, GTX 16, Radeon ab RX 5000, Intel Arc | Apex Compute |
 | **Altes Spiel modern machen** | übersetzt DirectX 8 und 9 nach Vulkan | jede mit aktuellem Vulkan-Treiber | DXVK |
 
-**Nur mit NVIDIA**
+**NVIDIA-Variante** (im Tool grün, Schild „NVIDIA“)
 
 | Schalter | Was es bringt | Karten |
 |---|---|---|

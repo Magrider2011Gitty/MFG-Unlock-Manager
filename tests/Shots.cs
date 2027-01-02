@@ -586,7 +586,7 @@ namespace MFGUnlockManager
             foreach (Gpu k in new[] { Gpu.Rtx40, Gpu.Amd })
                 foreach (string lang in k == Gpu.Amd ? new[] { "de" } : new[] { "de", "en" })
                 {
-                    I18n.En = lang == "en";
+                    I18n.En = lang == "en"; a.AddonInstalled = k != Gpu.Amd; a.EasyKey = null;
                     gpuKind = k; gpuText = (k == Gpu.Amd ? "AMD Radeon RX 7800 XT" : "NVIDIA GeForce RTX 4090") + "  –  " + EasyRule.Summary(k);
                     RefreshList(a.Root); ApplyLanguage(); header.Invalidate(); Wait(600);
                     Grab(Path.Combine(dir, "einfach-" + k.ToString().ToLowerInvariant() + "-" + lang + ".png"), new Rectangle(Left, Top, Width, Height));
